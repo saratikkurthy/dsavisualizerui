@@ -39,8 +39,8 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function QueueVisualizer() {
-  const [input, setInput] = useState(DEFAULT_QUEUE);
+export default function QueueVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_QUEUE);
   const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');

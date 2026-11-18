@@ -10,6 +10,7 @@ import GraphVisualizer from './components/GraphVisualizer.jsx';
 import AvlVisualizer from './components/AvlVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
+import LectureVisualizer from './components/LectureVisualizer.jsx';
 
 const MODULES = [
   { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
@@ -23,14 +24,47 @@ const MODULES = [
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
+  { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
 ];
+
+// Modules that take a comma-separated input (and therefore accept
+// initialInput). Quiz and Lectures take none.
+const INPUT_MODULES = new Set([
+  'sorting',
+  'stack',
+  'queue',
+  'list',
+  'bst',
+  'heap',
+  'hash',
+  'graph',
+  'avl',
+  'search',
+]);
 
 export default function App() {
   const [module, setModule] = useState('sorting');
+  // Preset input from a lecture "Try it live" click. `key` is a
+  // counter that increments on every Try-it click; passing it as
+  // the visualizer's React key forces a remount, which is what
+  // makes the new initialInput take effect (no useEffect needed).
+  const [preset, setPreset] = useState({ module: null, input: null, key: 0 });
 
   const active =
     MODULES.find((m) => m.key === module) ?? MODULES[0];
   const ActiveComponent = active.Component;
+
+  function handleTryIt(targetModule, input) {
+    setPreset((p) => ({ module: targetModule, input, key: p.key + 1 }));
+    setModule(targetModule);
+  }
+
+  // Only hand the preset input to the module it was meant for;
+  // every other module falls back to its own default.
+  const initialInput =
+    preset.module === module && INPUT_MODULES.has(module)
+      ? preset.input
+      : undefined;
 
   return (
     <div className="app">
@@ -51,7 +85,11 @@ export default function App() {
       </header>
 
       <main className="app-main">
-        <ActiveComponent />
+        <ActiveComponent
+          key={preset.key}
+          initialInput={initialInput}
+          onTryIt={handleTryIt}
+        />
       </main>
 
       <footer className="app-footer">

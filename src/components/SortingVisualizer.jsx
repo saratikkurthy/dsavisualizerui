@@ -3,6 +3,7 @@ import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import AuxPanel from './AuxPanel.jsx';
 
 // Sorting visualizer — Visualgo layout: algorithm chips on top,
 // canvas (bars) + pseudocode side by side, status line, then the
@@ -56,6 +57,23 @@ const PSEUDOCODE = {
     '  swap a[i + 1] and a[hi]',
     '  // pivot is in its final place',
   ],
+  // Counting: the backend emits line 2 for count steps and line 3
+  // for cumulative + placement steps, so line 2 is the counting
+  // line and line 3 covers cumulative counts + placement.
+  counting: [
+    'count = [0] * (max + 1)',
+    '  count[value]++ for each element',
+    '  build cumulative counts, then place from the end (stable)',
+    '  // the output is now sorted',
+  ],
+  // Radix: the backend emits line 2 for bucket steps and line 3
+  // for collect steps.
+  radix: [
+    'for each digit place (ones, tens, ...)',
+    '  put each number in the bucket of its digit',
+    '  collect buckets 0-9 back into the array',
+    '  // repeat for the next digit place',
+  ],
 };
 
 const ALGORITHMS = [
@@ -64,9 +82,24 @@ const ALGORITHMS = [
   { key: 'insertion', chip: 'INS', label: 'Insertion Sort' },
   { key: 'merge', chip: 'MER', label: 'Merge Sort' },
   { key: 'quick', chip: 'QUI', label: 'Quick Sort' },
+  { key: 'counting', chip: 'CNT', label: 'Counting Sort' },
+  { key: 'radix', chip: 'RDX', label: 'Radix Sort' },
 ];
 
 const DEFAULT_INPUT = '5,2,8,1,6,3';
+// Canonical examples for the two non-comparison sorts — used when
+// the user switches to that algorithm (and as the Try-it input).
+const ALGO_DEFAULT_INPUT = {
+  counting: '4,2,2,8,3,3,1',
+  radix: '170,45,75,90,802,24,2,66',
+};
+// Frontend mirror of the backend validation rules (Phase 4 design):
+// counting needs non-negative values with max <= 100; radix needs
+// non-negative values with max <= 999999.
+const ALGO_LIMITS = {
+  counting: { max: 100, message: 'Counting sort needs non-negative values with max <= 100.' },
+  radix: { max: 999999, message: 'Radix sort needs non-negative values with max <= 999999.' },
+};
 const MAX_VALUES = 20;
 
 // Parse "5, 2, 8" into [5, 2, 8]. Empty / non-numeric entries are
@@ -79,9 +112,9 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function SortingVisualizer() {
+export default function SortingVisualizer({ initialInput }) {
   const [algorithm, setAlgorithm] = useState('bubble');
-  const [input, setInput] = useState(DEFAULT_INPUT);
+  const [input, setInput] = useState(initialInput ?? DEFAULT_INPUT);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -97,6 +130,17 @@ export default function SortingVisualizer() {
     if (values.length < 2) {
       setError('Enter at least 2 numbers, separated by commas.');
       return;
+    }
+    // Mirror the backend's counting/radix rules here so a bad input
+    // is rejected inline without calling the API.
+    const limits = ALGO_LIMITS[algorithm];
+    if (limits) {
+      const hasNegative = values.some((v) => v < 0);
+      const max = Math.max(...values);
+      if (hasNegative || max > limits.max) {
+        setError(limits.message);
+        return;
+      }
     }
     setError('');
     setLoading(true);
@@ -128,6 +172,12 @@ export default function SortingVisualizer() {
 
   function handleAlgorithmChange(key) {
     setAlgorithm(key);
+    // Counting/Radix get their canonical example input so the
+    // visualizer shows the interesting case right away; other
+    // algorithms keep whatever input is already there.
+    if (ALGO_DEFAULT_INPUT[key]) {
+      setInput(ALGO_DEFAULT_INPUT[key]);
+    }
     setSteps([]);
     setError('');
     playback.reset();
@@ -210,10 +260,13 @@ export default function SortingVisualizer() {
                       }}
                       title={`index ${index}: ${value}`}
                     />
-                    <span className="bar-value">{value}</span>
+                    <span className="bar-value">{value ?? '·'}</span>
                   </div>
                 ))}
               </div>
+              {/* Counting (aux) and radix (buckets) extra panels —
+                  drawn only when the current step carries them. */}
+              <AuxPanel step={step} />
             </div>
             <PseudocodePanel
               title={`Pseudocode — ${algo.label}`}

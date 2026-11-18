@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
+import TraceQuizVisualizer from './TraceQuizVisualizer.jsx';
 
-// Quiz mode — fully client-side, no backend calls. Pick a module,
-// start the quiz, answer one question at a time: picking an option
-// marks it correct (green) or wrong (red), reveals the correct
-// answer and the explanation, then moves on. After the last
-// question the score is shown and "Try again" reshuffles the
-// questions and restarts.
+// Quiz mode — two modes behind a toggle at the top. Question
+// Bank: the static bank (fully client-side, no backend calls).
+// Trace Quiz: questions generated from live backend traces
+// (TraceQuizVisualizer.jsx). Bank flow: pick a module, start the
+// quiz, answer one question at a time: picking an option marks it
+// correct (green) or wrong (red), reveals the correct answer and
+// the explanation, then moves on. After the last question the
+// score is shown and "Try again" reshuffles the questions and
+// restarts.
 
 const MODULES = Object.keys(QUIZ_DATA);
 const QUESTIONS_PER_QUIZ = 5;
@@ -22,6 +26,7 @@ function shuffled(list) {
 }
 
 export default function QuizVisualizer() {
+  const [mode, setMode] = useState('bank'); // 'bank' | 'trace'
   const [module, setModule] = useState(MODULES[0]);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
   const [questions, setQuestions] = useState([]);
@@ -69,6 +74,29 @@ export default function QuizVisualizer() {
   return (
     <section className="visualizer quiz">
       <h2>Quiz</h2>
+
+      {/* Mode toggle: static question bank vs trace-generated quiz */}
+      <div className="algo-picker" role="group" aria-label="Quiz mode">
+        <button
+          type="button"
+          className={mode === 'bank' ? 'chip active' : 'chip'}
+          onClick={() => setMode('bank')}
+        >
+          Question Bank
+        </button>
+        <button
+          type="button"
+          className={mode === 'trace' ? 'chip active' : 'chip'}
+          onClick={() => setMode('trace')}
+        >
+          Trace Quiz
+        </button>
+      </div>
+
+      {mode === 'trace' ? (
+        <TraceQuizVisualizer />
+      ) : (
+        <>
       <p className="note">
         Test yourself on each module — 5 multiple-choice questions, with
         an explanation after every answer.
@@ -155,6 +183,8 @@ export default function QuizVisualizer() {
             Try again
           </button>
         </div>
+      )}
+        </>
       )}
     </section>
   );

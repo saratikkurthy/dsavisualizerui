@@ -42,8 +42,8 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function HeapVisualizer() {
-  const [input, setInput] = useState(DEFAULT_HEAP);
+export default function HeapVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_HEAP);
   const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');

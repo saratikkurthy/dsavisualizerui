@@ -54,8 +54,8 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function LinkedListVisualizer() {
-  const [input, setInput] = useState(DEFAULT_LIST);
+export default function LinkedListVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_LIST);
   const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
   const [indexInput, setIndexInput] = useState(DEFAULT_INDEX);
   const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);

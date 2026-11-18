@@ -43,8 +43,8 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function HashTableVisualizer() {
-  const [input, setInput] = useState(DEFAULT_KEYS);
+export default function HashTableVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_KEYS);
   const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
   const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);
   const [steps, setSteps] = useState([]);

@@ -51,8 +51,8 @@ function parseEdges(text) {
   return pairs;
 }
 
-export default function GraphVisualizer() {
-  const [input, setInput] = useState(DEFAULT_EDGES);
+export default function GraphVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_EDGES);
   const [startInput, setStartInput] = useState(DEFAULT_START);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');

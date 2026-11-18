@@ -40,9 +40,9 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function ArrayVisualizer() {
+export default function ArrayVisualizer({ initialInput }) {
   const [mode, setMode] = useState('linear'); // 'linear' | 'binary'
-  const [input, setInput] = useState(DEFAULT_VALUES);
+  const [input, setInput] = useState(initialInput ?? DEFAULT_VALUES);
   const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');

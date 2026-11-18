@@ -38,8 +38,8 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
-export default function StackVisualizer() {
-  const [input, setInput] = useState(DEFAULT_STACK);
+export default function StackVisualizer({ initialInput }) {
+  const [input, setInput] = useState(initialInput ?? DEFAULT_STACK);
   const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
