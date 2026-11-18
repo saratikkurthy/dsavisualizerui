@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { QUIZ_DATA } from '../data/quizData.js';
+
+// Quiz mode — fully client-side, no backend calls. Pick a module,
+// start the quiz, answer one question at a time: picking an option
+// marks it correct (green) or wrong (red), reveals the correct
+// answer and the explanation, then moves on. After the last
+// question the score is shown and "Try again" reshuffles the
+// questions and restarts.
+
+const MODULES = Object.keys(QUIZ_DATA);
+const QUESTIONS_PER_QUIZ = 5;
+
+// Fisher-Yates shuffle of a copy (so "Try again" gives a new order).
+function shuffled(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export default function QuizVisualizer() {
+  const [module, setModule] = useState(MODULES[0]);
+  const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
+  const [questions, setQuestions] = useState([]);
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState(null); // option index, null = unanswered
+  const [score, setScore] = useState(0);
+
+  const question = phase === 'playing' ? questions[index] : null;
+  const answered = picked !== null;
+  const isLast = phase === 'playing' && index >= questions.length - 1;
+
+  function startQuiz() {
+    const bank = QUIZ_DATA[module] || [];
+    setQuestions(shuffled(bank).slice(0, QUESTIONS_PER_QUIZ));
+    setIndex(0);
+    setPicked(null);
+    setScore(0);
+    setPhase('playing');
+  }
+
+  function pickOption(optionIndex) {
+    if (answered || !question) return;
+    setPicked(optionIndex);
+    if (optionIndex === question.answer) {
+      setScore((s) => s + 1);
+    }
+  }
+
+  function nextQuestion() {
+    if (isLast) {
+      setPhase('done');
+    } else {
+      setIndex((i) => i + 1);
+      setPicked(null);
+    }
+  }
+
+  function optionClass(optionIndex) {
+    if (!answered) return 'quiz-option';
+    if (optionIndex === question.answer) return 'quiz-option correct';
+    if (optionIndex === picked) return 'quiz-option wrong';
+    return 'quiz-option disabled';
+  }
+
+  return (
+    <section className="visualizer quiz">
+      <h2>Quiz</h2>
+      <p className="note">
+        Test yourself on each module — 5 multiple-choice questions, with
+        an explanation after every answer.
+      </p>
+
+      {/* Module picker */}
+      <div className="algo-picker" role="group" aria-label="Quiz module">
+        {MODULES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={module === m ? 'chip active' : 'chip'}
+            onClick={() => {
+              setModule(m);
+              setPhase('idle');
+              setPicked(null);
+            }}
+            disabled={phase === 'playing'}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+
+      {phase === 'idle' && (
+        <div className="quiz-start">
+          <p>
+            Module: <strong>{module}</strong> — 5 questions.
+          </p>
+          <button type="button" className="primary" onClick={startQuiz}>
+            Start quiz
+          </button>
+        </div>
+      )}
+
+      {phase === 'playing' && question && (
+        <div className="quiz-card">
+          <p className="quiz-progress">
+            Question {index + 1} of {questions.length} — {module}
+          </p>
+          <p className="quiz-question">{question.question}</p>
+          <div className="quiz-options">
+            {question.options.map((option, i) => (
+              <button
+                key={i}
+                type="button"
+                className={optionClass(i)}
+                onClick={() => pickOption(i)}
+                disabled={answered}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          {answered && (
+            <div className="quiz-feedback">
+              <p className="quiz-result">
+                {picked === question.answer
+                  ? 'Correct!'
+                  : `Not quite — the correct answer is: ${question.options[question.answer]}`}
+              </p>
+              <p className="quiz-explanation">{question.explanation}</p>
+              <button type="button" className="primary" onClick={nextQuestion}>
+                {isLast ? 'See score' : 'Next question'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {phase === 'done' && (
+        <div className="quiz-score">
+          <p>
+            Your score for {module}: <strong>{score} / {questions.length}</strong>
+          </p>
+          <p>
+            {score === questions.length
+              ? 'Perfect — you know this module cold.'
+              : score >= 3
+                ? 'Good work — review the ones you missed and try again.'
+                : 'Keep practising — run the visualizer for this module, then retake the quiz.'}
+          </p>
+          <button type="button" className="primary" onClick={startQuiz}>
+            Try again
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
