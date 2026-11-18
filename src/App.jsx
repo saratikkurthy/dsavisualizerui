@@ -15,6 +15,7 @@ const MODULES = [
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
 ];
 
+
 export default function App() {
   const [module, setModule] = useState('sorting');
 
