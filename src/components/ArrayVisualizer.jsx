@@ -1,10 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { postTrace } from '../services/api.js';
+import usePlayback from '../hooks/usePlayback.js';
+import PlayerControls from './PlayerControls.jsx';
+import PseudocodePanel from './PseudocodePanel.jsx';
 
-// Array search visualizer (Linear / Binary). Simpler sibling of
-// SortingVisualizer: same Step JSON contract, same playback pattern,
+// Array search visualizer (Linear / Binary) — Visualgo layout:
+// canvas (boxes) + pseudocode side by side, status line, then the
+// media controls at the bottom. Same Step JSON contract as sorting,
 // but the array is drawn as boxes and only the probed index is
 // highlighted (orange; green when the target is found).
+
+const PSEUDOCODE = {
+  linear: [
+    'for i = 0 to n - 1',
+    '  if a[i] == target',
+    '    return i',
+    '  // not found yet, keep going',
+    'return -1 (not found)',
+  ],
+  binary: [
+    'lo = 0; hi = n - 1',
+    'while lo <= hi',
+    '  mid = (lo + hi) / 2',
+    '  if a[mid] == target: return mid',
+    '  if a[mid] < target: lo = mid + 1',
+    '  else: hi = mid - 1',
+  ],
+};
 
 const DEFAULT_VALUES = '1,2,5,8,11,14';
 const DEFAULT_TARGET = '8';
@@ -23,30 +45,13 @@ export default function ArrayVisualizer() {
   const [input, setInput] = useState(DEFAULT_VALUES);
   const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);
   const [steps, setSteps] = useState([]);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(400); // ms per step
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const timerRef = useRef(null);
+  const playback = usePlayback(steps);
 
   const hasSteps = steps.length > 0;
-  const step = hasSteps ? steps[stepIndex] : null;
-
-  // Autoplay: same pattern as SortingVisualizer.
-  useEffect(() => {
-    if (!playing || !hasSteps) return undefined;
-    if (stepIndex >= steps.length - 1) {
-      setPlaying(false);
-      return undefined;
-    }
-    timerRef.current = setTimeout(() => {
-      setStepIndex((i) => Math.min(i + 1, steps.length - 1));
-    }, speed);
-    return () => clearTimeout(timerRef.current);
-  }, [playing, stepIndex, speed, steps, hasSteps]);
-
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  const step = playback.currentStep;
+  const modeLabel = mode === 'linear' ? 'Linear Search' : 'Binary Search';
 
   async function handleRun() {
     const values = parseValues(input);
@@ -68,7 +73,7 @@ export default function ArrayVisualizer() {
     }
     setError('');
     setLoading(true);
-    setPlaying(false);
+    playback.pause();
     try {
       const data = await postTrace(`/api/search/${mode}`, {
         values: toSend,
@@ -79,19 +84,21 @@ export default function ArrayVisualizer() {
         setError('The backend returned no steps for this input.');
       }
       setSteps(list);
-      setStepIndex(0);
+      playback.reset();
     } catch (err) {
       setError(err.message);
       setSteps([]);
-      setStepIndex(0);
+      playback.reset();
     } finally {
       setLoading(false);
     }
   }
 
-  function handleReset() {
-    setPlaying(false);
-    setStepIndex(0);
+  function handleModeChange(nextMode) {
+    setMode(nextMode);
+    setSteps([]);
+    setError('');
+    playback.reset();
   }
 
   // Box colour: the found index (in `sorted`, per the Step contract)
@@ -105,6 +112,12 @@ export default function ArrayVisualizer() {
     return 'box';
   }
 
+  const codeLines = PSEUDOCODE[mode];
+  const activeLine =
+    step && step.line >= 1 && step.line <= codeLines.length
+      ? step.line
+      : 0;
+
   return (
     <section className="visualizer">
       <h2>Array Search</h2>
@@ -114,26 +127,14 @@ export default function ArrayVisualizer() {
         <button
           type="button"
           className={mode === 'linear' ? 'active' : ''}
-          onClick={() => {
-            setMode('linear');
-            setSteps([]);
-            setStepIndex(0);
-            setPlaying(false);
-            setError('');
-          }}
+          onClick={() => handleModeChange('linear')}
         >
           Linear Search
         </button>
         <button
           type="button"
           className={mode === 'binary' ? 'active' : ''}
-          onClick={() => {
-            setMode('binary');
-            setSteps([]);
-            setStepIndex(0);
-            setPlaying(false);
-            setError('');
-          }}
+          onClick={() => handleModeChange('binary')}
         >
           Binary Search
         </button>
@@ -179,64 +180,47 @@ export default function ArrayVisualizer() {
 
       {error && <p className="error">{error}</p>}
 
-      {hasSteps && (
+      {hasSteps && step && (
         <>
-          {/* Playback controls */}
-          <div className="controls">
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              disabled={stepIndex >= steps.length - 1 && !playing}
-            >
-              {playing ? 'Pause' : 'Play'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStepIndex((i) => Math.max(i - 1, 0))}
-              disabled={stepIndex === 0}
-            >
-              Step Back
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setStepIndex((i) => Math.min(i + 1, steps.length - 1))
-              }
-              disabled={stepIndex >= steps.length - 1}
-            >
-              Step Forward
-            </button>
-            <button type="button" onClick={handleReset}>
-              Reset
-            </button>
-            <label className="speed">
-              Speed: {speed} ms
-              <input
-                type="range"
-                min="100"
-                max="1000"
-                step="50"
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-              />
-            </label>
-          </div>
-
-          {/* Array as boxes */}
-          <div className="boxes" aria-label="Array boxes">
-            {step.data.map((value, index) => (
-              <div className={boxClass(index)} key={index} title={`index ${index}`}>
-                <span className="box-value">{value}</span>
-                <span className="box-index">{index}</span>
+          {/* Canvas + pseudocode side by side */}
+          <div className="viz-layout">
+            <div className="canvas">
+              <div className="boxes" aria-label="Array boxes">
+                {step.data.map((value, index) => (
+                  <div
+                    className={boxClass(index)}
+                    key={index}
+                    title={`index ${index}`}
+                  >
+                    <span className="box-value">{value}</span>
+                    <span className="box-index">{index}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+            <PseudocodePanel
+              title={`Pseudocode — ${modeLabel}`}
+              lines={codeLines}
+              activeLine={activeLine}
+            />
           </div>
 
-          {/* Step message + counter */}
+          {/* Status line */}
           <p className="message">{step.message}</p>
-          <p className="step-counter">
-            Step {stepIndex + 1} of {steps.length}
-          </p>
+
+          {/* Media controls at the bottom */}
+          <PlayerControls
+            isPlaying={playback.isPlaying}
+            onTogglePlay={playback.togglePlay}
+            onStepForward={playback.stepForward}
+            onStepBack={playback.stepBack}
+            onReset={playback.reset}
+            speed={playback.speed}
+            onSpeedChange={playback.setSpeed}
+            stepIndex={playback.stepIndex}
+            totalSteps={steps.length}
+            disabled={!hasSteps}
+          />
         </>
       )}
     </section>

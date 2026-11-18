@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState } from 'react';
+
+// Shared playback logic for every visualizer (Visualgo-style media
+// controls). Owns the step index, play/pause, speed and stepping, so
+// no visualizer duplicates the timer code.
+//
+// Usage:
+//   const playback = usePlayback(steps);
+//   // playback.currentStep, playback.stepIndex, playback.isPlaying,
+//   // playback.speed, playback.play/pause/togglePlay/stepForward/
+//   // stepBack/reset/setSpeed
+//
+// Callers must call playback.reset() after loading a new trace, so
+// the index goes back to step 0. Keyboard: Space = play/pause,
+// ArrowRight = step forward, ArrowLeft = step back (ignored while
+// typing in an input, textarea or select).
+export default function usePlayback(steps) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState(400); // ms per step
+  const timerRef = useRef(null);
+
+  const total = Array.isArray(steps) ? steps.length : 0;
+  const currentStep =
+    total > 0 ? steps[Math.min(stepIndex, total - 1)] : null;
+
+  // Autoplay: advance one step every `speed` ms while playing.
+  // Stops automatically at the last step.
+  useEffect(() => {
+    if (!isPlaying || total === 0) return undefined;
+    if (stepIndex >= total - 1) {
+      setIsPlaying(false);
+      return undefined;
+    }
+    timerRef.current = setTimeout(() => {
+      setStepIndex((i) => Math.min(i + 1, total - 1));
+    }, speed);
+    return () => clearTimeout(timerRef.current);
+  }, [isPlaying, stepIndex, speed, total]);
+
+  // Stop any pending timer when the component unmounts.
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  function play() {
+    if (total > 0) setIsPlaying(true);
+  }
+
+  function pause() {
+    setIsPlaying(false);
+  }
+
+  function togglePlay() {
+    setIsPlaying((p) => !p);
+  }
+
+  function stepForward() {
+    setIsPlaying(false);
+    setStepIndex((i) => Math.min(i + 1, total - 1));
+  }
+
+  function stepBack() {
+    setIsPlaying(false);
+    setStepIndex((i) => Math.max(i - 1, 0));
+  }
+
+  function reset() {
+    setIsPlaying(false);
+    setStepIndex(0);
+  }
+
+  // Keyboard shortcuts (shared by all visualizers).
+  useEffect(() => {
+    function onKeyDown(e) {
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowRight') {
+        stepForward();
+      } else if (e.key === 'ArrowLeft') {
+        stepBack();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total]);
+
+  return {
+    stepIndex,
+    currentStep,
+    isPlaying,
+    speed,
+    play,
+    pause,
+    togglePlay,
+    stepForward,
+    stepBack,
+    reset,
+    setSpeed,
+  };
+}

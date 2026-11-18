@@ -1,35 +1,47 @@
 import { useState } from 'react';
 import SortingVisualizer from './components/SortingVisualizer.jsx';
+import StackVisualizer from './components/StackVisualizer.jsx';
+import QueueVisualizer from './components/QueueVisualizer.jsx';
+import LinkedListVisualizer from './components/LinkedListVisualizer.jsx';
+import BstVisualizer from './components/BstVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 
-const TABS = [
-  { key: 'sorting', label: 'Sorting' },
-  { key: 'search', label: 'Search' },
+const MODULES = [
+  { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
+  { key: 'stack', label: 'Stack', Component: StackVisualizer },
+  { key: 'queue', label: 'Queue', Component: QueueVisualizer },
+  { key: 'list', label: 'Linked List', Component: LinkedListVisualizer },
+  { key: 'bst', label: 'BST', Component: BstVisualizer },
+  { key: 'search', label: 'Search', Component: ArrayVisualizer },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState('sorting');
+  const [module, setModule] = useState('sorting');
+
+  const active =
+    MODULES.find((m) => m.key === module) ?? MODULES[0];
+  const ActiveComponent = active.Component;
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>DSA Visualizer</h1>
         <nav className="tabs" aria-label="Topics">
-          {TABS.map((t) => (
+          {MODULES.map((m) => (
             <button
-              key={t.key}
+              key={m.key}
               type="button"
-              className={tab === t.key ? 'active' : ''}
-              onClick={() => setTab(t.key)}
+              className={module === m.key ? 'active' : ''}
+              onClick={() => setModule(m.key)}
             >
-              {t.label}
+              {m.label}
             </button>
           ))}
         </nav>
       </header>
 
       <main className="app-main">
-        {tab === 'sorting' ? <SortingVisualizer /> : <ArrayVisualizer />}
+        <ActiveComponent />
       </main>
 
       <footer className="app-footer">
