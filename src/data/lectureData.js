@@ -108,6 +108,17 @@ export const LECTURE_DATA = {
         tryIt: { module: 'sorting', input: '5,2,8,1,6,3' },
       },
       {
+        title: 'Bucket Sort',
+        body: 'Bucket sort groups the values by size instead of comparing them. Each value goes into the bucket of its tens digit — bucket index is value // 10 — then each bucket is sorted on its own (insertion sort, since buckets are small) and the buckets are collected back in order. On [29, 25, 3, 49, 9, 37, 21, 43] there are 5 buckets: [3, 9], [], [29, 25, 21], [37], [49, 43] — sorting each and collecting gives [3, 9, 21, 25, 29, 37, 43, 49].',
+        bullets: [
+          'Bucket index is value // 10: 37 goes in bucket 3, 29 in bucket 2.',
+          'Time: O(n + k) average, O(n^2) worst — when every value lands in one bucket it degrades to insertion sort.',
+          'Space: O(n + k) for the buckets.',
+          'Only for non-negative integers — max 99 here, at most 10 values.',
+        ],
+        tryIt: { module: 'sorting', input: '29,25,3,49,9,37,21,43' },
+      },
+      {
         title: 'Complexity & when to use which',
         body: 'Comparison sorts cannot beat O(n log n) in the worst case — that is a proven lower bound. Merge sort guarantees it; quick sort usually beats it in practice. When the values are small integers, counting and radix sort break the bound by not comparing at all.',
         bullets: [
@@ -883,6 +894,17 @@ export const LECTURE_DATA = {
         tryIt: { module: 'trie', input: 'cat,car,cap' },
       },
       {
+        title: 'How delete works',
+        body: 'To delete a word, walk down one node per character — if a child is missing, the word is not there and nothing changes. If the walk finishes, unmark the last node as a word end, then prune on the way back up: a node is removed only when it has no children left and is not itself a word end. Deleting "car" from a trie holding cat, car and card only unmarks the "r" node — the node stays, because "card" still passes through it — so "cat" and "card" are still found. Deleting "cat" prunes its "t" node, which has no children and ends no other word.',
+        bullets: [
+          'Walk down; a missing child means the word is not there.',
+          'Unmark the word end, then prune empty leaves on the way back.',
+          'A node is pruned only when it has no children and ends no word.',
+          'Shared prefixes are never removed — "card" keeps the "r" node after "car" is deleted.',
+        ],
+        tryIt: { module: 'trie', input: 'cat,car,cap' },
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'Insert and search both cost O(m), where m is the length of the word — each character is one step down the tree, and the cost does not grow with the number of words stored. That makes a Trie the right choice when many words share prefixes: autocomplete, spell checkers, and IP routing tables all use it.',
         bullets: [
@@ -934,6 +956,17 @@ export const LECTURE_DATA = {
           'No text character is re-examined.',
           'Match at index 10: the text from 10 is "ABABCABAB".',
           'Naive matching would have restarted from scratch at i=1.',
+        ],
+      },
+      {
+        title: 'Rabin-Karp: hashing instead of comparing',
+        body: 'Rabin-Karp compares hashes instead of characters. With base 256 and mod 101, the pattern "ABABCABAB" hashes to 88, and each window of the text gets a rolling hash — the next window reuses the previous hash instead of starting over, so sliding costs O(1). When a window hash equals 88, the characters still have to be checked: a hash match is only a candidate. Window 6 has hash 88, but the text there is "ABACDABAC", not the pattern — a spurious hit, so the search rejects it and keeps scanning. The real match is at window 10, where the hash and the characters both agree. The same text and pattern also defeat naive matching — "AAAA" vs "AAAB" has pattern hash 26 and window hash 25, so no window even matches.',
+        bullets: [
+          'Rolling hash: each window costs O(1) after the first.',
+          'Pattern hash 88; window hashes 56, 17, 5, 89, 55, 91, 88, 1, 75, 83, 88.',
+          'Window 6 matches the hash but not the text — a spurious hit; verify, then keep scanning.',
+          'Match at window 10: hash and characters both agree.',
+          'Time: O(n + m) average, O(n · m) worst (many spurious hits). Space: O(1).',
         ],
       },
       {
@@ -1035,6 +1068,30 @@ export const LECTURE_DATA = {
           'Diagonal is 1; below the diagonal is empty.',
           'Time: O(n²).',
         ],
+      },
+      {
+        title: 'Longest increasing subsequence',
+        body: 'The longest increasing subsequence (LIS) is the longest subsequence — in order, not necessarily next to each other — that strictly increases. On [10, 9, 2, 5, 3, 7, 101, 18] the answer has length 4. The array dp[i] is the LIS length of a subsequence ending exactly at i: dp[i] = 1 + the biggest dp[j] over all earlier j with a[j] < a[i], or 1 when no earlier element is smaller. That gives dp [1, 1, 1, 2, 2, 3, 4, 4]. Trace back from the last index with the maximum dp, following the prev links, and the subsequence is [2, 5, 7, 18] — note [2, 3, 7, 18] is also length 4, but the trace-back rule builds [2, 5, 7, 18].',
+        bullets: [
+          'dp[i] = 1 + max dp[j] over j < i with a[j] < a[i]; 1 when nothing earlier is smaller.',
+          '[10, 9, 2, 5, 3, 7, 101, 18] → dp [1, 1, 1, 2, 2, 3, 4, 4], length 4.',
+          'Trace back from the last index with max dp: [2, 5, 7, 18].',
+          'Time: O(n²), space: O(n) — one more pass over earlier elements per new element.',
+          'An O(n log n) version exists, using binary search on the tail values.',
+        ],
+        tryIt: { module: 'dp', input: '10,9,2,5,3,7,101,18' },
+      },
+      {
+        title: 'Matrix chain multiplication',
+        body: 'Multiplying matrices is associative — the order of the multiplications does not change the result — but the cost depends on where the parentheses go. With dims [1, 2, 3, 4] there are three matrices, A1 (1×2), A2 (2×3) and A3 (3×4). The table m[i][j] is the cheapest cost of multiplying matrices i through j: m[i][j] = min over split k of m[i][k] + m[k+1][j] + p[i−1]·p[k]·p[j], where p is the dims array. The cheapest way is ((A1A2)A3): A1A2 costs 1·2·3 = 6, then the result times A3 costs 1·3·4 = 12, for 18 in total. The other split, (A1(A2A3)), costs 2·3·4 + 1·2·4 = 24 + 8 = 32.',
+        bullets: [
+          'm[i][j] = min over k of m[i][k] + m[k+1][j] + p[i−1]·p[k]·p[j].',
+          'The split table records which k won — that is how the parentheses are rebuilt.',
+          '[1, 2, 3, 4] → minimum cost 18, ((A1A2)A3).',
+          'Time: O(n³) — chain length, start, split point. Space: O(n²).',
+          'Parenthesization matters: the wrong split costs 32 here, not 18.',
+        ],
+        tryIt: { module: 'dp', input: '1,2,3,4' },
       },
       {
         title: 'Complexity & when to use it',

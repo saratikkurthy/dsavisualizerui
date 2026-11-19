@@ -66,7 +66,16 @@ export default function ComplexityVisualizer() {
   })).filter((group) => group.rows.length > 0);
 
   return (
-    <div className="complexity-groups">
+    // `print-area` (Phase 15): the @media print rules in
+    // product.css hide everything else on the page, so only this
+    // wrapper prints. The button itself is hidden in print.
+    <div className="print-area">
+      <div className="complexity-print-bar">
+        <button type="button" onClick={() => window.print()}>
+          Print cheat sheet
+        </button>
+      </div>
+      <div className="complexity-groups">
       {groups.map((group) => (
         <section key={group.module}>
           <h3>{group.label}</h3>
@@ -101,6 +110,7 @@ export default function ComplexityVisualizer() {
           </div>
         </section>
       ))}
+      </div>
     </div>
   );
 }

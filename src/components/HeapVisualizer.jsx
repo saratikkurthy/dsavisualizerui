@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Min-Heap visualizer — Visualgo layout: canvas (SVG tree + array
@@ -307,6 +308,7 @@ export default function HeapVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>

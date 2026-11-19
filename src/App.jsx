@@ -78,17 +78,25 @@ const INPUT_MODULES = new Set([
 ]);
 
 export default function App() {
-  // Theme (Phase 11, auto-detect Phase 13): stored in localStorage
-  // ('dsa-theme') when the user picks one; otherwise the OS
-  // preference (prefers-color-scheme) decides the first load, and
-  // OS changes are followed until the user picks a theme. Applied
-  // via a data-theme attribute on the root element. The stored
-  // choice is written ONLY by the toggle — an OS-derived theme is
-  // never persisted, so it keeps following the OS.
+  // Theme (Phase 11, auto-detect Phase 13, 4-theme cycle Phase 15):
+  // stored in localStorage ('dsa-theme') when the user picks one;
+  // otherwise the OS preference (prefers-color-scheme) decides the
+  // first load, and OS changes are followed until the user picks a
+  // theme. Applied via a data-theme attribute on the root element.
+  // The stored choice is written ONLY by the toggle — an OS-derived
+  // theme is never persisted, so it keeps following the OS.
+  // Cycle: dark → light → solarized → highcontrast → dark.
+  const THEMES = ['dark', 'light', 'solarized', 'highcontrast'];
+  const THEME_LABELS = {
+    dark: 'Dark',
+    light: 'Light',
+    solarized: 'Solarized',
+    highcontrast: 'High contrast',
+  };
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem('dsa-theme');
-      if (saved === 'light' || saved === 'dark') return saved;
+      if (THEMES.includes(saved)) return saved;
     } catch {
       // Storage unavailable — fall through to the OS preference.
     }
@@ -121,7 +129,9 @@ export default function App() {
     function onChange(e) {
       try {
         const saved = localStorage.getItem('dsa-theme');
-        if (saved === 'light' || saved === 'dark') return;
+        // Any stored theme (all four) means the user has picked —
+        // only an absent value keeps following the OS.
+        if (THEMES.includes(saved)) return;
       } catch {
         // Storage unavailable — follow the OS.
       }
@@ -132,7 +142,7 @@ export default function App() {
   }, []);
 
   function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
+    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
     setTheme(next);
     try {
       localStorage.setItem('dsa-theme', next);
@@ -140,6 +150,40 @@ export default function App() {
       // Storage unavailable — the theme just does not persist.
     }
   }
+
+  // The theme the toggle switches TO (the button shows the target,
+  // Phase 11 convention) and its label.
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const nextThemeLabel = THEME_LABELS[nextTheme];
+
+  // Help overlay (Phase 15): '?' opens it, Esc closes it. The
+  // keypress is ignored while focus is in an input, textarea,
+  // select or contentEditable element, so typing '?' in a field
+  // never opens the overlay. The header "?" button opens it too.
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setHelpOpen(false);
+        return;
+      }
+      if (e.key !== '?') return;
+      const target = e.target;
+      const tag = target && target.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (target && target.isContentEditable)
+      ) {
+        return;
+      }
+      setHelpOpen(true);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Shared progress (Phase 12): a ?shared= link opens My Progress
   // in a read-only, anonymous view (rendered from the URL, not
@@ -211,28 +255,42 @@ export default function App() {
       <header className="app-header">
         <div className="app-header-top">
           <h1>DSA Visualizer</h1>
-          {/* Theme toggle (Phase 11): shows the theme it switches
-              TO — "Light" with a sun while dark, "Dark" with a moon
-              while light. */}
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            {theme === 'dark' ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
-              </svg>
-            )}
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
+          <div className="app-header-actions">
+            {/* Help button (Phase 15): opens the shortcuts overlay.
+                '?' on the keyboard does the same; Esc closes it. */}
+            <button
+              type="button"
+              className="help-button"
+              onClick={() => setHelpOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+            >
+              ?
+            </button>
+            {/* Theme toggle (Phase 11): shows the theme it switches
+                TO — sun + "Light" while dark, moon + "Dark" while
+                light; text label only for the Solarized and
+                High contrast steps (Phase 15). */}
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${nextThemeLabel.toLowerCase()} theme`}
+              title={`Switch to ${nextThemeLabel.toLowerCase()} theme`}
+            >
+              {nextTheme === 'light' ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </svg>
+              ) : nextTheme === 'dark' ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
+                </svg>
+              ) : null}
+              {nextThemeLabel}
+            </button>
+          </div>
         </div>
         <nav className="tabs" aria-label="Topics">
           {MODULES.map((m) => (
@@ -289,6 +347,45 @@ export default function App() {
         Learn data structures visually — backend: Spring Boot, frontend:
         React.
       </footer>
+
+      {/* Keyboard shortcuts overlay (Phase 15). Clicking the dimmed
+          backdrop or pressing Esc closes it. */}
+      {helpOpen && (
+        <div
+          className="help-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard shortcuts"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHelpOpen(false);
+          }}
+        >
+          <div className="help-card">
+            <h2>Keyboard shortcuts</h2>
+            <ul className="help-list">
+              <li>
+                <kbd>Space</kbd> — play / pause the trace
+              </li>
+              <li>
+                <kbd>←</kbd> / <kbd>→</kbd> — step back / forward
+              </li>
+              <li>
+                <kbd>?</kbd> — this help
+              </li>
+              <li>
+                <kbd>Esc</kbd> — close
+              </li>
+            </ul>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setHelpOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

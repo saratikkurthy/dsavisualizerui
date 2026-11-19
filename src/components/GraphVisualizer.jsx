@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Graph visualizer (BFS / DFS / Dijkstra / Prim's / Kruskal's /
@@ -881,6 +882,7 @@ export default function GraphVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>

@@ -22,6 +22,7 @@ import {
   onAuthChange,
   markSignedOut,
 } from './sync.js';
+import { BADGES, evaluateBadges } from './badges.js';
 
 const STORAGE_KEY = 'dsa-visualizer-progress-v1';
 
@@ -65,10 +66,14 @@ export function emptyProgress() {
     lectures: {},
     // Challenge mode (Phase 11): best sprint score (/10), best
     // streak in a sprint, and mock interviews completed.
-    challenge: { bestSprint: 0, bestStreak: 0, mocksDone: 0 },
+    // Speed Drill (Phase 15): best score per quiz bank.
+    challenge: { bestSprint: 0, bestStreak: 0, mocksDone: 0, bestDrill: {} },
     // Daily streak (Phase 12): current run of days with activity,
     // best run, and the last active day (local YYYY-MM-DD string).
     streak: { current: 0, best: 0, lastDate: null },
+    // Achievement badges (Phase 15): badge id -> date earned
+    // (local YYYY-MM-DD string). See lib/badges.js for the rules.
+    badges: { earned: {} },
     // Missed questions (Phase 13): bankKey -> array of question
     // indices (into QUIZ_DATA[bankKey]) answered wrong. Review
     // mode re-quizzes these; answering one correctly clears it.
@@ -160,6 +165,34 @@ function recordActivity(progress) {
   return progress;
 }
 
+// Achievement badges (Phase 15): evaluate the badge rules after
+// any mutation and stamp newly earned ones with today's date.
+// Called by recordQuizScore, recordLectureSlide and
+// recordChallengeResult — one helper, so no record path can forget
+// it. A badge is only ever stamped once (evaluateBadges skips ids
+// already in earned).
+function awardBadges(progress) {
+  if (
+    !progress.badges ||
+    typeof progress.badges !== 'object' ||
+    Array.isArray(progress.badges)
+  ) {
+    progress.badges = { earned: {} };
+  }
+  if (
+    !progress.badges.earned ||
+    typeof progress.badges.earned !== 'object' ||
+    Array.isArray(progress.badges.earned)
+  ) {
+    progress.badges.earned = {};
+  }
+  const newly = evaluateBadges(progress);
+  if (newly.length === 0) return progress;
+  const today = todayString();
+  for (const id of newly) progress.badges.earned[id] = today;
+  return progress;
+}
+
 function storage() {
   try {
     return typeof localStorage !== 'undefined' ? localStorage : null;
@@ -209,6 +242,8 @@ function sanitize(parsed) {
   }
   // Challenge mode (Phase 11): best-of-each numbers; a stored
   // value from before Phase 11 simply has none and stays 0.
+  // Speed Drill (Phase 15): best score per quiz bank — non-negative
+  // integers only; anything else is dropped.
   if (parsed.challenge && typeof parsed.challenge === 'object') {
     const c = parsed.challenge;
     out.challenge = {
@@ -219,7 +254,33 @@ function sanitize(parsed) {
         ? Math.max(0, c.bestStreak)
         : 0,
       mocksDone: Number.isFinite(c.mocksDone) ? Math.max(0, c.mocksDone) : 0,
+      bestDrill: {},
     };
+    if (c.bestDrill && typeof c.bestDrill === 'object') {
+      for (const [key, value] of Object.entries(c.bestDrill)) {
+        if (Number.isInteger(value) && value >= 0) {
+          out.challenge.bestDrill[key] = value;
+        }
+      }
+    }
+  }
+  // Achievement badges (Phase 15): earned must be an object of
+  // known badge ids -> YYYY-MM-DD date strings; anything else is
+  // dropped, so a corrupt or hand-edited value can never crash the
+  // Achievements card.
+  if (parsed.badges && typeof parsed.badges === 'object') {
+    const earned = parsed.badges.earned;
+    if (earned && typeof earned === 'object') {
+      for (const [id, date] of Object.entries(earned)) {
+        if (
+          BADGES.some((badge) => badge.id === id) &&
+          typeof date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ) {
+          out.badges.earned[id] = date;
+        }
+      }
+    }
   }
   // Daily streak (Phase 12): a stored value from before Phase 12
   // simply has none and stays 0 / null.
@@ -336,10 +397,19 @@ export async function mergeCloudProgress(uid) {
   // by now, so the fields are always well-formed numbers.
   const localChallenge = local.challenge || emptyProgress().challenge;
   const cloudChallenge = sanitize(cloud).challenge;
+  // Speed Drill (Phase 15): best-of-each per bank, like the sprint
+  // best — a bank missing from one copy keeps the other's value.
+  const mergedDrill = { ...(localChallenge.bestDrill || {}) };
+  for (const [key, value] of Object.entries(
+    cloudChallenge.bestDrill || {},
+  )) {
+    mergedDrill[key] = Math.max(mergedDrill[key] || 0, value);
+  }
   merged.challenge = {
     bestSprint: Math.max(localChallenge.bestSprint, cloudChallenge.bestSprint),
     bestStreak: Math.max(localChallenge.bestStreak, cloudChallenge.bestStreak),
     mocksDone: Math.max(localChallenge.mocksDone, cloudChallenge.mocksDone),
+    bestDrill: mergedDrill,
   };
   // Daily streak (Phase 12): same pattern as challenge — merged
   // here, not in sync.js. The entry with the later lastDate wins;
@@ -363,6 +433,18 @@ export async function mergeCloudProgress(uid) {
     if (union.length > 0) mergedMissed[key] = union;
   }
   merged.missed = mergedMissed;
+  // Achievement badges (Phase 15): union of earned badges; when
+  // both copies earned the same badge, the earliest date wins.
+  const localBadges = (local.badges && local.badges.earned) || {};
+  const cloudBadges = (sanitize(cloud).badges &&
+    sanitize(cloud).badges.earned) || {};
+  const mergedBadges = { ...localBadges };
+  for (const [id, date] of Object.entries(cloudBadges)) {
+    if (!mergedBadges[id] || date < mergedBadges[id]) {
+      mergedBadges[id] = date;
+    }
+  }
+  merged.badges = { earned: mergedBadges };
   saveProgress(merged);
   return merged;
 }
@@ -382,6 +464,7 @@ export function recordQuizScore(moduleId, score, total) {
     best: Math.max(prev.best, clamped),
     attempts: prev.attempts + 1,
   };
+  awardBadges(progress);
   recordActivity(progress);
   saveProgress(progress);
   return progress;
@@ -389,15 +472,17 @@ export function recordQuizScore(moduleId, score, total) {
 
 // Record a finished Challenge round (Phase 11). Sprint keeps the
 // BEST score (/10) and the BEST streak; a mock interview just
-// counts as one more completed. Also counts as one day of
+// counts as one more completed. Speed Drill (Phase 15) keeps the
+// BEST score per quiz bank (bankKey). Also counts as one day of
 // activity for the daily streak (Phase 12). Returns the updated
 // progress.
-export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
+export function recordChallengeResult({ mode, score = 0, streak = 0, bankKey }) {
   const progress = loadProgress();
   const challenge = progress.challenge || {
     bestSprint: 0,
     bestStreak: 0,
     mocksDone: 0,
+    bestDrill: {},
   };
   if (mode === 'sprint') {
     challenge.bestSprint = Math.max(
@@ -410,8 +495,21 @@ export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
     );
   } else if (mode === 'mock') {
     challenge.mocksDone = challenge.mocksDone + 1;
+  } else if (mode === 'drill') {
+    // A drill without a bank key records nothing — the caller
+    // always passes one; this guard keeps a bad call from writing
+    // a score under `undefined`.
+    if (typeof bankKey === 'string') {
+      const bestDrill = { ...(challenge.bestDrill || {}) };
+      bestDrill[bankKey] = Math.max(
+        bestDrill[bankKey] || 0,
+        Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0,
+      );
+      challenge.bestDrill = bestDrill;
+    }
   }
   progress.challenge = challenge;
+  awardBadges(progress);
   recordActivity(progress);
   saveProgress(progress);
   return progress;
@@ -484,6 +582,7 @@ export function recordLectureSlide(moduleId, slideIndex, totalSlides) {
     total: safeTotal,
     completed: seen >= safeTotal,
   };
+  awardBadges(progress);
   recordActivity(progress);
   saveProgress(progress);
   return progress;

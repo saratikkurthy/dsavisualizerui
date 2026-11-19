@@ -7,6 +7,7 @@ import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -24,26 +25,43 @@ import { parseShareParams } from '../lib/shareLink.js';
 // sits under text[i]. The final message is "Pattern found at
 // index 10." or "Pattern not found."
 //
-// Phase detection: the design doc does not give the backend a
-// phase field, so the boundary is found by scanning the steps
-// for the first search-phase message ("Mismatch at i=4, j=2…"
-// or "Match at i=…"), and every step from there on is a search
-// step. If no step matches (a degenerate trace), a step counts
-// as a search step when its text index is past the end of the
-// pattern. The boundary is computed once per trace, not per
-// render, and the two phases never interleave — the backend
-// builds the whole LPS array before it starts searching.
+// Rabin-Karp (Phase 15) has a different trace: one step per
+// window with `Step.data` = [patternHash, windowHash] and
+// `highlight` = [windowStart]; the pattern row is aligned under
+// the text at the window start, the current window is underlined,
+// and a hash row shows the two hashes side by side. A hash match
+// is only a candidate — the step message says whether the
+// characters matched, were a spurious hit, or the pattern was
+// found. The KMP phase logic below is only used when the KMP
+// tab is selected.
 
-const PSEUDOCODE = [
-  'KMP(text, pattern)',
-  '  lps = prefix function of pattern',
-  '  i = 0 (text), j = 0 (pattern)',
-  '  while i < n:',
-  '    if text[i] == pattern[j]: i += 1; j += 1',
-  '    elif j > 0: j = lps[j - 1]   // fall back, never move i back',
-  '    else: i += 1',
-  '  // match when j == m',
-];
+const PSEUDOCODE = {
+  kmp: [
+    'KMP(text, pattern)',
+    '  lps = prefix function of pattern',
+    '  i = 0 (text), j = 0 (pattern)',
+    '  while i < n:',
+    '    if text[i] == pattern[j]: i += 1; j += 1',
+    '    elif j > 0: j = lps[j - 1]   // fall back, never move i back',
+    '    else: i += 1',
+    '  // match when j == m',
+  ],
+  // Rabin-Karp: the backend emits line 2 for window-hash steps
+  // and line 3 for character-verification steps, so line 2 is
+  // the hash-compare line and line 3 the verify line.
+  rabinkarp: [
+    'RabinKarp(text, pattern)',
+    '  hash = rolling hash of the pattern (base 256, mod 101)',
+    '  for each window: compare window hash with pattern hash',
+    '  if the hashes match: verify the characters',
+    '  // hash match alone is not a match — check the text',
+  ],
+};
+
+const PROBLEM_LABELS = {
+  kmp: 'KMP',
+  rabinkarp: 'Rabin-Karp',
+};
 
 const DEFAULT_TEXT = 'ABABDABACDABABCABAB';
 const DEFAULT_PATTERN = 'ABABCABAB';
@@ -96,6 +114,13 @@ export default function StringMatchingVisualizer() {
       ? initialWords[1]
       : DEFAULT_PATTERN,
   );
+  // Problem selector (Phase 15): ?problem=kmp|rabinkarp. The
+  // default is KMP; the tabs mirror DPVisualizer's problem tabs.
+  const initialProblem = (() => {
+    const p = shareParams.problem;
+    return p && PROBLEM_LABELS[p] ? p : 'kmp';
+  })();
+  const [problem, setProblem] = useState(initialProblem);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -161,6 +186,33 @@ export default function StringMatchingVisualizer() {
   const lpsLen =
     !isSearchStep && highlight.length >= 2 ? highlight[1] : null;
 
+  // Rabin-Karp view (Phase 15): highlight[0] is the window
+  // start; Step.data is [patternHash, windowHash].
+  const rkWindowStart =
+    problem === 'rabinkarp' && highlight.length >= 1 ? highlight[0] : null;
+  const rkPatternHash =
+    problem === 'rabinkarp' && step && Array.isArray(step.data)
+      ? step.data[0]
+      : null;
+  const rkWindowHash =
+    problem === 'rabinkarp' && step && Array.isArray(step.data)
+      ? step.data[1]
+      : null;
+  const rkFound =
+    problem === 'rabinkarp' &&
+    isFinal &&
+    typeof step.message === 'string' &&
+    /pattern found/i.test(step.message);
+
+  function switchProblem(next) {
+    if (next === problem) return;
+    setProblem(next);
+    setSteps([]);
+    setError('');
+    setSolved(null);
+    playback.reset();
+  }
+
   async function runSolve() {
     const text = textInput.trim();
     const pattern = patternInput.trim();
@@ -184,7 +236,7 @@ export default function StringMatchingVisualizer() {
     setLoading(true);
     playback.pause();
     try {
-      const data = await postTrace('/api/string/kmp', {
+      const data = await postTrace(`/api/string/${problem}`, {
         words: [text, pattern],
       });
       const list = Array.isArray(data.steps) ? data.steps : [];
@@ -204,7 +256,7 @@ export default function StringMatchingVisualizer() {
     }
   }
 
-  const codeLines = PSEUDOCODE;
+  const codeLines = PSEUDOCODE[problem];
   const activeLine =
     step && step.line >= 1 && step.line <= codeLines.length
       ? step.line
@@ -248,9 +300,54 @@ export default function StringMatchingVisualizer() {
     return 'kmp-cell';
   }
 
+  // Rabin-Karp cell helpers: the current window is underlined
+  // (inline style — no RK-specific CSS exists); a found match is
+  // green. The window-hash cell is amber while the hashes match
+  // but the characters are still unverified, green once found.
+  function rkInWindow(i) {
+    return (
+      rkWindowStart !== null &&
+      i >= rkWindowStart &&
+      i < rkWindowStart + pattern.length
+    );
+  }
+
+  function rkTextCellClass(i) {
+    if (!rkInWindow(i)) return 'kmp-cell';
+    return rkFound ? 'kmp-cell kmp-match' : 'kmp-cell kmp-current';
+  }
+
+  function rkWindowHashCellClass() {
+    if (rkFound) return 'kmp-cell kmp-match';
+    if (
+      rkPatternHash != null &&
+      rkWindowHash != null &&
+      rkPatternHash === rkWindowHash
+    ) {
+      return 'kmp-cell kmp-current';
+    }
+    return 'kmp-cell';
+  }
+
   return (
     <section className="visualizer">
-      <h2>String Matching — KMP</h2>
+      <h2>String Matching — {PROBLEM_LABELS[problem]}</h2>
+
+      {/* Problem selector — same tab pattern as DPVisualizer */}
+      <div className="dp-tabs" role="tablist" aria-label="String matching algorithm">
+        {Object.keys(PROBLEM_LABELS).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={problem === key}
+            className={problem === key ? 'dp-tab active' : 'dp-tab'}
+            onClick={() => switchProblem(key)}
+          >
+            {PROBLEM_LABELS[key]}
+          </button>
+        ))}
+      </div>
 
       {/* Input row */}
       <div className="input-row">
@@ -284,13 +381,14 @@ export default function StringMatchingVisualizer() {
           getParams={() => ({
             module: 'string',
             words: `${textInput},${patternInput}`,
+            problem,
           })}
         />
       </div>
 
       {error && <p className="error">{error}</p>}
 
-      <ComplexityCard entry={getComplexity('string', 'kmp')} />
+      <ComplexityCard entry={getComplexity('string', problem)} />
 
       {!hasSteps && (
         <p className="empty-note">No search yet — enter a text and a pattern, then click Search.</p>
@@ -304,57 +402,115 @@ export default function StringMatchingVisualizer() {
               className={celebrating ? 'canvas celebrating' : 'canvas'}
             >
               {celebrating && <Confetti />}
-              {/* Text row — the text index i is the current cell
-                  in the search phase. */}
-              <div className="kmp-rows">
-                <div className="kmp-row" aria-label="Text">
-                  <span className="kmp-row-label">text</span>
-                  {text.split('').map((ch, i) => (
-                    <span className={textCellClass(i)} key={i}>
-                      <span className="kmp-index">{i}</span>
-                      <span className="kmp-char">{ch}</span>
-                    </span>
-                  ))}
-                </div>
-                {/* Pattern row — aligned under the text at offset
-                    i - j in the search phase (so pattern[j] sits
-                    under text[i]); at offset 0 in the LPS phase.
-                    Leading spacer cells keep the alignment. */}
-                <div className="kmp-row" aria-label="Pattern">
-                  <span className="kmp-row-label">pattern</span>
-                  {Array.from({ length: Math.max(0, patternOffset) }).map((_, i) => (
-                    <span className="kmp-cell kmp-spacer" key={`s-${i}`} aria-hidden="true" />
-                  ))}
-                  {pattern.split('').map((ch, j) => (
-                    <span className={patternCellClass(j)} key={j}>
-                      <span className="kmp-index">{j}</span>
-                      <span className="kmp-char">{ch}</span>
-                    </span>
-                  ))}
-                </div>
-                {/* LPS array — from Step.data. In the search phase
-                    it is the final array; in the LPS phase it is
-                    the array built so far. */}
-                {lps.length > 0 && (
-                  <div className="kmp-row" aria-label="LPS array">
-                    <span className="kmp-row-label">lps</span>
-                    {lps.map((value, i) => (
-                      <span className={lpsCellClass(i)} key={i}>
-                        <span className="kmp-index">{i}</span>
-                        <span className="kmp-char">{value}</span>
+              {problem === 'rabinkarp' ? (
+                <>
+                  {/* Rabin-Karp rows: text with the current window
+                      underlined, pattern aligned at the window
+                      start, and the two hashes side by side. */}
+                  <div className="kmp-rows">
+                    <div className="kmp-row" aria-label="Text">
+                      <span className="kmp-row-label">text</span>
+                      {text.split('').map((ch, i) => (
+                        <span
+                          className={rkTextCellClass(i)}
+                          style={
+                            rkInWindow(i)
+                              ? { textDecoration: 'underline', textUnderlineOffset: '3px' }
+                              : undefined
+                          }
+                          key={i}
+                        >
+                          <span className="kmp-index">{i}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="kmp-row" aria-label="Pattern">
+                      <span className="kmp-row-label">pattern</span>
+                      {Array.from({ length: Math.max(0, rkWindowStart ?? 0) }).map((_, i) => (
+                        <span className="kmp-cell kmp-spacer" key={`s-${i}`} aria-hidden="true" />
+                      ))}
+                      {pattern.split('').map((ch, j) => (
+                        <span
+                          className={rkFound ? 'kmp-cell kmp-match' : 'kmp-cell'}
+                          key={j}
+                        >
+                          <span className="kmp-index">{j}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="kmp-row" aria-label="Rolling hash">
+                      <span className="kmp-row-label">hash</span>
+                      <span className="kmp-cell">
+                        <span className="kmp-index">pattern</span>
+                        <span className="kmp-char">{rkPatternHash ?? '—'}</span>
                       </span>
-                    ))}
+                      <span className={rkWindowHashCellClass()}>
+                        <span className="kmp-index">window</span>
+                        <span className="kmp-char">{rkWindowHash ?? '—'}</span>
+                      </span>
+                    </div>
                   </div>
-                )}
-              </div>
-              <p className="kmp-phase">
-                {isSearchStep
-                  ? 'Searching — the pattern is aligned under the text; on a mismatch KMP falls back through the LPS array instead of shifting by one.'
-                  : 'Building the LPS array — for each pattern position, the longest proper prefix that is also a suffix.'}
-              </p>
+                  <p className="kmp-phase">
+                    Rolling hash — the window slides one character at a time; a hash match is only a candidate, so the characters are verified before a match is reported (window 6 matches the hash but not the text).
+                  </p>
+                </>
+              ) : (
+                <>
+                  {/* Text row — the text index i is the current cell
+                      in the search phase. */}
+                  <div className="kmp-rows">
+                    <div className="kmp-row" aria-label="Text">
+                      <span className="kmp-row-label">text</span>
+                      {text.split('').map((ch, i) => (
+                        <span className={textCellClass(i)} key={i}>
+                          <span className="kmp-index">{i}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    {/* Pattern row — aligned under the text at offset
+                        i - j in the search phase (so pattern[j] sits
+                        under text[i]); at offset 0 in the LPS phase.
+                        Leading spacer cells keep the alignment. */}
+                    <div className="kmp-row" aria-label="Pattern">
+                      <span className="kmp-row-label">pattern</span>
+                      {Array.from({ length: Math.max(0, patternOffset) }).map((_, i) => (
+                        <span className="kmp-cell kmp-spacer" key={`s-${i}`} aria-hidden="true" />
+                      ))}
+                      {pattern.split('').map((ch, j) => (
+                        <span className={patternCellClass(j)} key={j}>
+                          <span className="kmp-index">{j}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    {/* LPS array — from Step.data. In the search phase
+                        it is the final array; in the LPS phase it is
+                        the array built so far. */}
+                    {lps.length > 0 && (
+                      <div className="kmp-row" aria-label="LPS array">
+                        <span className="kmp-row-label">lps</span>
+                        {lps.map((value, i) => (
+                          <span className={lpsCellClass(i)} key={i}>
+                            <span className="kmp-index">{i}</span>
+                            <span className="kmp-char">{value}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="kmp-phase">
+                    {isSearchStep
+                      ? 'Searching — the pattern is aligned under the text; on a mismatch KMP falls back through the LPS array instead of shifting by one.'
+                      : 'Building the LPS array — for each pattern position, the longest proper prefix that is also a suffix.'}
+                  </p>
+                </>
+              )}
             </div>
             <PseudocodePanel
-              title="Pseudocode — KMP"
+              title={`Pseudocode — ${PROBLEM_LABELS[problem]}`}
               lines={codeLines}
               activeLine={activeLine}
             />
@@ -378,6 +534,7 @@ export default function StringMatchingVisualizer() {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>

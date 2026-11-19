@@ -6,6 +6,7 @@ import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import AuxPanel from './AuxPanel.jsx';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
@@ -109,6 +110,17 @@ const PSEUDOCODE = {
     '  swap if out of order',
     '  // repeat until gap is 1',
   ],
+  // Bucket Sort: the backend emits line 2 for "put value in
+  // bucket" steps and line 3 for "sort this bucket" steps, so
+  // line 2 is the placement line and line 3 the bucket-sort
+  // line. The buckets panel comes from Step.buckets via
+  // AuxPanel (same panel as radix).
+  bucket: [
+    'for each value: put it in the bucket of its tens digit',
+    '  put value in bucket value / 10',
+    '  sort each bucket (insertion sort), then collect in order',
+    '  // the array is now sorted',
+  ],
 };
 
 const ALGORITHMS = [
@@ -121,6 +133,7 @@ const ALGORITHMS = [
   { key: 'radix', chip: 'RDX', label: 'Radix Sort' },
   { key: 'heapsort', chip: 'HPS', label: 'Heap Sort' },
   { key: 'shell', chip: 'SHL', label: 'Shell Sort' },
+  { key: 'bucket', chip: 'BKT', label: 'Bucket Sort' },
 ];
 
 const DEFAULT_INPUT = '5,2,8,1,6,3';
@@ -131,13 +144,16 @@ const ALGO_DEFAULT_INPUT = {
   radix: '170,45,75,90,802,24,2,66',
   heapsort: '4,10,3,5,1',
   shell: '5,2,8,1,6,3',
+  bucket: '29,25,3,49,9,37,21,43',
 };
 // Frontend mirror of the backend validation rules (Phase 4 design):
 // counting needs non-negative values with max <= 100; radix needs
-// non-negative values with max <= 999999.
+// non-negative values with max <= 999999; bucket needs non-negative
+// values with max <= 99 and at most 10 values.
 const ALGO_LIMITS = {
   counting: { max: 100, message: 'Counting sort needs non-negative values with max <= 100.' },
   radix: { max: 999999, message: 'Radix sort needs non-negative values with max <= 999999.' },
+  bucket: { max: 99, maxCount: 10, message: 'Bucket sort needs non-negative values with max <= 99 and at most 10 values.' },
 };
 const MAX_VALUES = 20;
 
@@ -370,6 +386,9 @@ export default function SortingVisualizer({ initialInput }) {
     const hasNegative = values.some((v) => v < 0);
     const max = Math.max(...values);
     if (hasNegative || max > limits.max) return limits.message;
+    if (limits.maxCount && values.length > limits.maxCount) {
+      return limits.message;
+    }
     return '';
   }
 
@@ -578,6 +597,7 @@ export default function SortingVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
 
@@ -611,6 +631,7 @@ export default function SortingVisualizer({ initialInput }) {
                   onGoTo={playback.goTo}
                   disabled={!hasSteps}
                 />
+                <CopyTraceButton steps={steps} />
               </>
             ) : (
               <p className="empty-note">
@@ -646,6 +667,7 @@ export default function SortingVisualizer({ initialInput }) {
                   onGoTo={comparePlayback.goTo}
                   disabled={!hasCompareSteps}
                 />
+                <CopyTraceButton steps={compareSteps} />
               </>
             ) : (
               <p className="empty-note">

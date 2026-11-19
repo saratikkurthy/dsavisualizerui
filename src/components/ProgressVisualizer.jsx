@@ -5,7 +5,9 @@ import {
   setName,
   getName,
   resetProgress,
+  todayString,
 } from '../lib/progress.js';
+import { BADGES } from '../lib/badges.js';
 import ShareButton from './ShareButton.jsx';
 import {
   buildSharedStats,
@@ -95,6 +97,20 @@ function downloadCertificate(name) {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+// "2026-11-19" -> "19 Nov 2026". Parsed at noon so the local
+// timezone cannot shift it by a day.
+function formatEarnedDate(dateStr) {
+  try {
+    return new Date(`${dateStr}T12:00:00`).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return dateStr;
+  }
 }
 
 export default function ProgressVisualizer({ sharedProgress }) {
@@ -446,27 +462,46 @@ export default function ProgressVisualizer({ sharedProgress }) {
   const displayName = progress.name || 'Learner';
   // Challenge mode (Phase 11): a stored value from before Phase 11
   // has no challenge section, so default to zeros.
+  // Speed Drill (Phase 15): best score per quiz bank, also default
+  // to an empty map.
   const challenge = progress.challenge || {
     bestSprint: 0,
     bestStreak: 0,
     mocksDone: 0,
+    bestDrill: {},
   };
+  // Best Speed Drill across banks (Phase 15): the highest per-bank
+  // best, with the module label for the stats card. Null when no
+  // drill has been recorded yet.
+  const bestDrillEntry = Object.entries(challenge.bestDrill || {}).reduce(
+    (best, [bankKey, value]) =>
+      !best || value > best.score ? { bankKey, score: value } : best,
+    null,
+  );
+  const bestDrillLabel = bestDrillEntry
+    ? PROGRESS_MODULES.find(
+        (m) => m.quizKey === bestDrillEntry.bankKey,
+      )?.label || bestDrillEntry.bankKey
+    : null;
   // Daily streak (Phase 12): a stored value from before Phase 12
   // has no streak section, so default to zeros.
   const streak = progress.streak || { current: 0, best: 0, lastDate: null };
+  // Shared view (Phase 12): when App.jsx passes sharedProgress
+  // (from a ?shared= link), this view renders the stats from the
+  // URL and hides everything interactive — the account section,
+  // the name editor, the share button and the reset. A bad link
+  // decodes to null in App.jsx, so this component never sees it.
+  // Declared here, BEFORE certificateReady below: the certificate
+  // check reads `shared`, and reading it before its const
+  // declaration threw a ReferenceError (temporal dead zone) that
+  // crashed the whole My Progress tab (Phase 15 fix).
+  const shared = sharedProgress || null;
   // Completion certificate (Phase 13): the card appears only when
   // all 17 Learning Path steps are done. Never in the shared view
   // (a shared link carries stats, not the full progress object).
   const certificateReady =
     !shared &&
     LEARNING_PATH_MODULES.every((m) => isStepDone(progress, m.key));
-
-  // Shared view (Phase 12): when App.jsx passes sharedProgress
-  // (from a ?shared= link), this view renders the stats from the
-  // URL and hides everything interactive — the account section,
-  // the name editor, the share button and the reset. A bad link
-  // decodes to null in App.jsx, so this component never sees it.
-  const shared = sharedProgress || null;
   const sharedQuiz = shared?.q || {};
   const sharedLectures = shared?.l || {};
   const sharedStreak = shared?.s || { c: 0, b: 0, d: null };
@@ -848,6 +883,19 @@ export default function ProgressVisualizer({ sharedProgress }) {
             mock interview{shownChallenge.mocksDone === 1 ? '' : 's'} completed
           </span>
         </div>
+        {/* Best Speed Drill (Phase 15) — only when a drill has been
+            recorded. The shared payload carries no drill stats, so
+            this never renders in the shared view. */}
+        {!shared && bestDrillEntry && (
+          <div className="progress-stat">
+            <span className="progress-stat-value">
+              {bestDrillEntry.score}
+            </span>
+            <span className="progress-stat-label">
+              best Speed Drill ({bestDrillLabel})
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Daily streak (Phase 12) */}
@@ -871,6 +919,44 @@ export default function ProgressVisualizer({ sharedProgress }) {
           <span className="progress-stat-label">last practiced</span>
         </div>
       </div>
+
+      {/* Achievements (Phase 15) — earned badges highlighted with
+          their date and a NEW tag when earned today; locked ones
+          greyed with how to earn them. Never in the shared view. */}
+      {!shared && (
+        <div className="quiz-card achievements-card">
+          <h3>Achievements</h3>
+          <ul className="achievements-list">
+            {BADGES.map((badge) => {
+              const earnedDate = progress.badges?.earned?.[badge.id];
+              const isNew = earnedDate === todayString();
+              return (
+                <li
+                  key={badge.id}
+                  className={
+                    earnedDate
+                      ? 'achievement achievement--earned'
+                      : 'achievement achievement--locked'
+                  }
+                >
+                  <span className="achievement-title">{badge.title}</span>
+                  <span className="achievement-desc">
+                    {badge.description}
+                  </span>
+                  {earnedDate ? (
+                    <span className="achievement-earned">
+                      Earned {formatEarnedDate(earnedDate)}
+                      {isNew ? ' · NEW' : ''}
+                    </span>
+                  ) : (
+                    <span className="achievement-locked">Locked</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Completion certificate (Phase 13) — only when all 17
           Learning Path steps are done */}
@@ -963,7 +1049,7 @@ export default function ProgressVisualizer({ sharedProgress }) {
           {resetArmed && (
             <span className="progress-reset-hint">
               This clears your name, quiz scores, lecture progress,
-              challenge results and your streak.
+              challenge results, achievements and your streak.
             </span>
           )}
         </div>

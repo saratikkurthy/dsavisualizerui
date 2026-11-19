@@ -30,6 +30,7 @@ export const COMPLEXITY_DATA = {
     counting:   { label: 'Counting Sort',   time: 'O(n + k)', space: 'O(k)', note: 'k = value range; only for non-negative integers.' },
     radix:      { label: 'Radix Sort',      time: 'O(d·(n + b))', space: 'O(n + b)', note: 'd = digits, b = base (10 here).' },
     shell:      { label: 'Shell Sort',      time: { best: 'O(n log n)', worst: 'O(n²)' }, space: 'O(1)', note: 'Depends on the gap sequence; this build uses n/2, n/4, …, 1.' },
+    bucket:     { label: 'Bucket Sort',     time: 'O(n + k) average · O(n²) worst', space: 'O(n + k)', note: 'Fast when values spread evenly across buckets; they all land in one and it degrades to insertion sort.' },
   },
   search: {
     linear: { label: 'Linear Search', time: 'O(n)', space: 'O(1)' },
@@ -58,20 +59,28 @@ export const COMPLEXITY_DATA = {
   },
   avl:  { avl:  { label: 'AVL Tree',        time: 'O(log n)', space: 'O(n)' } },
   rbt:  { rbt:  { label: 'Red-Black Tree',  time: 'O(log n)', space: 'O(n)' } },
-  trie: { trie: { label: 'Trie',            time: 'O(m)', space: 'O(total characters)', note: 'm = word length; one node per character.' } },
+  trie: {
+    trie:   { label: 'Trie',            time: 'O(m)', space: 'O(total characters)', note: 'm = word length; one node per character.' },
+    delete: { label: 'Trie — Delete',   time: 'O(m)', space: 'O(1)', note: 'Walk down m characters, unmark, then prune empty leaves on the way back.' },
+  },
   dp: {
     knapsack:     { label: '0/1 Knapsack',          time: 'O(n·W)', space: 'O(n·W)', note: 'Table grows with W — capacity is capped at 30 here.' },
     lcs:          { label: 'Longest Common Subsequence', time: 'O(m·n)', space: 'O(m·n)' },
     coinchange:   { label: 'Coin Change',           time: 'O(amount · coins)', space: 'O(amount)' },
     editdistance: { label: 'Edit Distance',         time: 'O(m·n)', space: 'O(m·n)' },
     lps:          { label: 'Longest Palindromic Subsequence', time: 'O(n²)', space: 'O(n²)' },
+    lis:          { label: 'Longest Increasing Subsequence', time: 'O(n²)', space: 'O(n)', note: 'One more pass over earlier elements for each new one; an O(n log n) version exists with binary search.' },
+    mcm:          { label: 'Matrix Chain Multiplication', time: 'O(n³)', space: 'O(n²)', note: 'Three nested loops: chain length, start, split point.' },
   },
   segmenttree: {
     build:  { label: 'Segment Tree — Build',  time: 'O(n)', space: 'O(n)' },
     query:  { label: 'Segment Tree — Range Sum', time: 'O(log n)', space: 'O(n)', note: 'Space is the tree itself (2n array).' },
     update: { label: 'Segment Tree — Point Update', time: 'O(log n)', space: 'O(n)' },
   },
-  string: { kmp: { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' } },
+  string: {
+    kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
+    rabinkarp: { label: 'Rabin-Karp', time: 'O(n + m) average · O(n·m) worst', space: 'O(1)', note: 'A hash match still needs a character check — window 6 in the demo matches the hash but not the text.' },
+  },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
 };
 

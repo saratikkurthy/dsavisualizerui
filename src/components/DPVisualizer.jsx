@@ -7,6 +7,7 @@ import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -44,6 +45,16 @@ import { parseShareParams } from '../lib/shareLink.js';
 //   the final step has line 0 with highlight = [0, n-1] and
 //   reports the length and one LPS. Strings are capped at 12
 //   characters.
+// - LIS (longest increasing subsequence): the 1D DP array as
+//   `data` (dp[0..n-1], JSON null = not yet computed);
+//   `highlight` is [i] — the index being computed — and the
+//   final step has line 0 and reports the length and the
+//   subsequence. At most 10 values, |value| <= 999.
+// - MCM (matrix chain multiplication): the cost table as
+//   `table` (null = uncomputed, diagonal 0); `highlight` is
+//   [i, j] — the cell just computed — and the final step has
+//   line 0 and reports the minimum cost and the
+//   parenthesization. Dims are 3..7 numbers, each 1..99.
 
 const PSEUDOCODE = {
   knapsack: [
@@ -79,6 +90,18 @@ const PSEUDOCODE = {
     '  else: dp[i][j] = max(dp[i+1][j], dp[i][j-1])',
     '  // trace back from dp[0][n-1] for the subsequence',
   ],
+  lis: [
+    'LIS(a)',
+    '  dp[i] = 1 + max dp[j] over j < i with a[j] < a[i]',
+    '  dp[i] = 1 when no earlier element is smaller',
+    '  // trace back from the last index with max dp',
+  ],
+  mcm: [
+    'MCM(dims)',
+    '  m[i][j] = min over k of m[i][k] + m[k+1][j] + p[i-1]*p[k]*p[j]',
+    '  try every split k between i and j - 1',
+    '  // the answer is m[1][n]',
+  ],
 };
 
 const PROBLEM_LABELS = {
@@ -87,6 +110,8 @@ const PROBLEM_LABELS = {
   coinchange: 'Coin Change',
   editdistance: 'Edit Distance',
   lps: 'Longest Palindromic Subsequence',
+  lis: 'Longest Increasing Subsequence',
+  mcm: 'Matrix Chain Multiplication',
 };
 
 const DEFAULT_WEIGHTS = '2,3,4,5';
@@ -103,6 +128,11 @@ const MAX_AMOUNT = 50;
 const DEFAULT_ED_S1 = 'kitten';
 const DEFAULT_ED_S2 = 'sitting';
 const DEFAULT_LPS = 'BBABCBCAB';
+const DEFAULT_LIS = '10,9,2,5,3,7,101,18';
+const MAX_LIS_ITEMS = 10;
+const MAX_LIS_VALUE = 999;
+const DEFAULT_MCM = '1,2,3,4';
+const MAX_MCM_DIMS = 7;
 
 // "2, 3, 4" -> [2, 3, 4]. Non-numeric entries are dropped by the
 // caller (an empty result is an error, not a silent default).
@@ -120,24 +150,35 @@ export default function DPVisualizer({ initialInput }) {
   // ?problem=lcs&words=ABCBDAB,BDCABA&autorun=1
   // ?problem=coinchange&values=1,5,10,25&target=30&autorun=1
   // ?problem=editdistance&words=kitten,sitting&autorun=1
-  // ?problem=lps&words=BBABCBCAB&autorun=1.
+  // ?problem=lps&words=BBABCBCAB&autorun=1
+  // ?problem=lis&values=10,9,2,5,3,7,101,18&autorun=1
+  // ?problem=mcm&values=1,2,3,4&autorun=1.
   // Params that fail to parse are ignored (the defaults are used).
   // A lecture "Try it live" input still takes precedence for the
-  // knapsack weights. `values` is the shared field for both the
-  // knapsack values and the coin-change coins — the `problem`
-  // param says which one it is. `words` is the shared field for
-  // the LCS, edit-distance and LPS strings — the `problem` param
-  // says which one it is, so each problem reads `words` only
-  // when it is the selected problem.
+  // knapsack weights. `values` is the shared field for the
+  // knapsack values, the coin-change coins, the LIS array and the
+  // MCM dims — the `problem` param says which one it is. `words`
+  // is the shared field for the LCS, edit-distance and LPS
+  // strings — the `problem` param says which one it is, so each
+  // problem reads `words` only when it is the selected problem.
   const shareParams = parseShareParams();
   const initialProblem = (() => {
     const p = shareParams.problem;
-    return p && PROBLEM_LABELS[p] ? p : 'knapsack';
+    if (p && PROBLEM_LABELS[p]) return p;
+    // A lecture "Try it live" click carries only an input string
+    // (App.jsx handleTryIt passes module + input, no problem), so
+    // the LIS / MCM slides' canonical inputs select their
+    // problem — anything else keeps the knapsack default.
+    if (initialInput === DEFAULT_LIS) return 'lis';
+    if (initialInput === DEFAULT_MCM) return 'mcm';
+    return 'knapsack';
   })();
   const [problem, setProblem] = useState(initialProblem);
   // Knapsack inputs.
   const [weightsInput, setWeightsInput] = useState(
-    initialInput ?? (shareParams.weights || DEFAULT_WEIGHTS),
+    initialProblem === 'knapsack' && initialInput
+      ? initialInput
+      : (shareParams.weights || DEFAULT_WEIGHTS),
   );
   const [valuesInput, setValuesInput] = useState(
     shareParams.values || DEFAULT_VALUES,
@@ -189,6 +230,22 @@ export default function DPVisualizer({ initialInput }) {
       if (parts.length >= 1 && parts[0].length > 0) return parts[0];
     }
     return DEFAULT_LPS;
+  });
+  // LIS input (the values array).
+  const [lisInput, setLisInput] = useState(() => {
+    if (initialProblem === 'lis') {
+      if (initialInput) return initialInput;
+      if (shareParams.values) return shareParams.values;
+    }
+    return DEFAULT_LIS;
+  });
+  // MCM input (the dims array).
+  const [mcmInput, setMcmInput] = useState(() => {
+    if (initialProblem === 'mcm') {
+      if (initialInput) return initialInput;
+      if (shareParams.values) return shareParams.values;
+    }
+    return DEFAULT_MCM;
   });
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
@@ -247,6 +304,8 @@ export default function DPVisualizer({ initialInput }) {
     if (problem === 'lcs') return runLcs();
     if (problem === 'editdistance') return runEditDistance();
     if (problem === 'lps') return runLps();
+    if (problem === 'lis') return runLis();
+    if (problem === 'mcm') return runMcm();
     return runCoinChange();
   }
 
@@ -466,6 +525,86 @@ export default function DPVisualizer({ initialInput }) {
     }
   }
 
+  async function runLis() {
+    const values = parseNumbers(lisInput);
+    if (values.length === 0) {
+      setError('Enter at least one number.');
+      return;
+    }
+    if (values.some((v) => !Number.isFinite(v))) {
+      setError('Values must be numbers.');
+      return;
+    }
+    if (values.length > MAX_LIS_ITEMS) {
+      setError(`At most ${MAX_LIS_ITEMS} values — the array must stay drawable.`);
+      return;
+    }
+    if (values.some((v) => Math.abs(v) > MAX_LIS_VALUE)) {
+      setError(`Values must be between -${MAX_LIS_VALUE} and ${MAX_LIS_VALUE}.`);
+      return;
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/dp/lis', { values });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this problem.');
+      }
+      setSteps(list);
+      setSolved({ problem: 'lis', values });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runMcm() {
+    const dims = parseNumbers(mcmInput);
+    if (dims.length === 0) {
+      setError('Enter at least three dimensions.');
+      return;
+    }
+    if (dims.some((d) => !Number.isFinite(d))) {
+      setError('Dimensions must be numbers.');
+      return;
+    }
+    if (dims.length < 3 || dims.length > MAX_MCM_DIMS) {
+      setError(`Enter 3 to ${MAX_MCM_DIMS} dimensions (one more than the number of matrices).`);
+      return;
+    }
+    if (dims.some((d) => !Number.isInteger(d) || d < 1 || d > 99)) {
+      setError('Dimensions must be whole numbers between 1 and 99.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/dp/mcm', { values: dims });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this problem.');
+      }
+      setSteps(list);
+      setSolved({ problem: 'mcm', dims });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const codeLines = PSEUDOCODE[problem];
   const activeLine =
     step && step.line >= 1 && step.line <= codeLines.length
@@ -475,7 +614,18 @@ export default function DPVisualizer({ initialInput }) {
   // Row 0 is "no items"; row i (i >= 1) is item i - 1 (knapsack).
   // For LCS and edit distance, row 0 is empty and row i (i >= 1)
   // is s1[i - 1]. For LPS, row i is s[i] (no empty row 0).
+  // For MCM the cost table is either 1-based (dims.length rows,
+  // row 0 unused) or 0-based (n rows, row i = matrix A(i+1));
+  // the backend agent decides the layout, so read it off the
+  // rendered table's size.
   function rowLabel(row) {
+    if (problem === 'mcm') {
+      if (!solved) return `A${row + 1}`;
+      if (table.length === solved.dims.length) {
+        return row === 0 ? '' : `A${row}`;
+      }
+      return `A${row + 1}`;
+    }
     if (problem === 'lcs' || problem === 'editdistance') {
       if (row === 0) return '';
       if (!solved) return `s1[${row - 1}]`;
@@ -493,6 +643,13 @@ export default function DPVisualizer({ initialInput }) {
   }
 
   function columnLabel(col) {
+    if (problem === 'mcm') {
+      if (!solved) return `A${col + 1}`;
+      if (table.length === solved.dims.length) {
+        return col === 0 ? '' : `A${col}`;
+      }
+      return `A${col + 1}`;
+    }
     if (problem === 'lcs' || problem === 'editdistance') {
       if (col === 0) return '';
       if (!solved) return `s2[${col - 1}]`;
@@ -517,9 +674,11 @@ export default function DPVisualizer({ initialInput }) {
     return 'dp-cell';
   }
 
-  function coinCellClass(amount, value) {
+  // Cell class for the 1D array problems (coin change, LIS):
+  // highlight is the single index being computed.
+  function arrayCellClass(index, value) {
     if (value == null) return 'dp-cell dp-empty';
-    if (currentAmount === amount) {
+    if (currentAmount === index) {
       return isFinal ? 'dp-cell dp-final' : 'dp-cell dp-current';
     }
     return 'dp-cell';
@@ -537,6 +696,12 @@ export default function DPVisualizer({ initialInput }) {
     }
     if (problem === 'lps') {
       return 'No table yet — enter a string, then click Solve.';
+    }
+    if (problem === 'lis') {
+      return 'No array yet — enter values, then click Solve.';
+    }
+    if (problem === 'mcm') {
+      return 'No table yet — enter dimensions, then click Solve.';
     }
     return 'No array yet — enter coins and an amount, then click Solve.';
   }
@@ -757,6 +922,64 @@ export default function DPVisualizer({ initialInput }) {
         </div>
       )}
 
+      {problem === 'lis' && (
+        <div className="input-row">
+          <label>
+            Values (comma-separated, max {MAX_LIS_ITEMS}, |value| ≤ {MAX_LIS_VALUE}):
+            <input
+              type="text"
+              value={lisInput}
+              onChange={(e) => setLisInput(e.target.value)}
+              placeholder="e.g. 10,9,2,5,3,7,101,18"
+            />
+          </label>
+          <button
+            type="button"
+            className="primary"
+            onClick={runSolve}
+            disabled={loading}
+          >
+            {loading ? 'Loading…' : 'Solve'}
+          </button>
+          <ShareButton
+            getParams={() => ({
+              module: 'dp',
+              problem: 'lis',
+              values: lisInput,
+            })}
+          />
+        </div>
+      )}
+
+      {problem === 'mcm' && (
+        <div className="input-row">
+          <label>
+            Dimensions (comma-separated, 3–{MAX_MCM_DIMS} numbers, 1–99):
+            <input
+              type="text"
+              value={mcmInput}
+              onChange={(e) => setMcmInput(e.target.value)}
+              placeholder="e.g. 1,2,3,4"
+            />
+          </label>
+          <button
+            type="button"
+            className="primary"
+            onClick={runSolve}
+            disabled={loading}
+          >
+            {loading ? 'Loading…' : 'Solve'}
+          </button>
+          <ShareButton
+            getParams={() => ({
+              module: 'dp',
+              problem: 'mcm',
+              values: mcmInput,
+            })}
+          />
+        </div>
+      )}
+
       {error && <p className="error">{error}</p>}
 
       <ComplexityCard entry={getComplexity('dp', problem)} />
@@ -771,35 +994,65 @@ export default function DPVisualizer({ initialInput }) {
               className={celebrating ? 'canvas celebrating' : 'canvas'}
             >
               {celebrating && <Confetti />}
-              {problem === 'coinchange' ? (
+              {/* 1D array problems (coin change, LIS) — the dp
+                  array from Step.data. LIS also shows the input
+                  values above the dp row, so each dp[i] reads
+                  against its a[i]. */}
+              {problem === 'coinchange' || problem === 'lis' ? (
                 data.length === 0 ? (
                   <p className="empty-note">No array yet — click Solve.</p>
                 ) : (
                   <div className="dp-table-wrap">
-                    <table className="dp-table" aria-label="Coin change DP array">
+                    <table
+                      className="dp-table"
+                      aria-label={
+                        problem === 'lis'
+                          ? 'LIS DP array'
+                          : 'Coin change DP array'
+                      }
+                    >
                       <thead>
                         <tr>
                           <th scope="col">
-                            <span className="dp-corner">amount</span>
+                            <span className="dp-corner">
+                              {problem === 'lis' ? 'index' : 'amount'}
+                            </span>
                           </th>
-                          {data.map((_, amount) => (
-                            <th scope="col" key={amount}>
-                              {amount}
+                          {data.map((_, i) => (
+                            <th scope="col" key={i}>
+                              {i}
                             </th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
+                        {problem === 'lis' &&
+                          solved &&
+                          solved.problem === 'lis' &&
+                          Array.isArray(solved.values) && (
+                            <tr>
+                              <th scope="row" className="dp-row-label">
+                                a[i]
+                              </th>
+                              {solved.values.map((value, i) => (
+                                <td key={i} className="dp-cell">
+                                  {value}
+                                </td>
+                              ))}
+                            </tr>
+                          )}
                         <tr>
                           <th scope="row" className="dp-row-label">
-                            min coins
+                            {problem === 'lis' ? 'dp[i]' : 'min coins'}
                           </th>
-                          {data.map((value, amount) => (
+                          {data.map((value, i) => (
                             <td
-                              key={amount}
-                              className={coinCellClass(amount, value)}
+                              key={i}
+                              className={arrayCellClass(i, value)}
                             >
-                              {value == null ? '∞' : value}
+                              {value == null
+                                ? (problem === 'coinchange' ? '∞' : '')
+                                : value}
                             </td>
                           ))}
                         </tr>
@@ -820,7 +1073,9 @@ export default function DPVisualizer({ initialInput }) {
                           ? 'Edit Distance DP table'
                           : problem === 'lps'
                             ? 'LPS DP table'
-                            : 'Knapsack DP table'
+                            : problem === 'mcm'
+                              ? 'Matrix Chain Multiplication cost table'
+                              : 'Knapsack DP table'
                     }
                   >
                     <thead>
@@ -831,7 +1086,9 @@ export default function DPVisualizer({ initialInput }) {
                               ? 's1 \\ s2'
                               : problem === 'lps'
                                 ? 's \\ s'
-                                : 'item \\ cap'}
+                                : problem === 'mcm'
+                                  ? 'i \\ j'
+                                  : 'item \\ cap'}
                           </span>
                         </th>
                         {table[0].map((_, col) => (
@@ -887,6 +1144,7 @@ export default function DPVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>

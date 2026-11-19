@@ -3,7 +3,7 @@ import { QUIZ_DATA } from '../data/quizData.js';
 import { loadProgress, recordChallengeResult, todayString } from '../lib/progress.js';
 import { getDailyQuestion } from '../lib/daily.js';
 
-// Challenge mode (Phase 11) — three timed sub-modes in one module,
+// Challenge mode (Phase 11) — four timed sub-modes in one module,
 // all reusing the static question bank (no new questions).
 //
 // Sprint: 10 questions sampled from ALL quiz banks mixed together,
@@ -20,6 +20,12 @@ import { getDailyQuestion } from '../lib/daily.js';
 // recordChallengeResult, so it counts toward the streak like any
 // challenge round — no new progress field.
 //
+// Speed Drill (Phase 15): one chosen module, 60 seconds for the
+// WHOLE round (not per question). Each answer advances
+// immediately — no feedback pause — and the bank cycles when it
+// runs out. End screen: score and the best for that module.
+// Best per bank is stored in progress.challenge.bestDrill.
+//
 // Timer rules: the countdown runs only while a question is
 // unanswered. Picking an option stops the timer and shows the
 // feedback (like the Quiz module) — the user advances with Next.
@@ -27,6 +33,9 @@ import { getDailyQuestion } from '../lib/daily.js';
 // advances immediately. The interval is created in an effect and
 // cleared on cleanup, so no stale timer can fire after the
 // component unmounts or the user leaves the module.
+// Speed Drill is the exception: one 60-second interval for the
+// whole round, and hitting 0 ends the round instead of advancing
+// one question.
 
 const MODULES = Object.keys(QUIZ_DATA);
 const SPRINT_COUNT = 10;
@@ -35,6 +44,7 @@ const MOCK_COUNT = 5;
 const MOCK_SECONDS = 60;
 const DAILY_COUNT = 1;
 const DAILY_SECONDS = 60;
+const DRILL_SECONDS = 60;
 
 const MODE_INFO = {
   sprint: {
@@ -57,6 +67,16 @@ const MODE_INFO = {
     seconds: DAILY_SECONDS,
     blurb:
       'One question, picked fresh each day — 60 seconds on the clock. Completing it counts toward your streak.',
+  },
+  drill: {
+    label: 'Speed Drill',
+    // No fixed count: the round runs until the 60-second clock
+    // ends, cycling the bank. The idle screen renders drill
+    // specially instead of using `count` (see below).
+    count: null,
+    seconds: DRILL_SECONDS,
+    blurb:
+      'One module, 60 seconds on the clock — answer as many as you can. Questions cycle when the bank runs out.',
   },
 };
 
@@ -108,6 +128,14 @@ export function buildDailyQuestion() {
   return [{ ...daily.question, module: daily.bankKey }];
 }
 
+// Speed Drill (Phase 15): the chosen bank, shuffled. The round
+// cycles through these questions until the 60-second clock runs
+// out, so this is the whole bank in a random order — not a slice.
+export function buildDrillQuestions(bankKey) {
+  const bank = QUIZ_DATA[bankKey] || [];
+  return shuffled(bank).map((q) => ({ ...q, module: bankKey }));
+}
+
 export default function ChallengeVisualizer() {
   const [mode, setMode] = useState('sprint'); // 'sprint' | 'mock'
   const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
@@ -119,8 +147,16 @@ export default function ChallengeVisualizer() {
   const [roundBestStreak, setRoundBestStreak] = useState(0);
   const [results, setResults] = useState([]); // { module, correct } per question
   const [timeLeft, setTimeLeft] = useState(0);
+  // Speed Drill (Phase 15): the bank the drill draws from.
+  const [drillBank, setDrillBank] = useState(MODULES[0]);
   const [challengeStats, setChallengeStats] = useState(
-    () => loadProgress().challenge || { bestSprint: 0, bestStreak: 0, mocksDone: 0 },
+    () =>
+      loadProgress().challenge || {
+        bestSprint: 0,
+        bestStreak: 0,
+        mocksDone: 0,
+        bestDrill: {},
+      },
   );
 
   const secondsPerQuestion = MODE_INFO[mode].seconds;
@@ -132,14 +168,47 @@ export default function ChallengeVisualizer() {
   // question is unanswered. The cleanup clears it when the user
   // answers, moves on, leaves the module, or the component
   // unmounts — so a stale timer can never fire afterwards.
+  // Speed Drill is excluded: its 60 seconds run for the whole
+  // round (see the drill effects below), not per question.
   useEffect(() => {
-    if (phase !== 'playing' || picked !== null) return undefined;
+    if (phase !== 'playing' || picked !== null || mode === 'drill') {
+      return undefined;
+    }
     setTimeLeft(secondsPerQuestion);
     const id = setInterval(() => {
       setTimeLeft((t) => Math.max(0, t - 1));
     }, 1000);
     return () => clearInterval(id);
   }, [phase, index, picked, mode, secondsPerQuestion]);
+
+  // Speed Drill (Phase 15): one 60-second countdown for the whole
+  // round. The interval is created when the round starts and
+  // cleared when the round ends, the mode changes, or the
+  // component unmounts — so no stale timer can fire afterwards.
+  useEffect(() => {
+    if (phase !== 'playing' || mode !== 'drill') return undefined;
+    const id = setInterval(() => {
+      setTimeLeft((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase, mode]);
+
+  // Speed Drill: when the 60-second clock hits 0 the round ends
+  // immediately (no per-question timeout). The effect re-runs
+  // every second, so its closure always sees the current score.
+  useEffect(() => {
+    if (
+      mode === 'drill' &&
+      phase === 'playing' &&
+      timeLeft === 0 &&
+      questions.length > 0
+    ) {
+      finishRound(score, roundBestStreak);
+    }
+    // finishRound is intentionally not a dep: the effect must fire
+    // exactly when the clock hits 0, with the current render's state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft, phase, mode, questions]);
 
   // Time out: when the countdown reaches 0 on an unanswered
   // question, mark it wrong and advance immediately (no feedback
@@ -148,7 +217,13 @@ export default function ChallengeVisualizer() {
   // wrong, so the score and round best streak in the closure are
   // already the final values for this question.
   useEffect(() => {
-    if (phase === 'playing' && picked === null && timeLeft === 0 && questions.length > 0) {
+    if (
+      phase === 'playing' &&
+      picked === null &&
+      timeLeft === 0 &&
+      questions.length > 0 &&
+      mode !== 'drill'
+    ) {
       handleTimeout();
     }
     // handleTimeout is intentionally not a dep: the effect must fire
@@ -162,7 +237,9 @@ export default function ChallengeVisualizer() {
         ? buildMockQuestions()
         : nextMode === 'daily'
           ? buildDailyQuestion()
-          : buildSprintQuestions();
+          : nextMode === 'drill'
+            ? buildDrillQuestions(drillBank)
+            : buildSprintQuestions();
     if (built.length === 0) return;
     setQuestions(built);
     setIndex(0);
@@ -180,9 +257,17 @@ export default function ChallengeVisualizer() {
       mode,
       score: finalScore,
       streak: finalStreak,
+      // Speed Drill records the best per bank; the other modes
+      // ignore bankKey.
+      bankKey: mode === 'drill' ? drillBank : undefined,
     });
     setChallengeStats(
-      updated.challenge || { bestSprint: 0, bestStreak: 0, mocksDone: 0 },
+      updated.challenge || {
+        bestSprint: 0,
+        bestStreak: 0,
+        mocksDone: 0,
+        bestDrill: {},
+      },
     );
     setPhase('done');
   }
@@ -190,6 +275,17 @@ export default function ChallengeVisualizer() {
   function pickOption(optionIndex) {
     if (answered || !question) return;
     const correct = optionIndex === question.answer;
+    if (mode === 'drill') {
+      // Speed Drill: no feedback pause — score immediately and
+      // move to the next question, cycling the bank when it runs
+      // out. `picked` stays null, so no feedback block renders and
+      // the per-question timer (already excluded for drill) never
+      // starts.
+      setResults((r) => [...r, { module: question.module, correct }]);
+      if (correct) setScore((s) => s + 1);
+      setIndex((i) => (i + 1) % questions.length);
+      return;
+    }
     setPicked(optionIndex);
     setResults((r) => [...r, { module: question.module, correct }]);
     if (correct) {
@@ -265,14 +361,45 @@ export default function ChallengeVisualizer() {
 
       {phase === 'idle' && (
         <div className="quiz-start">
-          <p>
-            {MODE_INFO[mode].label}:{' '}
-            <strong>
-              {MODE_INFO[mode].count} question
-              {MODE_INFO[mode].count === 1 ? '' : 's'},{' '}
-              {MODE_INFO[mode].seconds} seconds each.
-            </strong>
-          </p>
+          {mode === 'drill' ? (
+            <>
+              <p>
+                Speed Drill:{' '}
+                <strong>60 seconds, as many questions as you can.</strong>
+              </p>
+              <div className="input-row drill-row">
+                <label>
+                  Module:
+                  <select
+                    value={drillBank}
+                    onChange={(e) => setDrillBank(e.target.value)}
+                    aria-label="Drill module"
+                  >
+                    {MODULES.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {(challengeStats.bestDrill?.[drillBank] ?? 0) > 0 && (
+                <p>
+                  Best for {drillBank}:{' '}
+                  {challengeStats.bestDrill[drillBank]}.
+                </p>
+              )}
+            </>
+          ) : (
+            <p>
+              {MODE_INFO[mode].label}:{' '}
+              <strong>
+                {MODE_INFO[mode].count} question
+                {MODE_INFO[mode].count === 1 ? '' : 's'},{' '}
+                {MODE_INFO[mode].seconds} seconds each.
+              </strong>
+            </p>
+          )}
           {mode === 'daily' && (
             <p>
               Today&apos;s challenge —{' '}
@@ -300,9 +427,15 @@ export default function ChallengeVisualizer() {
 
       {phase === 'playing' && question && (
         <div className="quiz-card">
-          <p className="quiz-progress">
-            Question {index + 1} of {questions.length} — {question.module}
-          </p>
+          {mode === 'drill' ? (
+            <p className="quiz-progress">
+              Speed Drill — {drillBank} · answered {results.length}
+            </p>
+          ) : (
+            <p className="quiz-progress">
+              Question {index + 1} of {questions.length} — {question.module}
+            </p>
+          )}
           <p className="challenge-meta">
             <span
               className={`challenge-timer${timerLow ? ' low' : ''}`}
@@ -310,7 +443,11 @@ export default function ChallengeVisualizer() {
             >
               {timeLeft}s left
             </span>
-            <span className="challenge-streak">Streak: {streak}</span>
+            {mode === 'drill' ? (
+              <span className="challenge-streak">Score: {score}</span>
+            ) : (
+              <span className="challenge-streak">Streak: {streak}</span>
+            )}
           </p>
           <p className="quiz-question">{question.question}</p>
           <div className="quiz-options">
@@ -371,6 +508,17 @@ export default function ChallengeVisualizer() {
                 Best sprint ever: {challengeStats.bestSprint} /{' '}
                 {questions.length} (best streak ever{' '}
                 {challengeStats.bestStreak}).
+              </p>
+            </>
+          ) : mode === 'drill' ? (
+            <>
+              <p>
+                Speed Drill — {drillBank}:{' '}
+                <strong>{score} correct</strong> in 60 seconds.
+              </p>
+              <p>
+                Best for {drillBank}:{' '}
+                {challengeStats.bestDrill?.[drillBank] ?? 0}.
               </p>
             </>
           ) : (

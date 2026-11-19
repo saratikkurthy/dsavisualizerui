@@ -73,6 +73,14 @@ export const QUIZ_DATA = {
       explanation:
         'Shell Sort runs in about O(n log n) on average with the halving gaps used here, though the worst case is O(n^2).',
     },
+    {
+      question:
+        'Bucket sort on [29, 25, 3, 49, 9, 37, 21, 43] uses 5 buckets. Which bucket does 37 go into?',
+      options: ['2', '3', '4', '5'],
+      answer: 1,
+      explanation:
+        'The bucket index is value // 10, so 37 // 10 = 3. Bucket 2 holds [29, 25, 21] and bucket 3 holds [37].',
+    },
   ],
   Stack: [
     {
@@ -828,6 +836,14 @@ export const QUIZ_DATA = {
       explanation:
         'Each character is one step down the tree, so the work grows with the length of the word, not with the number of words stored.',
     },
+    {
+      question:
+        "A trie holds cat, car, card. After deleting 'car', which words are still found?",
+      options: ['car and card', 'cat and card', 'card only', 'none'],
+      answer: 1,
+      explanation:
+        "Deleting 'car' only clears the word-end mark on its 'r' node — the node itself stays because 'card' still passes through it, so 'cat' and 'card' are still found.",
+    },
   ],
   'String Matching': [
     {
@@ -884,6 +900,18 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'When the first j characters matched and then failed, lps[j - 1] is the longest prefix of the pattern that is also a suffix of what just matched — so the pattern can slide forward by j - lps[j - 1] places and resume there. Nothing that could match is skipped, which is why KMP never misses a match.',
+    },
+    {
+      question: 'Rabin-Karp finds a hash match at window 6 but the text differs. What must it do next?',
+      options: [
+        'Report a match and stop',
+        'Verify the characters, then keep scanning',
+        'Recompute every hash',
+        'Skip the next window',
+      ],
+      answer: 1,
+      explanation:
+        "A hash match is only a candidate: window 6 has hash 88, the same as the pattern, but the text there is 'ABACDABAC', not the pattern — so Rabin-Karp checks the characters, rejects the spurious hit, and keeps scanning.",
     },
   ],
   DP: [
@@ -989,6 +1017,22 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'dp[i][j] is the LPS length of the substring s[i..j]. If the two ends match, they are both in the answer: dp[i][j] = 2 + dp[i+1][j−1]. If they do not match, the answer skips one end: dp[i][j] = max(dp[i+1][j], dp[i][j−1]). For "BBABCBCAB" the length is 7 — "BACBCAB" is one such subsequence (and "BABCBAB" is another). The table is O(n²).',
+    },
+    {
+      question:
+        'The LIS of [10, 9, 2, 5, 3, 7, 101, 18] has length 4. Which subsequence does the trace build?',
+      options: ['[2, 5, 7, 18]', '[2, 3, 7, 18]', '[10, 9, 7, 18]', '[2, 5, 7, 101]'],
+      answer: 0,
+      explanation:
+        'The dp array is [1, 1, 1, 2, 2, 3, 4, 4]; tracing back from the last index with dp 4 follows the prev links to [2, 5, 7, 18].',
+    },
+    {
+      question:
+        'Matrix chain with dims [1, 2, 3, 4] — what is the minimum multiplication cost?',
+      options: ['14', '18', '24', '32'],
+      answer: 1,
+      explanation:
+        'The cheapest parenthesization is ((A1A2)A3): A1A2 costs 1·2·3 = 6, then times A3 costs 1·3·4 = 12, for 18 in total.',
     },
   ],
   Backtracking: [

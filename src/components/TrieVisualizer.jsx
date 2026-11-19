@@ -7,6 +7,7 @@ import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -19,7 +20,9 @@ import { parseShareParams } from '../lib/shareLink.js';
 // text is `node.label` when present (the character; the root's label
 // is "" so it renders as an empty circle), else `node.value`.
 // The backend lowercases words; this component validates letters
-// only and lowercases before sending.
+// only and lowercases before sending. Delete (Phase 15) walks
+// down, unmarks the word end, then prunes bottom-up: a node is
+// removed only when it has no children AND is not end-of-word.
 
 const PSEUDOCODE = {
   // The backend emits line 2 for the per-character step (follow or
@@ -36,10 +39,20 @@ const PSEUDOCODE = {
     '  if a child is missing: not found',
     '  if the last node is a word end: found',
   ],
+  // Delete: the backend emits line 2 for the walk-down steps and
+  // line 3 for the unmark / prune steps, so line 2 is the walk
+  // and line 3 is the unmark + prune.
+  delete: [
+    'delete(word)',
+    '  walk down one node per character; missing child → not found',
+    '  unmark the word end, then prune empty leaves on the way back',
+    '  // the word is gone; longer words sharing the prefix stay',
+  ],
 };
 
 const DEFAULT_WORDS = 'cat,car,cap';
 const DEFAULT_WORD = 'dog';
+const DEFAULT_DELETE_WORD = 'car';
 const MAX_WORDS = 20;
 const SVG_MIN_WIDTH = 560;
 const SVG_MIN_HEIGHT = 320;
@@ -71,10 +84,13 @@ export default function TrieVisualizer({ initialInput }) {
       ? shareParams.word
       : DEFAULT_WORD,
   );
+  // Delete has its own word input (default 'car', which is in the
+  // default word list) — separate from the insert/search target.
+  const [deleteInput, setDeleteInput] = useState(DEFAULT_DELETE_WORD);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState('insert'); // 'insert' | 'search'
+  const [action, setAction] = useState('insert'); // 'insert' | 'search' | 'delete'
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
@@ -129,7 +145,10 @@ export default function TrieVisualizer({ initialInput }) {
       setError(`Words must contain letters only — "${badWord}" is not a word.`);
       return;
     }
-    const word = valueInput.trim().toLowerCase();
+    const word =
+      op === 'delete'
+        ? deleteInput.trim().toLowerCase()
+        : valueInput.trim().toLowerCase();
     if (!isLettersOnly(word)) {
       setError('Enter a word with letters only.');
       return;
@@ -163,6 +182,23 @@ export default function TrieVisualizer({ initialInput }) {
           !words.includes(word)
         ) {
           setInput([...words, word].join(','));
+        }
+      }
+      // After a successful delete, drop the word from the words
+      // input — the input is the trie's source of truth for the
+      // next call, so leaving it there would resurrect the word
+      // on the next insert/search (the backend rebuilds the trie
+      // from `words` on every call). A failed delete ("Word 'dog'
+      // not found.") leaves the input unchanged.
+      if (op === 'delete') {
+        const last = list[list.length - 1];
+        if (
+          last &&
+          typeof last.message === 'string' &&
+          last.message.startsWith('Deleted') &&
+          words.includes(word)
+        ) {
+          setInput(words.filter((w) => w !== word).join(','));
         }
       }
     } catch (err) {
@@ -229,6 +265,23 @@ export default function TrieVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Search'}
         </button>
+        <label>
+          Delete word:
+          <input
+            type="text"
+            className="target-input"
+            value={deleteInput}
+            onChange={(e) => setDeleteInput(e.target.value)}
+            placeholder="car"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => runOperation('delete')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Delete'}
+        </button>
         <ShareButton
           getParams={() => ({
             module: 'trie',
@@ -240,7 +293,11 @@ export default function TrieVisualizer({ initialInput }) {
 
       {error && <p className="error">{error}</p>}
 
-      <ComplexityCard entry={getComplexity('trie', 'trie')} />
+      {/* The card follows the current action: insert/search show
+          the Trie entry, delete shows the delete entry. */}
+      <ComplexityCard
+        entry={getComplexity('trie', action === 'delete' ? 'delete' : 'trie')}
+      />
 
       {hasSteps && step && (
         <>
@@ -299,7 +356,7 @@ export default function TrieVisualizer({ initialInput }) {
               )}
             </div>
             <PseudocodePanel
-              title={`Pseudocode — Trie ${action === 'insert' ? 'Insert' : 'Search'}`}
+              title={`Pseudocode — Trie ${action === 'insert' ? 'Insert' : action === 'search' ? 'Search' : 'Delete'}`}
               lines={codeLines}
               activeLine={activeLine}
             />
@@ -323,6 +380,7 @@ export default function TrieVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>

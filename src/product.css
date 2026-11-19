@@ -26,6 +26,43 @@
 /* The app container's shadow is tuned for a dark page; on a light
    page it is barely visible, which is fine — no override needed. */
 
+/* --- Solarized theme (Phase 15) ---
+   Values from PHASE15-DESIGN.md §4.3 (page, surfaces, borders,
+   text, muted, accent). The doc names no hover/deep variants, so
+   those three are one step lighter/deeper than the accent and
+   surface-2 it does name. */
+[data-theme="solarized"] {
+  --bg: #002b36;
+  --surface: #073642;
+  --surface-2: #094050;
+  --surface-hover: #0a4a5a;
+  --border: #586e75;
+  --text: #839496;
+  --text-muted: #657b83;
+  --accent: #2aa198;
+  --accent-hover: #35b5a8;
+  --accent-deep: #1f7a70;
+  color-scheme: dark;
+}
+
+/* --- High contrast theme (Phase 15) ---
+   Values from PHASE15-DESIGN.md §4.3. Same note as solarized:
+   --surface-hover and --accent-deep are derived (one step off
+   surface-2 / accent); --accent-hover keeps the accent yellow. */
+[data-theme="highcontrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #111111;
+  --surface-hover: #1a1a1a;
+  --border: #ffffff;
+  --text: #ffffff;
+  --text-muted: #e5e5e5;
+  --accent: #ffff00;
+  --accent-hover: #ffff00;
+  --accent-deep: #cccc00;
+  color-scheme: dark;
+}
+
 /* --- Header row: title + theme toggle --- */
 
 .app-header-top {
@@ -472,4 +509,155 @@
   color: var(--text-muted);
   font-size: 0.85rem;
   margin-top: 2px;
+}
+
+/* --- Header actions + help overlay (Phase 15) --- */
+
+.app-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.help-button {
+  min-width: 36px;
+  min-height: 36px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.help-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  width: calc(100% - 32px);
+  max-width: 420px;
+  color: var(--text);
+}
+
+.help-card h2 {
+  margin: 0 0 12px;
+  color: var(--text);
+}
+
+.help-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  line-height: 2;
+}
+
+.help-list kbd {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+/* --- Achievements (Phase 15) --- */
+
+.achievements-card h3 {
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.achievements-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.achievement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.achievement--earned {
+  border-color: var(--accent);
+}
+
+.achievement--locked {
+  opacity: 0.6;
+}
+
+.achievement-title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.achievement-desc {
+  flex: 1 1 220px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.achievement-earned {
+  color: #4ade80;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.achievement-locked {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* --- Speed Drill (Phase 15) --- */
+
+.drill-row {
+  margin: 0 0 12px;
+}
+
+/* --- Copy trace button (Phase 15) --- */
+
+.copy-trace-btn {
+  margin: 8px 0 0;
+}
+
+/* --- Print the Complexity cheat sheet (Phase 15) ---
+   Hide the header (which contains the nav), the footer and the
+   print button itself; only the .print-area wrapper prints. The
+   light print palette is deliberate: browsers drop dark
+   backgrounds when printing, so the dark-theme table would come
+   out as light text on white paper — unreadable. Forcing black on
+   white inside the print area keeps the cheat sheet legible. */
+@media print {
+  .app-header,
+  .app-footer,
+  .complexity-print-bar {
+    display: none !important;
+  }
+
+  .app-main {
+    padding: 0 !important;
+  }
+
+  .print-area,
+  .print-area * {
+    color: #000 !important;
+    background: #fff !important;
+    border-color: #999 !important;
+  }
 }

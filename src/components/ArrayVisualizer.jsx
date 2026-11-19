@@ -8,6 +8,7 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
+import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Array search visualizer (Linear / Binary) — Visualgo layout:
@@ -282,6 +283,7 @@ export default function ArrayVisualizer({ initialInput }) {
             onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
+          <CopyTraceButton steps={steps} />
         </>
       )}
     </section>
