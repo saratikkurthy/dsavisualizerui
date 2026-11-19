@@ -7,6 +7,21 @@
 // and against localStorage being unavailable (private mode, SSR) —
 // every function degrades to a no-op / empty progress instead of
 // throwing.
+//
+// Phase 8 adds cloud sync (Firebase): every save stamps `updatedAt`
+// and, when a user is signed in, also triggers a debounced cloud
+// write (see sync.js). With no Firebase config the cloud path is a
+// no-op and the local-only behaviour is exactly as before.
+
+import {
+  getCurrentUser,
+  loadCloudProgress,
+  saveCloudProgress,
+  deleteCloudProgress,
+  mergeProgress,
+  onAuthChange,
+  markSignedOut,
+} from './sync.js';
 
 const STORAGE_KEY = 'dsa-visualizer-progress-v1';
 
@@ -24,12 +39,19 @@ export const PROGRESS_MODULES = [
   { key: 'hash', label: 'Hash Table', quizKey: 'Hash Table', lectureKey: 'hash' },
   { key: 'graph', label: 'Graph', quizKey: 'Graph', lectureKey: 'graph' },
   { key: 'avl', label: 'AVL', quizKey: 'AVL', lectureKey: 'avl' },
+  { key: 'trie', label: 'Trie', quizKey: 'Trie', lectureKey: 'trie' },
   { key: 'search', label: 'Search', quizKey: 'Search', lectureKey: 'search' },
   { key: 'trace', label: 'Trace Quiz', quizKey: null, lectureKey: null },
 ];
 
 export function emptyProgress() {
-  return { name: '', lastModule: null, quiz: {}, lectures: {} };
+  return {
+    name: '',
+    lastModule: null,
+    quiz: {},
+    lectures: {},
+    updatedAt: null,
+  };
 }
 
 function storage() {
@@ -49,6 +71,7 @@ function sanitize(parsed) {
   }
   if (typeof parsed.name === 'string') out.name = parsed.name;
   if (typeof parsed.lastModule === 'string') out.lastModule = parsed.lastModule;
+  if (typeof parsed.updatedAt === 'string') out.updatedAt = parsed.updatedAt;
   if (parsed.quiz && typeof parsed.quiz === 'object') {
     for (const [key, entry] of Object.entries(parsed.quiz)) {
       if (
@@ -95,14 +118,72 @@ export function loadProgress() {
 }
 
 export function saveProgress(progress) {
+  // Stamp every save so cloud merges can tell which copy is newer.
+  progress.updatedAt = new Date().toISOString();
   const store = storage();
-  if (!store) return;
-  try {
-    store.setItem(STORAGE_KEY, JSON.stringify(progress));
-  } catch {
-    // Storage full / unavailable — progress just does not persist.
+  if (store) {
+    try {
+      store.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch {
+      // Storage full / unavailable — progress just does not persist.
+    }
+  }
+  // Cloud save (debounced, ~1s) when a user is signed in; a no-op
+  // when Firebase is not configured or no user is signed in.
+  const user = getCurrentUser();
+  if (user) {
+    saveCloudProgress(user.uid, progress);
   }
 }
+
+// --- Cloud sync (Phase 8) ---
+//
+// The auth listener must be active app-wide — not just on the My
+// Progress page — so a returning signed-in user's cloud progress is
+// merged before any local save can overwrite it. This module is
+// imported by App.jsx, so this runs at app start. With no Firebase
+// config, onAuthChange is a no-op and nothing happens.
+
+let cloudSyncStarted = false;
+
+function initCloudSync() {
+  if (cloudSyncStarted) return;
+  cloudSyncStarted = true;
+  onAuthChange((user) => {
+    if (!user) {
+      markSignedOut();
+      return;
+    }
+    // Signed in: merge the cloud progress with the local progress and
+    // save the merged result locally and to the cloud. A failed merge
+    // must not break the app (the error is surfaced via sync status).
+    mergeCloudProgress(user.uid).catch(() => {});
+  });
+}
+
+// Load the cloud copy, merge it best-of-each with the local copy, and
+// save the merged result locally (which also triggers the debounced
+// cloud save). When there is no cloud copy yet, upload the local
+// progress so the account starts with what this browser already has.
+// Returns the merged progress.
+export async function mergeCloudProgress(uid) {
+  let cloud = null;
+  try {
+    cloud = await loadCloudProgress(uid);
+  } catch {
+    cloud = null;
+  }
+  const local = loadProgress();
+  if (!cloud) {
+    saveCloudProgress(uid, local);
+    return local;
+  }
+  const merged = mergeProgress(local, sanitize(cloud));
+  saveProgress(merged);
+  return merged;
+}
+
+initCloudSync();
 
 // Record a finished quiz round. Keeps the BEST score per module and
 // counts attempts. Returns the updated progress.
@@ -177,6 +258,13 @@ export function resetProgress() {
     } catch {
       // Ignore — the in-memory fallback is empty anyway.
     }
+  }
+  // When signed in, also delete the cloud copy — otherwise the next
+  // sign-in merge would resurrect the old progress and the reset
+  // would not stick. No-op when no user is signed in.
+  const user = getCurrentUser();
+  if (user) {
+    deleteCloudProgress(user.uid).catch(() => {});
   }
   return emptyProgress();
 }

@@ -44,6 +44,35 @@ export const QUIZ_DATA = {
       explanation:
         'Each element is compared once with its predecessor and never moves, so the total work is linear.',
     },
+    {
+      question:
+        'Heap Sort first builds a max-heap, then repeatedly moves the largest element to the end. What is its time complexity?',
+      options: ['O(n)', 'O(n log n)', 'O(n^2)', 'O(log n)'],
+      answer: 1,
+      explanation:
+        'Building the heap is O(n) and each of the n extractions costs O(log n), giving O(n log n) overall.',
+    },
+    {
+      question:
+        'In Heap Sort, what happens after the max-heap is built?',
+      options: [
+        'The root (largest) is swapped to the end and the heap is rebuilt on the rest',
+        'The array is split in half and the halves are merged',
+        'The smallest element is moved to the front',
+        'The array is counted by value',
+      ],
+      answer: 0,
+      explanation:
+        'The maximum is moved to its final place at the end, then the remaining heap is fixed up; repeat until sorted.',
+    },
+    {
+      question:
+        'Shell Sort sorts elements that are a gap apart, shrinking the gap each pass. What is its average time complexity?',
+      options: ['O(n)', 'About O(n log n) on average', 'O(n^2) always', 'O(1)'],
+      answer: 1,
+      explanation:
+        'Shell Sort runs in about O(n log n) on average with the halving gaps used here, though the worst case is O(n^2).',
+    },
   ],
   Stack: [
     {
@@ -216,6 +245,31 @@ export const QUIZ_DATA = {
       explanation:
         'Every key in the left subtree is smaller than the node, and every key in the right subtree is larger.',
     },
+    {
+      question:
+        'Deleting a node from a BST has three cases. Which one needs the most work?',
+      options: [
+        'Leaf — just remove it',
+        'One child — the child takes its place',
+        'Two children — replace with the inorder successor',
+        'The root — it cannot be deleted',
+      ],
+      answer: 2,
+      explanation:
+        'With two children, the node is replaced by its inorder successor (the smallest key in the right subtree), and the successor is then removed from its old spot.',
+    },
+    {
+      question: 'In a BST, what is the inorder successor of a node?',
+      options: [
+        'The smallest key in its right subtree',
+        'The largest key in its left subtree',
+        'Its parent',
+        'Its right child',
+      ],
+      answer: 0,
+      explanation:
+        'The successor is the next key in sorted order, which is the smallest key in the right subtree.',
+    },
   ],
   Heap: [
     {
@@ -343,6 +397,39 @@ export const QUIZ_DATA = {
       explanation:
         'From 0 the queue holds 1 and 2, then visiting 1 discovers 3, so the order is 0, 1, 2, 3.',
     },
+    {
+      question: "What does Dijkstra's algorithm compute?",
+      options: [
+        'The shortest path from a start node to all other nodes',
+        'The minimum spanning tree',
+        'The longest path in the graph',
+        'Whether the graph has a cycle',
+      ],
+      answer: 0,
+      explanation:
+        "Dijkstra's settles nodes in order of increasing distance from the start; with a heap it runs in O((V + E) log V).",
+    },
+    {
+      question:
+        "Prim's algorithm grows a minimum spanning tree by adding the cheapest edge that connects a new node. How does it differ from Dijkstra's algorithm?",
+      options: [
+        "Prim's tracks the cheapest edge into the tree; Dijkstra's tracks the shortest path from the start",
+        "Prim's uses a stack; Dijkstra's uses a queue",
+        "Prim's needs a sorted graph; Dijkstra's does not",
+        "Prim's finds shortest paths; Dijkstra's finds spanning trees",
+      ],
+      answer: 0,
+      explanation:
+        "Prim's key for a node is the cheapest single edge connecting it to the tree; Dijkstra's distance is the total path length from the start. Same greedy shape, different key.",
+    },
+    {
+      question:
+        "Kruskal's algorithm sorts all edges by weight and adds them one by one, skipping any edge that would form a cycle. What data structure tracks the connected components?",
+      options: ['Union-find', 'Stack', 'Heap', 'Hash table'],
+      answer: 0,
+      explanation:
+        'Union-find tells whether two nodes are already connected; if they are, the edge would form a cycle and is skipped. Kruskal runs in O(E log E), dominated by sorting the edges.',
+    },
   ],
   AVL: [
     {
@@ -384,6 +471,92 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'Inserting 30 makes 10 right-heavy (a right-right case), so a left rotation makes 20 the new root.',
+    },
+    {
+      question:
+        'After deleting from an AVL tree, what must happen on the way back up to the root?',
+      options: [
+        'Heights are updated and any node that is unbalanced is rotated',
+        'Nothing — deletion cannot unbalance an AVL tree',
+        'The whole tree is rebuilt from scratch',
+        'Only the root is checked',
+      ],
+      answer: 0,
+      explanation:
+        'Deletion can unbalance ancestors, so each node on the path back up is checked and rotated if its balance factor leaves {-1, 0, 1}.',
+    },
+    {
+      question:
+        'How does deleting from an AVL tree differ from inserting, in terms of rotations?',
+      options: [
+        'Insert needs at most one rotation; delete can need several',
+        'Delete never rotates; insert always does',
+        'Insert can need several rotations; delete needs at most one',
+        'Both always need exactly one rotation',
+      ],
+      answer: 0,
+      explanation:
+        'An insert unbalances at most one node, but a delete can unbalance several ancestors, so rotations may happen at multiple levels on the way back up.',
+    },
+  ],
+  Trie: [
+    {
+      question: 'What is a Trie (prefix tree)?',
+      options: [
+        'A tree where each edge is a character, so words sharing a prefix share a path',
+        'A tree that stores numbers in sorted order',
+        'A tree where every node has exactly two children',
+        'A hash table with chaining',
+      ],
+      answer: 0,
+      explanation:
+        'Each node represents a character; words with a common prefix share the same path from the root, and a node marked as a word end means a complete word ends there.',
+    },
+    {
+      question:
+        "Inserting 'car' into a trie that already contains 'cat'. What happens?",
+      options: [
+        "The path c → a is shared, and a new node 'r' is added under 'a'",
+        "A whole new path c → a → r is built from the root",
+        "'car' replaces 'cat'",
+        "Nothing — 'car' is already there",
+      ],
+      answer: 0,
+      explanation:
+        "'car' shares the prefix 'ca' with 'cat', so only the new node 'r' is created; the shared nodes are reused.",
+    },
+    {
+      question:
+        "Searching for 'ca' in a trie that contains 'cat' and 'car'. What is the result?",
+      options: [
+        "'ca' is a prefix but not a word",
+        "'ca' is found as a word",
+        "'ca' is not in the trie at all",
+        "The search fails at 'a'",
+      ],
+      answer: 0,
+      explanation:
+        "The path c → a exists, but the node for 'a' is not marked as a word end, so 'ca' is a prefix of words, not a word itself.",
+    },
+    {
+      question: 'Why is a Trie good for autocomplete?',
+      options: [
+        'All words with a given prefix sit under one node, so they can be listed by walking that subtree',
+        'It stores words in sorted order like an array',
+        'It hashes each prefix to a bucket',
+        'It keeps words in insertion order',
+      ],
+      answer: 0,
+      explanation:
+        'Typing a prefix walks to one node; every word starting with that prefix is in the subtree below it, so suggestions are just a traversal away.',
+    },
+    {
+      question:
+        'What is the time complexity of inserting or searching for a word of length m in a Trie?',
+      options: ['O(m)', 'O(log n)', 'O(n)', 'O(m log n)'],
+      answer: 0,
+      explanation:
+        'Each character is one step down the tree, so the work grows with the length of the word, not with the number of words stored.',
     },
   ],
   Search: [

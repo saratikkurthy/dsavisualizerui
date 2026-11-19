@@ -1,10 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   PROGRESS_MODULES,
   loadProgress,
   setName,
   resetProgress,
 } from '../lib/progress.js';
+import { firebaseReady } from '../lib/firebase.js';
+import {
+  signUp,
+  signIn,
+  signOutUser,
+  onAuthChange,
+  onSyncStatusChange,
+  getCurrentUser,
+  friendlyAuthError,
+  startTotpEnrollment,
+  completeTotpEnrollment,
+  listTotpFactors,
+  unenrollTotp,
+  resolveMfaSignIn,
+} from '../lib/sync.js';
 
 // My Progress — the saved-progress view (localStorage, no backend).
 // Shows the display name (editable inline), overall stats, and one
@@ -20,6 +36,66 @@ export default function ProgressVisualizer() {
   const [nameDraft, setNameDraft] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimer = useRef(null);
+
+  // Account state (Phase 8, Firebase). The user starts from the
+  // restored session (if any) so a returning signed-in user sees
+  // their account immediately; the subscriptions keep it live.
+  const [user, setUser] = useState(() => getCurrentUser());
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('local');
+  const [syncError, setSyncError] = useState('');
+
+  // MFA state (Phase 9, TOTP). mfaFactors holds the enrolled TOTP
+  // factors (at most one). mfaSetup is the in-progress enrollment
+  // (QR data URL + secret key text); the TotpSecret object itself
+  // lives in mfaSecretRef — it must be passed back to
+  // completeTotpEnrollment unchanged, and it is never rendered or
+  // logged. mfaStep is 'signin' (normal form) or 'verify' (the
+  // second-factor prompt after a sign-in that needs MFA).
+  const [mfaFactors, setMfaFactors] = useState([]);
+  const [mfaSetup, setMfaSetup] = useState(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaError, setMfaError] = useState('');
+  const [mfaMessage, setMfaMessage] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaResolver, setMfaResolver] = useState(null);
+  const [mfaStep, setMfaStep] = useState('signin');
+  const mfaSecretRef = useRef(null);
+
+  useEffect(() => {
+    const unsubAuth = onAuthChange((nextUser) => {
+      setUser(nextUser);
+      if (nextUser) setAuthError('');
+    });
+    const unsubSync = onSyncStatusChange(({ status, error }) => {
+      setSyncStatus(status);
+      setSyncError(error ? friendlyAuthError(error) : '');
+    });
+    return () => {
+      unsubAuth();
+      unsubSync();
+    };
+  }, []);
+
+  // Load the enrolled TOTP factors whenever the signed-in user
+  // changes; clear all MFA state on sign-out.
+  useEffect(() => {
+    if (user) {
+      setMfaFactors(listTotpFactors());
+    } else {
+      setMfaFactors([]);
+      setMfaSetup(null);
+      mfaSecretRef.current = null;
+      setMfaCode('');
+      setMfaError('');
+      setMfaMessage('');
+      setMfaResolver(null);
+      setMfaStep('signin');
+    }
+  }, [user]);
 
   // Disarm the reset confirmation if the user does not click again.
   useEffect(() => () => clearTimeout(resetTimer.current), []);
@@ -41,6 +117,186 @@ export default function ProgressVisualizer() {
     setProgress(resetProgress());
   }
 
+  // --- Account (Phase 8) ---
+
+  function validateCredentials() {
+    if (!email.trim() || !email.includes('@')) {
+      return 'Enter a valid email address.';
+    }
+    if (password.length < 6) {
+      return 'The password needs at least 6 characters.';
+    }
+    return '';
+  }
+
+  async function handleSignUp() {
+    const problem = validateCredentials();
+    if (problem) {
+      setAuthError(problem);
+      return;
+    }
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      await signUp(email.trim(), password);
+      setPassword('');
+    } catch (err) {
+      setAuthError(friendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleSignIn() {
+    const problem = validateCredentials();
+    if (problem) {
+      setAuthError(problem);
+      return;
+    }
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const result = await signIn(email.trim(), password);
+      setPassword('');
+      // MFA enrolled on this account: the password was right, but a
+      // second-factor code is still needed — show the code prompt.
+      if (result && result.mfaRequired) {
+        setMfaResolver(result.resolver);
+        setMfaCode('');
+        setMfaError('');
+        setMfaStep('verify');
+      }
+    } catch (err) {
+      setAuthError(friendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  // --- MFA (Phase 9, TOTP) ---
+
+  function codeIsValid() {
+    return /^\d{6}$/.test(mfaCode);
+  }
+
+  function handleMfaCodeChange(value) {
+    setMfaCode(value.replace(/\D/g, '').slice(0, 6));
+  }
+
+  async function handleStartTotpSetup() {
+    setMfaError('');
+    setMfaMessage('');
+    setMfaBusy(true);
+    try {
+      const { secretKey, qrCodeUrl, secret } = await startTotpEnrollment();
+      // Keep the TotpSecret object for the verify step — it must be
+      // passed back unchanged (do not re-generate it).
+      mfaSecretRef.current = secret;
+      // The QR code is rendered locally by the `qrcode` package; the
+      // secret never leaves the browser.
+      const qrDataUrl = await QRCode.toDataURL(qrCodeUrl, {
+        width: 180,
+        margin: 1,
+      });
+      setMfaSetup({ secretKey, qrDataUrl });
+      setMfaCode('');
+    } catch (err) {
+      setMfaError(friendlyAuthError(err));
+    } finally {
+      setMfaBusy(false);
+    }
+  }
+
+  async function handleCompleteTotpSetup() {
+    if (!codeIsValid()) {
+      setMfaError('Enter the 6-digit code from your authenticator app.');
+      return;
+    }
+    setMfaError('');
+    setMfaBusy(true);
+    try {
+      await completeTotpEnrollment(mfaSecretRef.current, mfaCode);
+      mfaSecretRef.current = null;
+      setMfaSetup(null);
+      setMfaCode('');
+      setMfaFactors(listTotpFactors());
+      setMfaMessage('Authenticator app is on.');
+    } catch (err) {
+      setMfaError(friendlyAuthError(err));
+    } finally {
+      setMfaBusy(false);
+    }
+  }
+
+  async function handleRemoveTotp() {
+    if (
+      !window.confirm(
+        'Remove the authenticator app from this account? You will no longer be asked for a code at sign-in.',
+      )
+    ) {
+      return;
+    }
+    setMfaError('');
+    setMfaMessage('');
+    try {
+      const removed = await unenrollTotp();
+      if (typeof removed === 'string') {
+        setMfaMessage(removed);
+      } else {
+        setMfaMessage('Authenticator app removed.');
+      }
+      setMfaFactors(listTotpFactors());
+    } catch (err) {
+      setMfaError(friendlyAuthError(err));
+    }
+  }
+
+  async function handleMfaVerify() {
+    if (!codeIsValid()) {
+      setMfaError('Enter the 6-digit code from your authenticator app.');
+      return;
+    }
+    setMfaError('');
+    setAuthBusy(true);
+    try {
+      await resolveMfaSignIn(mfaResolver, mfaCode);
+      setMfaCode('');
+      setMfaResolver(null);
+      setMfaStep('signin');
+      setPassword('');
+    } catch (err) {
+      // Wrong code: keep the prompt open with the error shown.
+      setMfaError(friendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function handleMfaBack() {
+    setMfaResolver(null);
+    setMfaStep('signin');
+    setMfaCode('');
+    setMfaError('');
+  }
+
+  async function handleSignOut() {
+    setAuthError('');
+    try {
+      await signOutUser();
+    } catch (err) {
+      setAuthError(friendlyAuthError(err));
+    }
+  }
+
+  // Sync status line for the signed-in state. While signed in,
+  // 'local' means nothing is pending (the last save already synced),
+  // so it reads as Synced.
+  function syncStatusText() {
+    if (syncStatus === 'saving') return 'Saving…';
+    if (syncStatus === 'error') return `Sync failed — ${syncError || 'please try again.'}`;
+    return 'Synced';
+  }
+
   const quizEntries = Object.values(progress.quiz);
   const modulesWithScore = quizEntries.length;
   const lecturesDone = Object.values(progress.lectures).filter(
@@ -55,9 +311,205 @@ export default function ProgressVisualizer() {
   return (
     <section className="visualizer progress-view">
       <h2>My Progress</h2>
+
+      {/* Account (Phase 8, Firebase) */}
+      <div className="quiz-card account-card">
+        {!firebaseReady ? (
+          <p className="note account-note">
+            Cloud sync isn&apos;t set up yet — progress is saved in this
+            browser.
+          </p>
+        ) : !user ? (
+          mfaStep === 'verify' ? (
+            <>
+              <p className="mfa-status">
+                Enter the 6-digit code from your authenticator app.
+              </p>
+              <div className="input-row account-row">
+                <label>
+                  Code:
+                  <input
+                    type="text"
+                    className="mfa-code-input"
+                    value={mfaCode}
+                    onChange={(e) => handleMfaCodeChange(e.target.value)}
+                    placeholder="123456"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={handleMfaVerify}
+                  disabled={authBusy}
+                >
+                  Verify
+                </button>
+                <button type="button" onClick={handleMfaBack}>
+                  Back
+                </button>
+              </div>
+              {mfaError && <p className="error">{mfaError}</p>}
+            </>
+          ) : (
+            <>
+              <div className="input-row account-row">
+                <label>
+                  Email:
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </label>
+                <label>
+                  Password:
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    autoComplete="current-password"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={handleSignUp}
+                  disabled={authBusy}
+                >
+                  Sign up
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  disabled={authBusy}
+                >
+                  Sign in
+                </button>
+              </div>
+              {authError && <p className="error">{authError}</p>}
+              <p className="account-status">
+                Saved locally — sign in to sync
+              </p>
+            </>
+          )
+        ) : (
+          <>
+            <div className="account-signed-in">
+              <p className="progress-name">
+                Signed in as <strong>{user.email}</strong>
+              </p>
+              <button type="button" onClick={handleSignOut}>
+                Sign out
+              </button>
+            </div>
+            <p
+              className={`account-status${syncStatus === 'synced' || syncStatus === 'local' ? ' synced' : ''}${syncStatus === 'error' ? ' error-text' : ''}`}
+            >
+              {syncStatusText()}
+            </p>
+            {syncStatus === 'error' && syncError && (
+              <p className="error">{syncError}</p>
+            )}
+
+            {/* MFA (Phase 9, TOTP authenticator app) */}
+            <div className="mfa-card">
+              {mfaFactors.length > 0 ? (
+                <>
+                  <p className="mfa-status on">
+                    Authenticator app is on.
+                    {mfaFactors[0].displayName
+                      ? ` (${mfaFactors[0].displayName})`
+                      : ''}
+                  </p>
+                  <button type="button" onClick={handleRemoveTotp}>
+                    Remove
+                  </button>
+                </>
+              ) : mfaSetup ? (
+                <>
+                  <p className="mfa-status">
+                    Scan this code with your authenticator app, then enter
+                    the 6-digit code it shows.
+                  </p>
+                  <img
+                    className="mfa-qr"
+                    src={mfaSetup.qrDataUrl}
+                    alt="QR code for your authenticator app"
+                  />
+                  <p className="mfa-status">
+                    Or type this into your authenticator app:
+                  </p>
+                  <p className="mfa-secret">{mfaSetup.secretKey}</p>
+                  <div className="input-row account-row">
+                    <label>
+                      Code:
+                      <input
+                        type="text"
+                        className="mfa-code-input"
+                        value={mfaCode}
+                        onChange={(e) =>
+                          handleMfaCodeChange(e.target.value)
+                        }
+                        placeholder="123456"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoComplete="one-time-code"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={handleCompleteTotpSetup}
+                      disabled={mfaBusy}
+                    >
+                      Verify and enable
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        mfaSecretRef.current = null;
+                        setMfaSetup(null);
+                        setMfaCode('');
+                        setMfaError('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mfa-status">
+                    Add a second step to sign-in with an authenticator app.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleStartTotpSetup}
+                    disabled={mfaBusy}
+                  >
+                    Set up authenticator app
+                  </button>
+                </>
+              )}
+              {mfaError && <p className="error">{mfaError}</p>}
+              {mfaMessage && !mfaError && (
+                <p className="mfa-status">{mfaMessage}</p>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       <p className="note">
-        Progress is saved in this browser on this device — it does not
-        sync to other devices or browsers.
+        {user
+          ? 'Signed in — your progress syncs to your account across devices.'
+          : 'Progress is saved in this browser on this device — it does not sync to other devices or browsers.'}
       </p>
 
       {/* Display name (inline edit) */}

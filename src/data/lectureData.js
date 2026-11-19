@@ -88,12 +88,33 @@ export const LECTURE_DATA = {
         tryIt: { module: 'sorting', input: '170,45,75,90,802,24,2,66' },
       },
       {
+        title: 'Heap Sort',
+        body: 'Heap sort turns the array into a max-heap — a tree where every parent is larger than its children — then repeatedly moves the largest element (the root) to the end of the array and fixes the heap on what remains. Each move puts one more element in its final place. It is the only comparison sort here that guarantees O(n log n) time while using no extra memory.',
+        bullets: [
+          'Time: O(n log n) — build the heap in O(n), then n extractions at O(log n) each.',
+          'Space: O(1) — sorts in place.',
+          'Not stable: equal elements can change order.',
+        ],
+        tryIt: { module: 'sorting', input: '4,10,3,5,1' },
+      },
+      {
+        title: 'Shell Sort',
+        body: 'Shell sort is insertion sort with a twist: instead of comparing neighbours, it compares elements a gap apart, starting with a wide gap (half the array) and shrinking it to 1. Wide gaps move out-of-place elements a long way in one swap, so by the time the gap is 1 the array is nearly sorted and the final pass is fast.',
+        bullets: [
+          'Time: about O(n log n) on average, O(n^2) worst.',
+          'Space: O(1) — sorts in place.',
+          'Not stable in general; the gap sequence decides the exact cost.',
+        ],
+        tryIt: { module: 'sorting', input: '5,2,8,1,6,3' },
+      },
+      {
         title: 'Complexity & when to use which',
         body: 'Comparison sorts cannot beat O(n log n) in the worst case — that is a proven lower bound. Merge sort guarantees it; quick sort usually beats it in practice. When the values are small integers, counting and radix sort break the bound by not comparing at all.',
         bullets: [
           'Small or nearly sorted: insertion sort.',
           'Guaranteed O(n log n): merge sort.',
           'Fastest in practice: quick sort.',
+          'Guaranteed O(n log n) with no extra memory: heap sort.',
           'Small integer range: counting or radix sort.',
         ],
       },
@@ -278,6 +299,16 @@ export const LECTURE_DATA = {
         tryIt: { module: 'bst', input: '5,3,7,2,4' },
       },
       {
+        title: 'How delete works',
+        body: 'Deleting a node from a BST has three cases. A leaf is simply removed. A node with one child is replaced by that child. A node with two children is replaced by its inorder successor — the smallest key in its right subtree — and the successor is then removed from its old spot. The successor is the only replacement that keeps the ordering rule intact.',
+        bullets: [
+          'Leaf: remove it. One child: the child takes its place.',
+          'Two children: replace with the inorder successor.',
+          'Successor = smallest key in the right subtree.',
+        ],
+        tryIt: { module: 'bst', input: '50,30,70,20,40,60,80' },
+      },
+      {
         title: 'Worked example',
         body: 'Insert 5, 3, 7, 2, 4 in order. 5 is the root. 3 goes left of 5; 7 goes right. 2 goes left of 3; 4 goes right of 3. Searching for 4: compare with 5 (go left), compare with 3 (go right), find 4 — three steps instead of scanning five values.',
         bullets: [
@@ -415,7 +446,7 @@ export const LECTURE_DATA = {
   },
 
   graph: {
-    title: 'Graph BFS & DFS',
+    title: 'Graph Algorithms',
     slides: [
       {
         title: 'What a graph is',
@@ -447,6 +478,36 @@ export const LECTURE_DATA = {
         tryIt: { module: 'graph', input: '0-1,0-2,1-3,1-4,2-5,3-5' },
       },
       {
+        title: "Dijkstra's shortest path",
+        body: "Dijkstra's algorithm finds the shortest path from a start node to every other node in a weighted graph. It settles nodes in order of increasing distance: always pick the unsettled node with the smallest known distance, then relax its edges. Once a node is settled its distance never changes — which is why the algorithm needs non-negative weights.",
+        bullets: [
+          'Time: O((V + E) log V) with a heap, O(V^2) without.',
+          'Needs non-negative edge weights.',
+          'Settles nodes in order of distance from the start.',
+        ],
+        tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: "Prim's minimum spanning tree",
+        body: "Prim's algorithm grows a minimum spanning tree — the cheapest set of edges that connects all the nodes. Start from any node and keep the tree; repeatedly add the cheapest edge that connects a new node to the tree. The key of a node is the cheapest single edge into the tree, not the distance from the start — that is what makes Prim's different from Dijkstra's.",
+        bullets: [
+          'Time: O((V + E) log V) with a heap.',
+          'Key = cheapest edge into the MST, not a path distance.',
+          'On the example graph the MST weighs 13.',
+        ],
+        tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: "Kruskal's minimum spanning tree",
+        body: "Kruskal's algorithm also builds a minimum spanning tree, but it works edge by edge instead of node by node. Sort all edges by weight, then take them in order, adding each one unless it would form a cycle. A union-find structure tracks which nodes are already connected, so the cycle check is nearly free.",
+        bullets: [
+          'Time: O(E log E), dominated by sorting the edges.',
+          'Union-find tracks the connected components.',
+          'No start node needed — it works on the edges alone.',
+        ],
+        tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
         title: 'Worked example',
         body: 'Edges 0-1, 0-2, 1-3, 1-4, 2-5, 3-5, start at 0. BFS visits 0, then its neighbours 1 and 2, then 3, 4, 5 — order 0, 1, 2, 3, 4, 5. DFS follows 0 → 1 → 3 → 5 → 2 → 4 (neighbours in ascending order, smallest first) — order 0, 1, 3, 5, 2, 4. Same graph, different order.',
         bullets: [
@@ -463,6 +524,7 @@ export const LECTURE_DATA = {
           'BFS: O(V + E). DFS: O(V + E).',
           'Shortest path / nearest first: BFS.',
           'Explore fully / cycles / dependencies: DFS.',
+          "Dijkstra's / Prim's: O((V + E) log V) with a heap. Kruskal's: O(E log E).",
         ],
       },
     ],
@@ -491,6 +553,16 @@ export const LECTURE_DATA = {
         tryIt: { module: 'avl', input: '10,20,30' },
       },
       {
+        title: 'How delete works',
+        body: 'Deleting from an AVL tree starts exactly like deleting from a BST — the same three cases, with the inorder successor replacing a node with two children. The difference is the way back up: every ancestor is checked, its height updated, and if any node is unbalanced it is rotated. Unlike insert, which unbalances at most one node, a delete can unbalance several ancestors, so rotations may happen at more than one level.',
+        bullets: [
+          'Delete like a BST first, then check ancestors on the way up.',
+          'Each ancestor: update its height, rotate if unbalanced.',
+          'Delete can rotate more than once; insert needs at most one rotation.',
+        ],
+        tryIt: { module: 'avl', input: '10,20,30,40,50' },
+      },
+      {
         title: 'Worked example',
         body: 'Insert 10, 20, 30. After 10 and 20 the tree leans right; inserting 30 makes node 10 right-heavy by 2 — the RR case. A left rotation at 10 makes 20 the root, 10 its left child, 30 its right child. Balanced again, height 2. Inserting 30, 10, 20 instead triggers the LR case and also ends with 20 at the root.',
         bullets: [
@@ -516,6 +588,51 @@ export const LECTURE_DATA = {
           'Random input, few lookups: plain BST is fine.',
           'Lookups must stay fast: AVL.',
           'Libraries usually use red-black trees; AVL is the teaching classic.',
+        ],
+      },
+    ],
+  },
+
+  trie: {
+    title: 'Trie (Prefix Tree)',
+    slides: [
+      {
+        title: 'What a Trie is',
+        body: 'A Trie — short for reTRIEval, pronounced "try" — is a tree where each edge is a character. The root represents the empty string; following edges spells out a word. Words that share a prefix share a path: "cat" and "car" both walk c → a, then split at "t" and "r". A node marked as a word end means a complete word stops there.',
+        bullets: [
+          'Each edge is one character; each node is a prefix.',
+          'Words with a shared prefix share a path.',
+          'A node marked as a word end means a word ends there.',
+        ],
+        tryIt: { module: 'trie', input: 'cat,car,cap' },
+      },
+      {
+        title: 'How insert works',
+        body: 'To insert a word, start at the root and walk one node per character, following the child that matches. If the child is missing, create it. When the last character is reached, mark that node as a word end. Inserting "car" into a trie that already has "cat" only creates the new "r" node — the "ca" path is reused.',
+        bullets: [
+          'Walk one node per character, creating missing children.',
+          'Mark the last node as a word end.',
+          'Shared prefixes are never duplicated.',
+        ],
+        tryIt: { module: 'trie', input: 'cat,car,cap' },
+      },
+      {
+        title: 'How search works',
+        body: 'To search for a word, walk one node per character like insert, but never create anything. If a child is missing, the word is not there. If the walk finishes, the answer depends on the last node: if it is marked as a word end, the word exists; if not, the word is only a prefix of longer words — "ca" in a trie with "cat" and "car" is a prefix, not a word.',
+        bullets: [
+          'Missing child → not found.',
+          'Walk finishes on a word-end node → found.',
+          'Walk finishes on a plain node → prefix, not a word.',
+        ],
+        tryIt: { module: 'trie', input: 'cat,car,cap' },
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Insert and search both cost O(m), where m is the length of the word — each character is one step down the tree, and the cost does not grow with the number of words stored. That makes a Trie the right choice when many words share prefixes: autocomplete, spell checkers, and IP routing tables all use it.',
+        bullets: [
+          'Insert/search: O(m), where m is the word length.',
+          'Autocomplete: all words with a prefix sit under one node.',
+          'Trade-off: one node per character — more memory than a list of words.',
         ],
       },
     ],

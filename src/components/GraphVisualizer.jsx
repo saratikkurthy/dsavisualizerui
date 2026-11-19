@@ -41,6 +41,25 @@ const PSEUDOCODE = {
     '  relax its edges: dist[v] = min(dist[v], dist[u] + w)',
     '  // repeat until all reachable nodes are settled',
   ],
+  // Prim's: the backend emits line 2 for add steps and line 3 for
+  // relax steps, so line 2 is the adding line and line 3 the
+  // relaxation line. The key is the cheapest edge into the MST —
+  // not a path distance from the start (that is Dijkstra).
+  prim: [
+    "Prim(start)",
+    '  add the unsettled node with the smallest key',
+    '  relax its edges: key[v] = min(key[v], w)',
+    '  // repeat until every node is in the MST',
+  ],
+  // Kruskal's: the backend emits line 2 for consider steps and
+  // line 3 for add/skip steps, so line 2 is the considering line
+  // and line 3 the add/skip line.
+  kruskal: [
+    'Kruskal()',
+    '  sort all edges by weight',
+    '  add the edge unless it forms a cycle',
+    '  // stop when the MST has n - 1 edges',
+  ],
 };
 
 const DEFAULT_EDGES = '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3';
@@ -79,7 +98,7 @@ export default function GraphVisualizer({ initialInput }) {
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState('bfs'); // 'bfs' | 'dfs' | 'dijkstra'
+  const [action, setAction] = useState('bfs'); // 'bfs' | 'dfs' | 'dijkstra' | 'prim' | 'kruskal'
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
@@ -105,8 +124,11 @@ export default function GraphVisualizer({ initialInput }) {
       setError('Enter at least one edge, e.g. "0-1,0-2".');
       return;
     }
+    // Kruskal's needs no start node (it works edge by edge); the
+    // other operations do.
+    const needsStart = op !== 'kruskal';
     const start = Number(startInput.trim());
-    if (!Number.isFinite(start)) {
+    if (needsStart && !Number.isFinite(start)) {
       setError('Enter a numeric start node.');
       return;
     }
@@ -115,10 +137,8 @@ export default function GraphVisualizer({ initialInput }) {
     setLoading(true);
     playback.pause();
     try {
-      const data = await postTrace(`/api/graph/${op}`, {
-        graphEdges,
-        start,
-      });
+      const body = needsStart ? { graphEdges, start } : { graphEdges };
+      const data = await postTrace(`/api/graph/${op}`, body);
       const list = Array.isArray(data.steps) ? data.steps : [];
       if (list.length === 0) {
         setError('The backend returned no steps for this operation.');
@@ -140,14 +160,36 @@ export default function GraphVisualizer({ initialInput }) {
       ? step.line
       : 0;
   const actionLabel =
-    action === 'bfs' ? 'BFS' : action === 'dfs' ? 'DFS' : 'Dijkstra';
-  // Distances for Dijkstra: step.data is the distances array
-  // (index = node id, null = infinity). Other actions leave it empty.
-  const distances =
-    action === 'dijkstra' && step && Array.isArray(step.data)
-      ? step.data
-      : null;
+    action === 'bfs'
+      ? 'BFS'
+      : action === 'dfs'
+        ? 'DFS'
+        : action === 'dijkstra'
+          ? 'Dijkstra'
+          : action === 'prim'
+            ? "Prim's"
+            : "Kruskal's";
+  // Distances (Dijkstra) / keys (Prim's): step.data is the array
+  // (index = node id, null = infinity). BFS/DFS/Kruskal's leave
+  // data empty, so the table stays hidden for them.
+  const showTable =
+    (action === 'dijkstra' || action === 'prim') &&
+    step &&
+    Array.isArray(step.data);
+  const tableTitle =
+    action === 'dijkstra'
+      ? `Distances from ${Number.isFinite(startNode) ? startNode : '?'}` : 'Keys (cheapest edge into the MST)';
+  const distances = showTable ? step.data : null;
   const startNode = Number(startInput.trim());
+  // Edges in the MST so far (Prim's / Kruskal's only): step.mstEdges
+  // is a list of [from, to] pairs. Normalised both ways (the backend
+  // may emit an edge in either direction) for the lookup below.
+  const mstEdgeKeys = new Set();
+  if (step && Array.isArray(step.mstEdges)) {
+    step.mstEdges.forEach(([a, b]) => {
+      mstEdgeKeys.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
+    });
+  }
 
   function nodeClass(id) {
     if (highlighted.includes(id)) return 'graph-node highlighted';
@@ -157,7 +199,7 @@ export default function GraphVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Graph — BFS / DFS / Dijkstra</h2>
+      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s</h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -202,12 +244,26 @@ export default function GraphVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Dijkstra'}
         </button>
+        <button
+          type="button"
+          onClick={() => runOperation('prim')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : "Prim's"}
+        </button>
+        <button
+          type="button"
+          onClick={() => runOperation('kruskal')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : "Kruskal's"}
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
 
       {!hasSteps && (
-        <p className="empty-note">No graph yet — click BFS, DFS or Dijkstra.</p>
+        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s or Kruskal&apos;s.</p>
       )}
 
       {hasSteps && step && (
@@ -219,7 +275,7 @@ export default function GraphVisualizer({ initialInput }) {
             >
               {celebrating && <Confetti />}
               {nodes.length === 0 ? (
-                <p className="empty-note">No graph yet — click BFS, DFS or Dijkstra.</p>
+                <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s or Kruskal&apos;s.</p>
               ) : (
                 <svg
                   className="graph-svg"
@@ -235,6 +291,11 @@ export default function GraphVisualizer({ initialInput }) {
                     if (!from || !to) return null;
                     const midX = (from.x + to.x) / 2;
                     const midY = (from.y + to.y) / 2;
+                    // Edges in the MST so far (Prim's / Kruskal's)
+                    // draw in green; everything else stays muted.
+                    const inMst = mstEdgeKeys.has(
+                      `${Math.min(edge.from, edge.to)}-${Math.max(edge.from, edge.to)}`,
+                    );
                     return (
                       <g key={`e-${i}`}>
                         <line
@@ -242,7 +303,7 @@ export default function GraphVisualizer({ initialInput }) {
                           y1={from.y}
                           x2={to.x}
                           y2={to.y}
-                          className="graph-edge"
+                          className={inMst ? 'graph-edge mst' : 'graph-edge'}
                         />
                         {edge.weight != null && (
                           <text
@@ -279,14 +340,13 @@ export default function GraphVisualizer({ initialInput }) {
                   ))}
                 </svg>
               )}
-              {/* Distances table (Dijkstra only): step.data is the
-                  distances array, null = infinity. Settled nodes
-                  get a green border, the node being settled amber. */}
+              {/* Distances table (Dijkstra) / keys table (Prim's):
+                  step.data is the array, null = infinity. Settled
+                  nodes get a green border, the node being settled /
+                  added amber. */}
               {distances && (
                 <div className="aux-panel dist-table">
-                  <p className="aux-title">
-                    Distances from {Number.isFinite(startNode) ? startNode : '?'}:
-                  </p>
+                  <p className="aux-title">{tableTitle}:</p>
                   <div className="aux-boxes">
                     {distances.map((d, i) => {
                       const isSettled =

@@ -21,6 +21,7 @@ const MODULE_LABELS = {
   hash: 'Hash Table',
   graph: 'Graph',
   avl: 'AVL',
+  trie: 'Trie',
   search: 'Search',
 };
 

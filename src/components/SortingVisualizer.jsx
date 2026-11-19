@@ -85,6 +85,18 @@ const PSEUDOCODE = {
     '  swap down, then move the max to the end',
     '  // repeat until the array is sorted',
   ],
+  // Shell Sort: the backend emits line 2 for compare steps and
+  // line 3 for swap/shift steps, so line 2 is the compare line and
+  // line 3 the swap line. (The design doc's draft pseudocode put
+  // "gapped insertion sort" on line 2, which would highlight the
+  // wrong line during a compare — the lines below are aligned to
+  // the backend instead.)
+  shell: [
+    'for gap = n/2, n/4, ..., 1',
+    '  compare a[j] and a[j - gap]',
+    '  swap if out of order',
+    '  // repeat until gap is 1',
+  ],
 };
 
 const ALGORITHMS = [
@@ -96,6 +108,7 @@ const ALGORITHMS = [
   { key: 'counting', chip: 'CNT', label: 'Counting Sort' },
   { key: 'radix', chip: 'RDX', label: 'Radix Sort' },
   { key: 'heapsort', chip: 'HPS', label: 'Heap Sort' },
+  { key: 'shell', chip: 'SHL', label: 'Shell Sort' },
 ];
 
 const DEFAULT_INPUT = '5,2,8,1,6,3';
@@ -105,6 +118,7 @@ const ALGO_DEFAULT_INPUT = {
   counting: '4,2,2,8,3,3,1',
   radix: '170,45,75,90,802,24,2,66',
   heapsort: '4,10,3,5,1',
+  shell: '5,2,8,1,6,3',
 };
 // Frontend mirror of the backend validation rules (Phase 4 design):
 // counting needs non-negative values with max <= 100; radix needs

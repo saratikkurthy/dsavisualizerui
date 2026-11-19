@@ -204,7 +204,9 @@ button.active {
   font-weight: 600;
 }
 
-.input-row input[type="text"] {
+.input-row input[type="text"],
+.input-row input[type="email"],
+.input-row input[type="password"] {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -214,11 +216,15 @@ button.active {
   color: var(--text);
 }
 
-.input-row input[type="text"]::placeholder {
+.input-row input[type="text"]::placeholder,
+.input-row input[type="email"]::placeholder,
+.input-row input[type="password"]::placeholder {
   color: var(--text-muted);
 }
 
-.input-row input[type="text"]:focus {
+.input-row input[type="text"]:focus,
+.input-row input[type="email"]:focus,
+.input-row input[type="password"]:focus {
   border-color: var(--accent);
   outline: none;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
@@ -751,6 +757,59 @@ button.active {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* --- Trie (SVG tree, same patterns as the BST tree) --- */
+
+.trie-svg {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  max-width: 100%;
+  height: auto;
+}
+
+.trie-edge {
+  stroke: var(--text-muted);
+  stroke-width: 2;
+}
+
+.trie-node {
+  fill: var(--surface);
+  stroke: var(--accent-deep);
+  stroke-width: 1.5;
+  /* Scale around the node's own centre when it pops, and tween
+     the fill when its state changes. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.2s ease;
+}
+
+.trie-node.highlighted {
+  fill: #f59e0b;
+  animation: node-pop 0.35s ease;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.9));
+}
+
+/* Word-end node: a complete word ends here. Green wins over amber
+   when a node is both (the final step of a found / inserted word). */
+.trie-node.word-end {
+  fill: #22c55e;
+  filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.9));
+}
+
+/* Dark label on the amber / green node so the character stays readable. */
+.trie-node.highlighted + .trie-node-label,
+.trie-node.word-end + .trie-node-label {
+  fill: var(--bg);
+}
+
+.trie-node-label {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 /* --- Status line --- */
 
 .message {
@@ -916,6 +975,14 @@ button.active {
 .graph-edge {
   stroke: var(--text-muted);
   stroke-width: 2;
+}
+
+/* Edge already in the minimum spanning tree (Prim's / Kruskal's):
+   green and thicker than a plain edge, so the growing tree stands
+   out from the rest of the graph. */
+.graph-edge.mst {
+  stroke: #22c55e;
+  stroke-width: 3.5;
 }
 
 .graph-node {
@@ -1264,6 +1331,89 @@ button.active {
 }
 
 /* --- My Progress view --- */
+
+/* Account section (Phase 8, Firebase) */
+.account-card {
+  margin-bottom: 16px;
+}
+
+.account-note {
+  margin: 0;
+}
+
+.account-row {
+  margin-bottom: 0;
+}
+
+.account-signed-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-signed-in .progress-name {
+  margin: 0;
+}
+
+.account-status {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 8px 0 0;
+}
+
+.account-status.synced {
+  color: #4ade80;
+}
+
+.account-status.error-text {
+  color: #f87171;
+}
+
+/* MFA section (Phase 9, TOTP authenticator app) */
+.mfa-card {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mfa-status {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}
+
+.mfa-status.on {
+  color: #4ade80;
+}
+
+/* The QR code itself stays black-on-white so authenticator apps can
+   scan it — a functional requirement, not a theme violation. */
+.mfa-qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+
+.mfa-secret {
+  font-family: monospace;
+  word-break: break-all;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin: 8px 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.mfa-code-input {
+  width: 160px;
+}
 
 .progress-name-card {
   margin-bottom: 16px;

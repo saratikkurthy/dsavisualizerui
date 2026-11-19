@@ -18,6 +18,8 @@ export const TRACE_ALGORITHMS = [
   { key: 'quick', label: 'Quick sort', endpoint: '/api/sort/quick', kind: 'sort' },
   { key: 'counting', label: 'Counting sort', endpoint: '/api/sort/counting', kind: 'sort' },
   { key: 'radix', label: 'Radix sort', endpoint: '/api/sort/radix', kind: 'sort' },
+  { key: 'heapsort', label: 'Heap sort', endpoint: '/api/sort/heapsort', kind: 'sort' },
+  { key: 'shell', label: 'Shell sort', endpoint: '/api/sort/shell', kind: 'sort' },
   { key: 'linear', label: 'Linear search', endpoint: '/api/search/linear', kind: 'search' },
   { key: 'binary', label: 'Binary search', endpoint: '/api/search/binary', kind: 'search' },
 ];
