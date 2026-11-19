@@ -1,0 +1,53 @@
+# Frontend CI — for the dsavisualizerui repo (frontend only).
+# Place this file at .github/workflows/ci.yml in that repo.
+#
+# The frontend files live at the repo ROOT (package.json,
+# package-lock.json, src/, vite.config.js), so there is no
+# `frontend/` folder and no working-directory here.
+#
+# The old monorepo workflow failed for three reasons:
+# 1. It ran `npm ci` inside a `frontend/` directory that does
+#    not exist in this repo (package.json is at the root), so
+#    the "Install and build" step failed.
+# 2. It also ran a backend job for a `backend/` directory that
+#    is not in this repo either.
+# 3. It pointed the npm cache at `frontend/package-lock.json`,
+#    which does not exist — the cache path is `package-lock.json`
+#    at the root.
+#
+# NOTE: package-lock.json MUST be committed in this repo, or
+# `npm ci` fails. It is included in the Phase 11 zip.
+#
+# This workflow also triggers on `dev` and `stage`, not just
+# `main` — so it runs on whichever branch is pushed to.
+
+name: CI
+
+on:
+  push:
+    branches: [main, dev, stage]
+  pull_request:
+    branches: [main, dev, stage]
+
+jobs:
+  frontend:
+    name: Frontend (React + Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build
+
+  # Deployment is handled by Vercel, not by this workflow:
+  # connect the repo at vercel.com (Root Directory: blank,
+  # Framework: Vite). It deploys automatically on every push.
+  # This workflow is the gate: if the build fails here, the
+  # push is red.
