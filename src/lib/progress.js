@@ -45,6 +45,16 @@ export const PROGRESS_MODULES = [
   { key: 'dp', label: 'DP', quizKey: 'DP', lectureKey: 'dp' },
   { key: 'search', label: 'Search', quizKey: 'Search', lectureKey: 'search' },
   { key: 'trace', label: 'Trace Quiz', quizKey: null, lectureKey: null },
+  // Phase 13 modules: bank/lecture names per PHASE13-DESIGN.md §4.2.
+  // Added here (not by the algorithms agent) because quiz and
+  // lecture scores are recorded under app keys looked up in this
+  // list — without these entries the new modules could never
+  // record a score and their Learning Path steps could never
+  // complete.
+  { key: 'segmenttree', label: 'Segment Tree', quizKey: 'Segment Tree', lectureKey: 'segmenttree' },
+  { key: 'string', label: 'String Matching', quizKey: 'String Matching', lectureKey: 'string' },
+  { key: 'backtracking', label: 'Backtracking', quizKey: 'Backtracking', lectureKey: 'backtracking' },
+  { key: 'complexity', label: 'Complexity', quizKey: 'Complexity', lectureKey: 'complexity' },
 ];
 
 export function emptyProgress() {
@@ -59,6 +69,10 @@ export function emptyProgress() {
     // Daily streak (Phase 12): current run of days with activity,
     // best run, and the last active day (local YYYY-MM-DD string).
     streak: { current: 0, best: 0, lastDate: null },
+    // Missed questions (Phase 13): bankKey -> array of question
+    // indices (into QUIZ_DATA[bankKey]) answered wrong. Review
+    // mode re-quizzes these; answering one correctly clears it.
+    missed: {},
     updatedAt: null,
   };
 }
@@ -223,6 +237,21 @@ function sanitize(parsed) {
           : null,
     };
   }
+  // Missed questions (Phase 13): bankKey -> array of non-negative
+  // integer indices, order preserved, de-duplicated. Anything else
+  // is dropped, so a corrupt value can never crash Review mode.
+  if (parsed.missed && typeof parsed.missed === 'object') {
+    for (const [key, list] of Object.entries(parsed.missed)) {
+      if (Array.isArray(list)) {
+        const clean = [
+          ...new Set(
+            list.filter((n) => Number.isInteger(n) && n >= 0),
+          ),
+        ];
+        if (clean.length > 0) out.missed[key] = clean;
+      }
+    }
+  }
   return out;
 }
 
@@ -318,6 +347,22 @@ export async function mergeCloudProgress(uid) {
   const localStreak = local.streak || emptyProgress().streak;
   const cloudStreak = sanitize(cloud).streak;
   merged.streak = mergeStreak(localStreak, cloudStreak);
+  // Missed questions (Phase 13): union per bank, order preserved
+  // (local first, then cloud entries not already present).
+  const localMissed = local.missed || {};
+  const cloudMissed = sanitize(cloud).missed || {};
+  const mergedMissed = {};
+  for (const key of new Set([
+    ...Object.keys(localMissed),
+    ...Object.keys(cloudMissed),
+  ])) {
+    const union = [...(localMissed[key] || [])];
+    for (const n of cloudMissed[key] || []) {
+      if (!union.includes(n)) union.push(n);
+    }
+    if (union.length > 0) mergedMissed[key] = union;
+  }
+  merged.missed = mergedMissed;
   saveProgress(merged);
   return merged;
 }
@@ -367,6 +412,49 @@ export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
     challenge.mocksDone = challenge.mocksDone + 1;
   }
   progress.challenge = challenge;
+  recordActivity(progress);
+  saveProgress(progress);
+  return progress;
+}
+
+// Record missed questions (Phase 13, Review mode). `indices` are
+// positions into QUIZ_DATA[bankKey]. Unioned into the stored list
+// with order preserved — an index already recorded stays where it
+// was. Called by QuizVisualizer when a round finishes, alongside
+// recordQuizScore (which already counts the round as a streak day,
+// so this does not call recordActivity). Returns the updated
+// progress.
+export function recordMissedQuestions(bankKey, indices) {
+  const progress = loadProgress();
+  if (typeof bankKey !== 'string' || !Array.isArray(indices)) {
+    return progress;
+  }
+  const clean = indices.filter((n) => Number.isInteger(n) && n >= 0);
+  if (clean.length === 0) return progress;
+  const merged = [...(progress.missed[bankKey] || [])];
+  for (const n of clean) {
+    if (!merged.includes(n)) merged.push(n);
+  }
+  progress.missed[bankKey] = merged;
+  saveProgress(progress);
+  return progress;
+}
+
+// Clear one missed question (Phase 13): called by Review mode the
+// moment the user answers that question correctly. An empty list
+// drops the bank key. A review session counts as a day of activity
+// for the streak (a quiz attempt by any other name). Returns the
+// updated progress.
+export function clearMissedQuestion(bankKey, index) {
+  const progress = loadProgress();
+  const list = progress.missed[bankKey];
+  if (!Array.isArray(list)) return progress;
+  const next = list.filter((n) => n !== index);
+  if (next.length === 0) {
+    delete progress.missed[bankKey];
+  } else {
+    progress.missed[bankKey] = next;
+  }
   recordActivity(progress);
   saveProgress(progress);
   return progress;

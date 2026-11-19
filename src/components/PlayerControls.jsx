@@ -42,7 +42,7 @@ export default function PlayerControls({
 
   return (
     <div className="controls" role="group" aria-label="Playback controls">
-      <div className="stats-row">
+      <div className="stats-row" aria-live="polite">
         <span>
           Step <strong>{shownStep}</strong> of <strong>{totalSteps}</strong>
         </span>

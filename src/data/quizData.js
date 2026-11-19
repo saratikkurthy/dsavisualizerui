@@ -308,6 +308,58 @@ export const QUIZ_DATA = {
         '0 is appended, swaps with its parent 2, then swaps with its parent 1, ending at the root.',
     },
   ],
+  'Segment Tree': [
+    {
+      question: 'What is a segment tree used for?',
+      options: [
+        'Range queries (sum, min, max) plus point updates, both in O(log n)',
+        'Sorting an array in O(n)',
+        'Finding the shortest path in a graph',
+        'Storing key-value pairs with O(1) lookup',
+      ],
+      answer: 0,
+      explanation:
+        'A segment tree stores the aggregate of every interval in a tree, so a range sum and a point update each touch O(log n) nodes — a prefix-sum array answers a range sum in O(1) but pays O(n) per update.',
+    },
+    {
+      question: 'How long does it take to build a segment tree over n values, and how long is a range-sum query?',
+      options: [
+        'Build O(n), query O(log n)',
+        'Build O(n log n), query O(1)',
+        'Build O(log n), query O(n)',
+        'Build O(n^2), query O(log n)',
+      ],
+      answer: 0,
+      explanation:
+        'Building fills 2n cells bottom-up — one addition per internal node, so O(n). A query visits at most two nodes per level, so O(log n); a point update walks one path to the root, also O(log n).',
+    },
+    {
+      question: 'Values [1, 3, 5, 7, 9, 11]. What is the segment-tree array, and what is the root?',
+      options: [
+        '[0, 36, 32, 4, 12, 20, 1, 3, 5, 7, 9, 11], root 36',
+        '[36, 12, 20, 1, 3, 5, 7, 9, 11], root 36',
+        '[0, 36, 16, 20, 4, 12, 1, 3, 5, 7, 9, 11], root 36',
+        '[1, 3, 5, 7, 9, 11, 36], root 11',
+      ],
+      answer: 0,
+      explanation:
+        'Leaves sit at indices 6..11 (the values themselves); each internal node is the sum of its children, so tree[3] = 1 + 3 = 4, tree[4] = 5 + 7 = 12, tree[5] = 9 + 11 = 20, tree[2] = 12 + 20 = 32, and the root tree[1] = 32 + 4 = 36. Index 0 is unused.',
+    },
+    {
+      question: 'Values [1, 3, 5, 7, 9, 11]. What is the range sum over [1, 4]?',
+      options: ['24', '36', '20', '32'],
+      answer: 0,
+      explanation:
+        'Positions 1 to 4 hold 3, 5, 7, 9, which add to 24. The query walks the tree and adds the nodes that exactly cover the range instead of adding the four values one by one.',
+    },
+    {
+      question: 'Values [1, 3, 5, 7, 9, 11]. Update position 2 to 10. What is the new total?',
+      options: ['41', '36', '46', '31'],
+      answer: 0,
+      explanation:
+        'Position 2 changes from 5 to 10, adding 5, and every ancestor is recomputed up to the root: 36 + 5 = 41. Only O(log n) nodes change — the rest of the tree is untouched.',
+    },
+  ],
   'Hash Table': [
     {
       question: 'What does a hash function map a key to?',
@@ -480,6 +532,30 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'After k iterations, dist[i][j] is the shortest path whose intermediate nodes are all ≤ k, because the update dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]) tries every route through k. A negative cycle makes some dist[i][i] negative — a path from a node back to itself that costs less than 0 — so the final matrix has a negative diagonal entry. Floyd-Warshall is O(V³) and, unlike Dijkstra, allows negative weights.',
+    },
+    {
+      question: 'In union-find, what does union by rank do when you union two sets?',
+      options: [
+        'Attaches the shorter tree under the root of the taller tree',
+        'Attaches the taller tree under the root of the shorter tree',
+        'Always attaches the second set under the first, whatever their sizes',
+        'Merges the two parent arrays into one flat list',
+      ],
+      answer: 0,
+      explanation:
+        'Attaching the shorter tree under the taller one keeps the tree shallow — its height stays O(log n). With path compression on top, find and union cost nearly O(1) (the inverse Ackermann function).',
+    },
+    {
+      question: 'Elements 0 to 5, unions 0-1, 2-3, 4-5, 1-3, 3-5. What does find(3) do at the last union, and what is the parent array afterwards?',
+      options: [
+        'find(3) follows 3 → 2 → 0 and rewires 3 to point at 0; parent is [0, 0, 0, 0, 0, 4]',
+        'find(3) returns 3 without following any parent; parent is [0, 0, 2, 3, 4, 5]',
+        'find(3) follows 3 → 2 → 0 and rewires 0 to point at 3; parent is [3, 0, 0, 0, 0, 4]',
+        'find(3) follows 3 → 2 → 0; parent is [0, 0, 0, 3, 3, 5]',
+      ],
+      answer: 0,
+      explanation:
+        'At the last union, find(3) walks 3 → 2 → 0 and path compression rewires 3 to point straight at the root 0, so the parent array is [0, 0, 0, 0, 0, 4] and all six elements are one set. (A later find(5) would compress parent[5] to 0 as well.)',
     },
   ],
   Pathfinding: [
@@ -753,6 +829,63 @@ export const QUIZ_DATA = {
         'Each character is one step down the tree, so the work grows with the length of the word, not with the number of words stored.',
     },
   ],
+  'String Matching': [
+    {
+      question: 'What does the LPS (prefix-function) array store for a pattern?',
+      options: [
+        'For each position, the length of the longest proper prefix that is also a suffix',
+        'The positions where the pattern occurs in the text',
+        'The number of distinct characters in the pattern',
+        'The sorted order of the pattern characters',
+      ],
+      answer: 0,
+      explanation:
+        'lps[i] is the length of the longest proper prefix of pattern[..i] that is also a suffix of it. For "ABABCABAB" the array is [0, 0, 1, 2, 0, 1, 2, 3, 4] — for example lps[3] = 2 because "AB" is both a prefix and a suffix of "ABAB".',
+    },
+    {
+      question: 'What is the time complexity of KMP, and why is it faster than naive matching?',
+      options: [
+        'O(n + m) — the text index never moves backwards, so each text character is examined once',
+        'O(n · m) — it compares every pattern position at every text position',
+        'O(n log n) — it sorts the text first',
+        'O(n) — it only looks at the first character of the pattern',
+      ],
+      answer: 0,
+      explanation:
+        'On a mismatch KMP falls back through the LPS array instead of shifting the pattern by one and starting over, so the text pointer i never moves backwards. Naive matching re-examines text characters and is O(n · m) in the worst case — text "AAAA", pattern "AAAB" is the classic example.',
+    },
+    {
+      question: 'What is the LPS array of the pattern "ABABCABAB"?',
+      options: [
+        '[0, 0, 1, 2, 0, 1, 2, 3, 4]',
+        '[0, 1, 2, 3, 4, 5, 6, 7, 8]',
+        '[0, 0, 0, 0, 0, 0, 0, 0, 0]',
+        '[0, 0, 1, 2, 3, 1, 2, 3, 4]',
+      ],
+      answer: 0,
+      explanation:
+        'Build it left to right: "A" → 0, "AB" → 0, "ABA" → 1 ("A"), "ABAB" → 2 ("AB"), "ABABC" → 0, "ABABCA" → 1, "ABABCAB" → 2, "ABABCABA" → 3, "ABABCABAB" → 4.',
+    },
+    {
+      question: 'Text "ABABDABACDABABCABAB", pattern "ABABCABAB". At what index is the pattern found?',
+      options: ['10', '9', '11', 'It is not in the text'],
+      answer: 0,
+      explanation:
+        'KMP walks the text and the pattern together; an early mismatch at i=4, j=2 falls back to lps[1] = 0 instead of restarting, and the full pattern lines up at index 10: the text from 10 is "ABABCABAB".',
+    },
+    {
+      question: 'On a mismatch, KMP sets j = lps[j - 1] instead of moving the pattern back to the start. Why is that safe?',
+      options: [
+        'The LPS value is exactly how much of the pattern already matches, so those characters do not need re-checking',
+        'The pattern is always a palindrome, so the prefix equals the suffix',
+        'The text is sorted, so the match must continue',
+        'It is not safe — KMP can miss matches',
+      ],
+      answer: 0,
+      explanation:
+        'When the first j characters matched and then failed, lps[j - 1] is the longest prefix of the pattern that is also a suffix of what just matched — so the pattern can slide forward by j - lps[j - 1] places and resume there. Nothing that could match is skipped, which is why KMP never misses a match.',
+    },
+  ],
   DP: [
     {
       question: 'What is dynamic programming?',
@@ -858,6 +991,63 @@ export const QUIZ_DATA = {
         'dp[i][j] is the LPS length of the substring s[i..j]. If the two ends match, they are both in the answer: dp[i][j] = 2 + dp[i+1][j−1]. If they do not match, the answer skips one end: dp[i][j] = max(dp[i+1][j], dp[i][j−1]). For "BBABCBCAB" the length is 7 — "BACBCAB" is one such subsequence (and "BABCBAB" is another). The table is O(n²).',
     },
   ],
+  Backtracking: [
+    {
+      question: 'What is backtracking?',
+      options: [
+        'Trying a choice, recursing, and undoing the choice when it leads nowhere',
+        'Sorting by repeatedly swapping neighbours',
+        'Searching a sorted array by halving it',
+        'Storing every partial result in a table',
+      ],
+      answer: 0,
+      explanation:
+        'Backtracking explores a decision tree: place a queen, recurse to the next row, and if the row is stuck, remove the queen and try the next column. The "undo" is what makes it different from plain recursion — a wrong choice is taken back instead of kept.',
+    },
+    {
+      question: 'In N-Queens, what makes a square unsafe for the next queen?',
+      options: [
+        'Another queen shares its column or either diagonal',
+        'Another queen shares its row',
+        'The square is on the edge of the board',
+        'The square is the same colour as another queen',
+      ],
+      answer: 0,
+      explanation:
+        'One queen per row is built into the search (rows are tried in order), so only the column and the two diagonals need checking. A queen attacks along its whole row, column and both diagonals.',
+    },
+    {
+      question: 'For n = 4, the first solution (rows in order, columns ascending) places queens at columns [1, 3, 0, 2]. How many solutions does 4-queens have in total?',
+      options: ['2', '1', '4', '8'],
+      answer: 0,
+      explanation:
+        'The two solutions are mirror images: columns [1, 3, 0, 2] and [2, 0, 3, 1]. The trace shows the first one; the count comes from exploring the whole decision tree.',
+    },
+    {
+      question: 'How many solutions does 8-queens have, and why is there no solution for n = 2 or n = 3?',
+      options: [
+        '92 for n = 8; for n = 2 and n = 3 every placement leaves two queens attacking each other',
+        '64 for n = 8; n = 2 and n = 3 are too small for the algorithm',
+        '8 for n = 8; n = 2 and n = 3 have one solution each',
+        '256 for n = 8; n = 2 and n = 3 need a bigger board',
+      ],
+      answer: 0,
+      explanation:
+        '8-queens has 92 solutions. For n = 2, the two queens must share a row, a column or a diagonal no matter where they go; for n = 3 the same trap closes after the first two rows. n = 1 has one solution — a single queen alone.',
+    },
+    {
+      question: 'What is the worst-case time complexity of N-Queens backtracking, and what keeps it practical for n = 8?',
+      options: [
+        'O(n!) — but the safety check prunes most branches before they are explored',
+        'O(n²) — each row is scanned once',
+        'O(2^n) — every square is tried once',
+        'O(n log n) — the queens are placed in sorted order',
+      ],
+      answer: 0,
+      explanation:
+        'Row 0 has n choices, row 1 has n − 1, and so on — O(n!) in the worst case. In practice the safety check kills most branches early: a queen in a bad column is never placed, so the explored tree is far smaller than n! and n = 8 finishes instantly.',
+    },
+  ],
   Search: [
     {
       question: 'What must be true about an array before binary search can be used on it?',
@@ -893,6 +1083,43 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Each comparison halves the range, and 1024 halves down to 1 in log2(1024) = 10 steps.',
+    },
+  ],
+  Complexity: [
+    {
+      question: 'An array doubles from 1,000 to 2,000 elements. Roughly how many extra comparisons does binary search need?',
+      options: ['About 1 more', 'About twice as many', 'About 1,000 more', 'None — it stays the same'],
+      answer: 0,
+      explanation:
+        'Binary search halves the range each step, so doubling n adds one halving step — about one extra comparison.',
+    },
+    {
+      question: 'Which of these sorts is O(n log n) even in the worst case?',
+      options: ['Quick Sort', 'Merge Sort', 'Bubble Sort', 'Insertion Sort'],
+      answer: 1,
+      explanation:
+        'Merge sort always splits in half, so it is O(n log n) in every case. Quick sort can hit O(n²) when the pivot is always the smallest or largest element.',
+    },
+    {
+      question: 'Why is hash-table lookup O(1) on average?',
+      options: ['The table stores keys in sorted order', 'The hash jumps straight to the right bucket', 'The table is small', 'Keys are never deleted'],
+      answer: 1,
+      explanation:
+        'The hash function computes the bucket directly from the key, so there is no searching — unless many keys collide in one bucket.',
+    },
+    {
+      question: 'Which algorithm runs in O(V·E) time?',
+      options: ['Dijkstra', 'Bellman-Ford', "Kruskal's", 'BFS'],
+      answer: 1,
+      explanation:
+        "Bellman-Ford relaxes every edge V−1 times. Dijkstra with a binary heap is O((V+E) log V), BFS is O(V+E), and Kruskal's is O(E log E).",
+    },
+    {
+      question: 'Which dynamic programming problem runs in O(n·W) time?',
+      options: ['Longest Common Subsequence', 'Edit Distance', '0/1 Knapsack', 'Coin Change'],
+      answer: 2,
+      explanation:
+        'The knapsack table has one row per item (n) and one column per capacity (W). LCS and edit distance are O(m·n); coin change is O(amount · coins).',
     },
   ],
 };

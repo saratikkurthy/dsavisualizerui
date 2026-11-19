@@ -4,6 +4,8 @@ import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -222,6 +224,8 @@ export default function ArrayVisualizer({ initialInput }) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      <ComplexityCard entry={getComplexity('search', mode)} />
 
       {hasSteps && step && (
         <>

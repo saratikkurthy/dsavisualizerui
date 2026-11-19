@@ -5,6 +5,8 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -230,6 +232,8 @@ export default function AvlVisualizer({ initialInput }) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      <ComplexityCard entry={getComplexity('avl', 'avl')} />
 
       {hasSteps && step && (
         <>

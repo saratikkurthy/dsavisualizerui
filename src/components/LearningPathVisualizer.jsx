@@ -1,51 +1,39 @@
 import { useState } from 'react';
-import { PROGRESS_MODULES, loadProgress } from '../lib/progress.js';
+import { loadProgress } from '../lib/progress.js';
+import {
+  LEARNING_PATH_MODULES,
+  isStepDone,
+} from '../lib/learningPath.js';
 
-// Learning Path (Phase 12) — the 14 algorithm modules in learning
-// order, with one status per step and a "Go" button that opens the
-// module. A step is DONE when its lecture is complete AND its quiz
-// best is >= 4/5 (the existing progress fields already express
-// both — no new field was needed). IN PROGRESS when anything has
-// been attempted (a quiz round or a lecture slide seen). Otherwise
-// NOT STARTED. The module also shows the overall progress and the
-// current daily streak. Progress is read fresh on mount, so
+// Learning Path (Phase 12, extended Phase 13) — the 17
+// algorithm modules in learning order, with one status per step
+// and a "Go" button that opens the module. The module list and
+// the done rule live in lib/learningPath.js (the single source
+// of truth, shared with the certificate check and Analytics).
+// A step is DONE when its lecture is complete AND its quiz best
+// is >= 4/5 (the existing progress fields already express both
+// — no new field was needed). IN PROGRESS when anything has been
+// attempted (a quiz round or a lecture slide seen). Otherwise
+// NOT STARTED. The module also shows the overall progress and
+// the current daily streak. Progress is read fresh on mount, so
 // returning here after a quiz or a lecture always shows the
-// latest state.
-
-const PATH_ORDER = [
-  'sorting',
-  'search',
-  'stack',
-  'queue',
-  'list',
-  'bst',
-  'heap',
-  'hash',
-  'graph',
-  'pathfinding',
-  'avl',
-  'rbt',
-  'trie',
-  'dp',
-];
-
-const QUIZ_PASS = 4;
+// latest state. When every step is done, a hint points at the
+// certificate in My Progress (the download itself lives there).
 
 export default function LearningPathVisualizer({ onGoToModule }) {
   const [progress] = useState(() => loadProgress());
   const streak = progress.streak || { current: 0, best: 0, lastDate: null };
 
-  const steps = PATH_ORDER.map((key, index) => {
-    const mod = PROGRESS_MODULES.find((m) => m.key === key);
+  const steps = LEARNING_PATH_MODULES.map((mod, index) => {
+    const key = mod.key;
     const quiz = progress.quiz[key];
     const lecture = progress.lectures[key];
-    const done =
-      !!lecture?.completed && (quiz?.best ?? 0) >= QUIZ_PASS;
+    const done = isStepDone(progress, key);
     const started = (quiz?.attempts ?? 0) > 0 || (lecture?.seen ?? 0) > 0;
     return {
       key,
       index: index + 1,
-      label: mod?.label ?? key,
+      label: mod.label,
       done,
       status: done ? 'done' : started ? 'in progress' : 'not started',
       quizBest: quiz?.best ?? null,
@@ -57,15 +45,16 @@ export default function LearningPathVisualizer({ onGoToModule }) {
   });
 
   const doneCount = steps.filter((s) => s.done).length;
+  const allDone = doneCount === steps.length;
 
   return (
     <section className="visualizer">
       <h2>Learning Path</h2>
       <p className="note">
         Work through the modules in order — a step is done when you
-        finish its lecture and score at least {QUIZ_PASS}/5 on its
-        quiz. Any quiz, lecture or challenge round keeps your daily
-        streak going.
+        finish its lecture and score at least 4/5 on its quiz. Any
+        quiz, lecture or challenge round keeps your daily streak
+        going.
       </p>
 
       <div
@@ -92,6 +81,12 @@ export default function LearningPathVisualizer({ onGoToModule }) {
           <span className="progress-stat-label">best streak</span>
         </div>
       </div>
+
+      {allDone && (
+        <p className="path-complete">
+          Learning Path complete — certificate ready, see My Progress.
+        </p>
+      )}
 
       <ol className="path-list">
         {steps.map((step) => (

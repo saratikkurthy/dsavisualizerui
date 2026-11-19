@@ -13,6 +13,10 @@ import {
 } from '../lib/shareLink.js';
 import { firebaseReady } from '../lib/firebase.js';
 import {
+  LEARNING_PATH_MODULES,
+  isStepDone,
+} from '../lib/learningPath.js';
+import {
   signUp,
   signIn,
   signInWithGoogle,
@@ -36,6 +40,62 @@ import {
 // says so in one line.
 
 const QUIZ_TOTAL = 5;
+
+// Completion certificate (Phase 13) — draws a 1200x850 PNG on a
+// 2D canvas and downloads it as dsa-visualizer-certificate.png.
+// No dependency; plain canvas API. Dark page colour, cyan border
+// and the three-bars motif from the app icon.
+function downloadCertificate(name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 850;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, 1200, 850);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(24, 24, 1152, 802);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(40, 40, 1120, 770);
+  // Three bars of different heights, centred.
+  ctx.fillStyle = '#38bdf8';
+  const barBase = 230;
+  const bars = [
+    { x: 528, h: 50 },
+    { x: 568, h: 90 },
+    { x: 608, h: 130 },
+  ];
+  for (const bar of bars) {
+    ctx.fillRect(bar.x, barBase - bar.h, 32, bar.h);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e6edf3';
+  ctx.font = '32px Georgia, serif';
+  ctx.fillText('DSA Visualizer', 600, 300);
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.fillText('Certificate of Completion', 600, 400);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '48px Georgia, serif';
+  ctx.fillText(name, 600, 500);
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '28px Georgia, serif';
+  ctx.fillText('has completed all 17 steps of the Learning Path', 600, 560);
+  const date = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  ctx.font = '24px Georgia, serif';
+  ctx.fillText(date, 600, 640);
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dsa-visualizer-certificate.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 export default function ProgressVisualizer({ sharedProgress }) {
   const [progress, setProgress] = useState(() => loadProgress());
@@ -394,6 +454,12 @@ export default function ProgressVisualizer({ sharedProgress }) {
   // Daily streak (Phase 12): a stored value from before Phase 12
   // has no streak section, so default to zeros.
   const streak = progress.streak || { current: 0, best: 0, lastDate: null };
+  // Completion certificate (Phase 13): the card appears only when
+  // all 17 Learning Path steps are done. Never in the shared view
+  // (a shared link carries stats, not the full progress object).
+  const certificateReady =
+    !shared &&
+    LEARNING_PATH_MODULES.every((m) => isStepDone(progress, m.key));
 
   // Shared view (Phase 12): when App.jsx passes sharedProgress
   // (from a ?shared= link), this view renders the stats from the
@@ -805,6 +871,29 @@ export default function ProgressVisualizer({ sharedProgress }) {
           <span className="progress-stat-label">last practiced</span>
         </div>
       </div>
+
+      {/* Completion certificate (Phase 13) — only when all 17
+          Learning Path steps are done */}
+      {certificateReady && (
+        <div className="quiz-card certificate-card">
+          <h3>Your certificate</h3>
+          <p>
+            You completed all 17 steps of the Learning Path.
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              downloadCertificate(progress.name || 'DSA Learner')
+            }
+          >
+            Download certificate
+          </button>
+          <p className="certificate-note">
+            A 1200 × 850 PNG with your display name.
+          </p>
+        </div>
+      )}
 
       {/* Share my progress (Phase 12) — hidden in the shared view */}
       {!shared && (

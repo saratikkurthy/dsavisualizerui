@@ -1,0 +1,86 @@
+// Time & space complexity for every visualizable algorithm/mode
+// (Phase 14). One entry per (module, algo) pair the visualizers
+// can actually select — the algo keys MUST match the visualizers'
+// own keys (see the mapping in the report / PHASE14-DESIGN.md §4).
+//
+// Two deliberate deviations from the design doc's §2 table, both
+// verified against the code:
+// - Sorting heap sort is keyed `heapsort`, not `heap` — that is
+//   SortingVisualizer's algo key (its ALGORITHMS list). `heap`
+//   is the Heap data-structure module, a different module.
+// - There is NO `graph.astar` entry: GraphVisualizer has nine
+//   algos (bfs, dfs, dijkstra, prim, kruskal, bellmanford,
+//   toposort, floydwarshall, unionfind) and no A* button or
+//   pseudocode — A* lives in Pathfinding (astar /
+//   astarweighted). The /api/graph/astar endpoint exists, but
+//   no Graph-module UI ever calls it.
+//
+// time: a plain string, OR an object with any subset of
+// {best, average, worst}. space: always a plain string.
+// note: optional one-liner.
+
+export const COMPLEXITY_DATA = {
+  sorting: {
+    bubble:     { label: 'Bubble Sort',     time: { best: 'O(n)', average: 'O(n²)', worst: 'O(n²)' }, space: 'O(1)', note: 'Best case when already sorted (one pass, no swaps).' },
+    selection:  { label: 'Selection Sort',  time: 'O(n²)', space: 'O(1)', note: 'Always scans the whole unsorted part.' },
+    insertion:  { label: 'Insertion Sort',  time: { best: 'O(n)', average: 'O(n²)', worst: 'O(n²)' }, space: 'O(1)', note: 'Best case when already sorted; fast on nearly-sorted input.' },
+    merge:      { label: 'Merge Sort',      time: 'O(n log n)', space: 'O(n)', note: 'Needs a temporary array; stable.' },
+    quick:      { label: 'Quick Sort',      time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n²)' }, space: 'O(log n) average · O(n) worst', note: 'Worst case when the pivot is always the smallest/largest.' },
+    heapsort:   { label: 'Heap Sort',       time: 'O(n log n)', space: 'O(1)', note: 'In-place; not stable.' },
+    counting:   { label: 'Counting Sort',   time: 'O(n + k)', space: 'O(k)', note: 'k = value range; only for non-negative integers.' },
+    radix:      { label: 'Radix Sort',      time: 'O(d·(n + b))', space: 'O(n + b)', note: 'd = digits, b = base (10 here).' },
+    shell:      { label: 'Shell Sort',      time: { best: 'O(n log n)', worst: 'O(n²)' }, space: 'O(1)', note: 'Depends on the gap sequence; this build uses n/2, n/4, …, 1.' },
+  },
+  search: {
+    linear: { label: 'Linear Search', time: 'O(n)', space: 'O(1)' },
+    binary: { label: 'Binary Search', time: 'O(log n)', space: 'O(1)', note: 'Needs sorted input.' },
+  },
+  stack:      { stack:      { label: 'Stack',       time: 'O(1) push / pop / peek', space: 'O(n)' } },
+  queue:      { queue:      { label: 'Queue',       time: 'O(1) enqueue / dequeue', space: 'O(n)' } },
+  list:       { list:       { label: 'Linked List', time: 'O(n) search · O(1) insert/delete at head', space: 'O(n)' } },
+  bst:        { bst:        { label: 'BST',         time: { average: 'O(log n)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when keys arrive sorted — it becomes a line.' } },
+  heap:       { heap:       { label: 'Heap',        time: 'O(log n) insert/delete · O(1) peek · O(n) build', space: 'O(n)' } },
+  hash:       { hash:       { label: 'Hash Table',  time: { average: 'O(1)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when many keys collide.' } },
+  graph: {
+    bfs:           { label: 'BFS',           time: 'O(V+E)', space: 'O(V)' },
+    dfs:           { label: 'DFS',           time: 'O(V+E)', space: 'O(V)' },
+    dijkstra:      { label: 'Dijkstra',      time: 'O((V+E) log V)', space: 'O(V)', note: 'Binary heap; O(V²) with a plain array.' },
+    bellmanford:   { label: 'Bellman-Ford',  time: 'O(V·E)', space: 'O(V)' },
+    toposort:      { label: 'Topological Sort', time: 'O(V+E)', space: 'O(V)' },
+    prim:          { label: "Prim's",        time: 'O((V+E) log V)', space: 'O(V)', note: 'O(V²) with a plain array.' },
+    kruskal:       { label: "Kruskal's",     time: 'O(E log E)', space: 'O(V)' },
+    floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
+    unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
+  },
+  pathfinding: {
+    astar:         { label: 'A*',            time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Open + closed sets hold the frontier.' },
+    astarweighted: { label: 'Weighted A*',   time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Costs change g, not the complexity.' },
+  },
+  avl:  { avl:  { label: 'AVL Tree',        time: 'O(log n)', space: 'O(n)' } },
+  rbt:  { rbt:  { label: 'Red-Black Tree',  time: 'O(log n)', space: 'O(n)' } },
+  trie: { trie: { label: 'Trie',            time: 'O(m)', space: 'O(total characters)', note: 'm = word length; one node per character.' } },
+  dp: {
+    knapsack:     { label: '0/1 Knapsack',          time: 'O(n·W)', space: 'O(n·W)', note: 'Table grows with W — capacity is capped at 30 here.' },
+    lcs:          { label: 'Longest Common Subsequence', time: 'O(m·n)', space: 'O(m·n)' },
+    coinchange:   { label: 'Coin Change',           time: 'O(amount · coins)', space: 'O(amount)' },
+    editdistance: { label: 'Edit Distance',         time: 'O(m·n)', space: 'O(m·n)' },
+    lps:          { label: 'Longest Palindromic Subsequence', time: 'O(n²)', space: 'O(n²)' },
+  },
+  segmenttree: {
+    build:  { label: 'Segment Tree — Build',  time: 'O(n)', space: 'O(n)' },
+    query:  { label: 'Segment Tree — Range Sum', time: 'O(log n)', space: 'O(n)', note: 'Space is the tree itself (2n array).' },
+    update: { label: 'Segment Tree — Point Update', time: 'O(log n)', space: 'O(n)' },
+  },
+  string: { kmp: { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' } },
+  backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
+};
+
+export function getComplexity(moduleKey, algoKey) {
+  return COMPLEXITY_DATA[moduleKey]?.[algoKey] ?? null;
+}
+
+export function allComplexities() {
+  // Flat list for the cheat sheet: [{ module, algo, ...entry }]
+  return Object.entries(COMPLEXITY_DATA).flatMap(([module, algos]) =>
+    Object.entries(algos).map(([algo, entry]) => ({ module, algo, ...entry })));
+}

@@ -5,6 +5,8 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -438,6 +440,45 @@ export default function PathfindingVisualizer() {
     return '';
   }
 
+  // Accessible description of a cell's state, for the grid
+  // button's aria-label (Phase 13). The cells are native
+  // <button>s, so keyboard focus and Enter/Space activation already
+  // work — only the spoken state was missing.
+  function cellDescription(r, c) {
+    const isStart =
+      (solved ? solved.start : start) &&
+      (solved ? solved.start : start)[0] === r &&
+      (solved ? solved.start : start)[1] === c;
+    const isGoal =
+      (solved ? solved.goal : goal) &&
+      (solved ? solved.goal : goal)[0] === r &&
+      (solved ? solved.goal : goal)[1] === c;
+    if (isStart) return 'start';
+    if (isGoal) return 'goal';
+    if (!hasSteps) {
+      if (walls.has(keyOf(r, c))) return 'wall';
+      if (weighted) {
+        const cost = cellCost(r, c);
+        if (cost > 1) return `cost ${cost}`;
+      }
+      return 'free';
+    }
+    switch (cellState(r, c)) {
+      case 1:
+        return 'wall';
+      case 2:
+        return 'open set';
+      case 3:
+        return 'closed';
+      case 4:
+        return 'current';
+      case 5:
+        return 'path';
+      default:
+        return 'free';
+    }
+  }
+
   return (
     <section className="visualizer">
       <h2>Pathfinding — A* Search</h2>
@@ -529,6 +570,8 @@ export default function PathfindingVisualizer() {
 
       {error && <p className="error">{error}</p>}
 
+      <ComplexityCard entry={getComplexity('pathfinding', weighted ? 'astarweighted' : 'astar')} />
+
       {!hasSteps && (
         <p className="empty-note">
           {weighted
@@ -558,7 +601,7 @@ export default function PathfindingVisualizer() {
                   onClick={() => {
                     if (!hasSteps) handleCellClick(r, c);
                   }}
-                  aria-label={`Cell ${r},${c}`}
+                  aria-label={`Row ${r}, column ${c}, ${cellDescription(r, c)}`}
                 >
                   {cellLabel(r, c)}
                 </button>
@@ -591,20 +634,22 @@ export default function PathfindingVisualizer() {
 
       {/* Media controls at the bottom */}
       {hasSteps && (
-        <PlayerControls
-          isPlaying={playback.isPlaying}
-          onTogglePlay={playback.togglePlay}
-          onStepForward={playback.stepForward}
-          onStepBack={playback.stepBack}
-          onReset={playback.reset}
-          speed={playback.speed}
-          onSpeedChange={playback.setSpeed}
-          stepIndex={playback.stepIndex}
-          totalSteps={steps.length}
-          steps={steps}
-          onGoTo={playback.goTo}
-          disabled={!hasSteps}
-        />
+        <>
+          <PlayerControls
+            isPlaying={playback.isPlaying}
+            onTogglePlay={playback.togglePlay}
+            onStepForward={playback.stepForward}
+            onStepBack={playback.stepBack}
+            onReset={playback.reset}
+            speed={playback.speed}
+            onSpeedChange={playback.setSpeed}
+            stepIndex={playback.stepIndex}
+            totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
+            disabled={!hasSteps}
+          />
+        </>
       )}
     </section>
   );

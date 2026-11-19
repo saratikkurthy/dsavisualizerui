@@ -5,6 +5,8 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -94,10 +96,23 @@ const PSEUDOCODE = {
     '    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])',
     '  // a negative dist[i][i] means a negative cycle',
   ],
+  // Union-Find: the backend emits line 2 for find steps and line
+  // 3 for union steps, so line 2 is the find line and line 3 the
+  // union line.
+  unionfind: [
+    'UnionFind(elements)',
+    '  find(x): follow parents to the root, compressing the path',
+    '  union(a, b): ra = find(a); rb = find(b)',
+    '  if ra == rb: already in the same set',
+    '  else: attach the shorter tree under the taller (rank)',
+  ],
 };
 
 const DEFAULT_EDGES = '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3';
 const DEFAULT_START = '0';
+const DEFAULT_ELEMENTS = '0,1,2,3,4,5';
+const DEFAULT_PAIRS = '0-1,1-2,3-4';
+const MAX_ELEMENTS = 8;
 const SVG_WIDTH = 560;
 const SVG_HEIGHT = 320;
 const NODE_RADIUS = 18;
@@ -142,6 +157,21 @@ export default function GraphVisualizer({ initialInput }) {
       ? shareParams.start
       : DEFAULT_START,
   );
+  // Union-Find inputs (Phase 13): the element set and the union
+  // pairs. `values` / `edges` share params feed them when the
+  // shared algo is unionfind — `values` is the element set,
+  // `edges` the pairs ("0-1,1-2,3-4", parsed like the weighted
+  // edge input; the weight, if any, is ignored).
+  const [elementsInput, setElementsInput] = useState(
+    shareAction === 'unionfind' && shareParams.values
+      ? shareParams.values
+      : DEFAULT_ELEMENTS,
+  );
+  const [pairsInput, setPairsInput] = useState(
+    shareAction === 'unionfind' && shareParams.edges
+      ? shareParams.edges
+      : DEFAULT_PAIRS,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -182,6 +212,10 @@ export default function GraphVisualizer({ initialInput }) {
   });
 
   async function runOperation(op) {
+    // Union-Find (Phase 13) is a different input shape — an
+    // element set plus union pairs — and a different endpoint, so
+    // it branches before the graph-edge parsing below.
+    if (op === 'unionfind') return runUnionFind();
     const graphEdges = parseEdges(input);
     if (graphEdges.length === 0) {
       setError('Enter at least one edge, e.g. "0-1,0-2".');
@@ -220,6 +254,73 @@ export default function GraphVisualizer({ initialInput }) {
     }
   }
 
+  // Union-Find (Phase 13): POST /api/unionfind/union
+  // {values, graphEdges}. `values` is the element set, and
+  // `graphEdges` the union pairs in order. The backend answers
+  // with one step per union: `Step.data` is the parent array
+  // after that union and `highlight` is the pair being unioned.
+  // No nodes/edges come back — the forest is drawn from the
+  // parent array (see the canvas branch below).
+  async function runUnionFind() {
+    const elements = elementsInput
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n));
+    if (elements.length === 0) {
+      setError('Enter at least one element, e.g. "0,1,2,3,4,5".');
+      return;
+    }
+    if (elements.length > MAX_ELEMENTS) {
+      setError(`At most ${MAX_ELEMENTS} elements — the forest must stay drawable.`);
+      return;
+    }
+    if (new Set(elements).size !== elements.length) {
+      setError('Elements must be distinct.');
+      return;
+    }
+    const elementSet = new Set(elements);
+    const pairs = parseEdges(pairsInput).map(([a, b]) => [a, b]);
+    if (pairs.length === 0) {
+      setError('Enter at least one union pair, e.g. "0-1,1-2,3-4".');
+      return;
+    }
+    for (const [a, b] of pairs) {
+      if (!elementSet.has(a) || !elementSet.has(b)) {
+        setError(
+          `Pair ${a}-${b} uses an element outside the set (${elements.join(',')}).`,
+        );
+        return;
+      }
+      if (a === b) {
+        setError(`Pair ${a}-${b} unions an element with itself.`);
+        return;
+      }
+    }
+    setAction('unionfind');
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/unionfind/union', {
+        values: elements,
+        graphEdges: pairs,
+      });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for these unions.');
+      }
+      setSteps(list);
+      setSolvedElements(elements);
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const codeLines = PSEUDOCODE[action];
   const activeLine =
     step && step.line >= 1 && step.line <= codeLines.length
@@ -240,7 +341,9 @@ export default function GraphVisualizer({ initialInput }) {
                 ? 'Bellman-Ford'
                 : action === 'toposort'
                   ? 'Topo Sort'
-                  : 'Floyd-Warshall';
+                  : action === 'unionfind'
+                    ? 'Union-Find'
+                    : 'Floyd-Warshall';
   const startNode = Number(startInput.trim());
   // Distances (Dijkstra / Bellman-Ford) / keys (Prim's) / in-degree
   // (Topo Sort): step.data is the array (index = node id, null =
@@ -293,6 +396,75 @@ export default function GraphVisualizer({ initialInput }) {
     });
   }
 
+  // Union-Find forest (Phase 13): the parent array is
+  // step.data, indexed by POSITION in the element set (the
+  // backend works with positions 0..n-1; the element values are
+  // only labels). A root is its own parent. Each element is a
+  // node, positioned by element index (x) and depth via the
+  // parent chain (y); an edge runs child -> parent. Roots draw
+  // green (visited), the pair being unioned (step.highlight)
+  // draws amber. Union by rank keeps the depth at most
+  // log2(n), so the layout fits the canvas; the depth is
+  // capped at 4 anyway, and the parent walk is cycle-guarded.
+  const ufParents =
+    action === 'unionfind' && step && Array.isArray(step.data)
+      ? step.data
+      : null;
+  // The element set the displayed forest was solved with (the
+  // labels). Kept separate from the input so editing the input
+  // after solving cannot mislabel the forest.
+  const [solvedElements, setSolvedElements] = useState(null);
+  const ufElements =
+    solvedElements ||
+    elementsInput
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n));
+  const ufForest = (() => {
+    if (!ufParents) return null;
+    const depthOf = (i) => {
+      let depth = 0;
+      let cur = i;
+      const seen = new Set([i]);
+      while (
+        Number.isInteger(ufParents[cur]) &&
+        ufParents[cur] !== cur &&
+        ufParents[cur] >= 0 &&
+        ufParents[cur] < ufParents.length &&
+        !seen.has(ufParents[cur])
+      ) {
+        cur = ufParents[cur];
+        seen.add(cur);
+        depth += 1;
+      }
+      return depth;
+    };
+    const nodes = ufParents.map((parent, i) => ({
+      id: i,
+      label: ufElements[i] !== undefined ? ufElements[i] : i,
+      x: 35 + i * 70,
+      y: 40 + Math.min(depthOf(i), 4) * 55,
+      root: parent === i,
+    }));
+    const edges = ufParents
+      .map((parent, i) =>
+        parent !== i &&
+        Number.isInteger(parent) &&
+        parent >= 0 &&
+        parent < ufParents.length
+          ? { from: i, to: parent }
+          : null,
+      )
+      .filter(Boolean);
+    return { nodes, edges };
+  })();
+  const ufById = {};
+  if (ufForest) {
+    ufForest.nodes.forEach((n) => {
+      ufById[n.id] = n;
+    });
+  }
+
   function nodeClass(id) {
     if (highlighted.includes(id)) return 'graph-node highlighted';
     if (visited.includes(id)) return 'graph-node visited';
@@ -301,29 +473,55 @@ export default function GraphVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort / Floyd-Warshall</h2>
+      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort / Floyd-Warshall / Union-Find</h2>
 
-      {/* Input row */}
+      {/* Input row — Union-Find takes an element set and union
+          pairs instead of an edge list and a start node. */}
       <div className="input-row">
-        <label>
-          Edges (e.g. 0-1:4, 0-2 — weight after a colon, defaults to 1):
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="e.g. 0-1:4,0-2:2,1-2:1,1-3:5"
-          />
-        </label>
-        <label>
-          Start node:
-          <input
-            type="text"
-            className="target-input"
-            value={startInput}
-            onChange={(e) => setStartInput(e.target.value)}
-            placeholder="0"
-          />
-        </label>
+        {action === 'unionfind' ? (
+          <>
+            <label>
+              Elements (comma-separated, distinct, max {MAX_ELEMENTS}):
+              <input
+                type="text"
+                value={elementsInput}
+                onChange={(e) => setElementsInput(e.target.value)}
+                placeholder="e.g. 0,1,2,3,4,5"
+              />
+            </label>
+            <label>
+              Union pairs (e.g. 0-1, 1-2 — applied in order):
+              <input
+                type="text"
+                value={pairsInput}
+                onChange={(e) => setPairsInput(e.target.value)}
+                placeholder="e.g. 0-1,1-2,3-4"
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <label>
+              Edges (e.g. 0-1:4, 0-2 — weight after a colon, defaults to 1):
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="e.g. 0-1:4,0-2:2,1-2:1,1-3:5"
+              />
+            </label>
+            <label>
+              Start node:
+              <input
+                type="text"
+                className="target-input"
+                value={startInput}
+                onChange={(e) => setStartInput(e.target.value)}
+                placeholder="0"
+              />
+            </label>
+          </>
+        )}
         <button
           type="button"
           className="primary"
@@ -381,20 +579,38 @@ export default function GraphVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Floyd-Warshall'}
         </button>
+        <button
+          type="button"
+          onClick={() => runOperation('unionfind')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Union-Find'}
+        </button>
         <ShareButton
-          getParams={() => ({
-            module: 'graph',
-            algo: action,
-            edges: input,
-            start: startInput,
-          })}
+          getParams={() =>
+            action === 'unionfind'
+              ? {
+                  module: 'graph',
+                  algo: 'unionfind',
+                  values: elementsInput,
+                  edges: pairsInput,
+                }
+              : {
+                  module: 'graph',
+                  algo: action,
+                  edges: input,
+                  start: startInput,
+                }
+          }
         />
       </div>
 
       {error && <p className="error">{error}</p>}
 
+      <ComplexityCard entry={getComplexity('graph', action)} />
+
       {!hasSteps && (
-        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford, Topo Sort or Floyd-Warshall.</p>
+        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford, Topo Sort, Floyd-Warshall or Union-Find.</p>
       )}
 
       {hasSteps && step && (
@@ -405,7 +621,69 @@ export default function GraphVisualizer({ initialInput }) {
               className={celebrating ? 'canvas celebrating' : 'canvas'}
             >
               {celebrating && <Confetti />}
-              {nodes.length === 0 ? (
+              {action === 'unionfind' ? (
+                // Union-Find forest: no nodes/edges come back from
+                // the backend — the forest is drawn from the parent
+                // array (ufForest). Roots are green, the pair being
+                // unioned is amber.
+                !ufForest ? (
+                  <p className="empty-note">No forest yet — click Union-Find.</p>
+                ) : (
+                  <svg
+                    className="graph-svg"
+                    width={SVG_WIDTH}
+                    height={SVG_HEIGHT}
+                    viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+                    role="img"
+                    aria-label="Union-find forest"
+                  >
+                    {ufForest.edges.map((edge, i) => {
+                      const from = ufById[edge.from];
+                      const to = ufById[edge.to];
+                      if (!from || !to) return null;
+                      return (
+                        <line
+                          key={`e-${i}`}
+                          x1={from.x}
+                          y1={from.y}
+                          x2={to.x}
+                          y2={to.y}
+                          className="graph-edge"
+                        />
+                      );
+                    })}
+                    {ufForest.nodes.map((node) => {
+                      const isPair =
+                        highlighted.includes(node.id) ||
+                        highlighted.includes(node.label);
+                      const cls = isPair
+                        ? 'graph-node highlighted'
+                        : node.root
+                          ? 'graph-node visited'
+                          : 'graph-node';
+                      return (
+                        <g key={node.id}>
+                          <circle
+                            cx={node.x}
+                            cy={node.y}
+                            r={NODE_RADIUS}
+                            className={cls}
+                          />
+                          <text
+                            x={node.x}
+                            y={node.y}
+                            className="graph-node-label"
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                          >
+                            {node.label}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                )
+              ) : nodes.length === 0 ? (
                 <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford, Topo Sort or Floyd-Warshall.</p>
               ) : (
                 <svg
@@ -542,6 +820,39 @@ export default function GraphVisualizer({ initialInput }) {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+              {/* Union-Find parent array: one box per element,
+                  value = its parent (roots are green, the pair
+                  being unioned is amber). The parent is shown as
+                  the element value it points at, not the
+                  position — the array itself is positional. */}
+              {ufParents && (
+                <div className="aux-panel">
+                  <p className="aux-title">Parent array (green = root):</p>
+                  <div className="aux-boxes">
+                    {ufParents.map((parent, i) => {
+                      const isPair =
+                        highlighted.includes(i) ||
+                        highlighted.includes(ufElements[i]);
+                      const isRoot = parent === i;
+                      const parentLabel =
+                        Number.isInteger(parent) &&
+                        parent >= 0 &&
+                        parent < ufElements.length
+                          ? ufElements[parent]
+                          : parent;
+                      const cls = `aux-box${isPair ? ' dist-current' : ''}${isRoot ? ' dist-settled' : ''}`;
+                      return (
+                        <div className={cls} key={i}>
+                          <span className="aux-index">
+                            parent[{ufElements[i] !== undefined ? ufElements[i] : i}]
+                          </span>
+                          <span className="aux-value">{parentLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>

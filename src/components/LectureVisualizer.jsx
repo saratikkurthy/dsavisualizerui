@@ -18,13 +18,17 @@ const MODULE_LABELS = {
   linkedlist: 'Linked List',
   bst: 'BST',
   heap: 'Heap',
+  segmenttree: 'Segment Tree',
   hash: 'Hash Table',
   graph: 'Graph',
   pathfinding: 'Pathfinding',
   avl: 'AVL',
   rbt: 'Red-Black',
   trie: 'Trie',
+  string: 'String Matching',
   dp: 'DP',
+  backtracking: 'Backtracking',
+  complexity: 'Complexity',
   search: 'Search',
 };
 

@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
 import TraceQuizVisualizer from './TraceQuizVisualizer.jsx';
-import { recordQuizScore, appKeyForQuizModule } from '../lib/progress.js';
+import {
+  recordQuizScore,
+  recordMissedQuestions,
+  appKeyForQuizModule,
+} from '../lib/progress.js';
 
 // Quiz mode — two modes behind a toggle at the top. Question
 // Bank: the static bank (fully client-side, no backend calls).
@@ -34,6 +38,11 @@ export default function QuizVisualizer() {
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null); // option index, null = unanswered
   const [score, setScore] = useState(0);
+  // Missed questions (Phase 13, Review mode): bank indices answered
+  // wrong in this round, collected as the round is played and
+  // recorded when it finishes. A ref, not state — the list is only
+  // read at the end, never rendered.
+  const missedRef = useRef([]);
 
   const question = phase === 'playing' ? questions[index] : null;
   const answered = picked !== null;
@@ -41,10 +50,20 @@ export default function QuizVisualizer() {
 
   function startQuiz() {
     const bank = QUIZ_DATA[module] || [];
-    setQuestions(shuffled(bank).slice(0, QUESTIONS_PER_QUIZ));
+    // Keep each question's position in its bank (bankIndex) so a
+    // wrong answer can be recorded as a missed-question index for
+    // Review mode. The sampled objects are copies — the bank is
+    // never mutated.
+    setQuestions(
+      shuffled(bank.map((q, i) => ({ ...q, bankIndex: i }))).slice(
+        0,
+        QUESTIONS_PER_QUIZ,
+      ),
+    );
     setIndex(0);
     setPicked(null);
     setScore(0);
+    missedRef.current = [];
     setPhase('playing');
   }
 
@@ -53,6 +72,8 @@ export default function QuizVisualizer() {
     setPicked(optionIndex);
     if (optionIndex === question.answer) {
       setScore((s) => s + 1);
+    } else if (Number.isInteger(question.bankIndex)) {
+      missedRef.current.push(question.bankIndex);
     }
   }
 
@@ -63,6 +84,11 @@ export default function QuizVisualizer() {
       // the last answer re-rendered before this button appeared.
       const appKey = appKeyForQuizModule(module);
       if (appKey) recordQuizScore(appKey, score, QUESTIONS_PER_QUIZ);
+      // Review mode (Phase 13): record the questions answered
+      // wrong in this round, under the bank's own key.
+      if (missedRef.current.length > 0) {
+        recordMissedQuestions(module, missedRef.current);
+      }
       setPhase('done');
     } else {
       setIndex((i) => i + 1);

@@ -4,6 +4,8 @@ import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
 import AuxPanel from './AuxPanel.jsx';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
@@ -546,6 +548,8 @@ export default function SortingVisualizer({ initialInput }) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      {!compareOn && (<ComplexityCard entry={getComplexity('sorting', algorithm)} />)}
       {compareError && <p className="error">{compareError}</p>}
 
       {!compareOn && hasSteps && step && (
@@ -581,6 +585,7 @@ export default function SortingVisualizer({ initialInput }) {
         <div className="compare-layout">
           <div className="sort-run">
             <h3>{algo.label}</h3>
+            <ComplexityCard entry={getComplexity('sorting', algorithm)} />
             {hasSteps && step ? (
               <>
                 <SortCanvas
@@ -615,6 +620,7 @@ export default function SortingVisualizer({ initialInput }) {
           </div>
           <div className="sort-run">
             <h3>{compareAlgo.label}</h3>
+            <ComplexityCard entry={getComplexity('sorting', compareAlgorithm)} />
             {hasCompareSteps && compareStep ? (
               <>
                 <SortCanvas

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
-import { loadProgress, recordChallengeResult } from '../lib/progress.js';
+import { loadProgress, recordChallengeResult, todayString } from '../lib/progress.js';
+import { getDailyQuestion } from '../lib/daily.js';
 
-// Challenge mode (Phase 11) — two timed sub-modes in one module,
-// both reusing the static question bank (no new questions).
+// Challenge mode (Phase 11) — three timed sub-modes in one module,
+// all reusing the static question bank (no new questions).
 //
 // Sprint: 10 questions sampled from ALL quiz banks mixed together,
 // 30 seconds per question. A live streak counter tracks consecutive
@@ -13,6 +14,11 @@ import { loadProgress, recordChallengeResult } from '../lib/progress.js';
 // Mock Interview: 5 questions, one from each of 5 randomly chosen
 // modules, 60 seconds per question. End screen: score /5 and a
 // per-module breakdown (which modules were right/wrong).
+//
+// Daily (Phase 13): 1 question, seeded by today's date (see
+// lib/daily.js), 60 seconds. Completing it calls the existing
+// recordChallengeResult, so it counts toward the streak like any
+// challenge round — no new progress field.
 //
 // Timer rules: the countdown runs only while a question is
 // unanswered. Picking an option stops the timer and shows the
@@ -27,6 +33,8 @@ const SPRINT_COUNT = 10;
 const SPRINT_SECONDS = 30;
 const MOCK_COUNT = 5;
 const MOCK_SECONDS = 60;
+const DAILY_COUNT = 1;
+const DAILY_SECONDS = 60;
 
 const MODE_INFO = {
   sprint: {
@@ -43,7 +51,23 @@ const MODE_INFO = {
     blurb:
       '5 questions, one from each of 5 random modules — 60 seconds each, like a real interview round.',
   },
+  daily: {
+    label: 'Daily',
+    count: DAILY_COUNT,
+    seconds: DAILY_SECONDS,
+    blurb:
+      'One question, picked fresh each day — 60 seconds on the clock. Completing it counts toward your streak.',
+  },
 };
+
+// "19 Nov 2026" — the date shown on the Daily mode.
+function dailyDateLabel(date = new Date()) {
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 // Fisher-Yates shuffle of a copy (same helper as QuizVisualizer).
 function shuffled(list) {
@@ -73,6 +97,15 @@ export function buildMockQuestions() {
       const q = bank[Math.floor(Math.random() * bank.length)];
       return { ...q, module };
     });
+}
+
+// Daily Challenge (Phase 13): today's single seeded question.
+// Returns a one-element array (or [] when the bank is empty, so
+// startRound's length check applies).
+export function buildDailyQuestion() {
+  const daily = getDailyQuestion(todayString());
+  if (!daily) return [];
+  return [{ ...daily.question, module: daily.bankKey }];
 }
 
 export default function ChallengeVisualizer() {
@@ -125,7 +158,11 @@ export default function ChallengeVisualizer() {
 
   function startRound(nextMode) {
     const built =
-      nextMode === 'mock' ? buildMockQuestions() : buildSprintQuestions();
+      nextMode === 'mock'
+        ? buildMockQuestions()
+        : nextMode === 'daily'
+          ? buildDailyQuestion()
+          : buildSprintQuestions();
     if (built.length === 0) return;
     setQuestions(built);
     setIndex(0);
@@ -231,10 +268,17 @@ export default function ChallengeVisualizer() {
           <p>
             {MODE_INFO[mode].label}:{' '}
             <strong>
-              {MODE_INFO[mode].count} questions, {MODE_INFO[mode].seconds}{' '}
-              seconds each.
+              {MODE_INFO[mode].count} question
+              {MODE_INFO[mode].count === 1 ? '' : 's'},{' '}
+              {MODE_INFO[mode].seconds} seconds each.
             </strong>
           </p>
+          {mode === 'daily' && (
+            <p>
+              Today&apos;s challenge —{' '}
+              <strong>{dailyDateLabel()}</strong>
+            </p>
+          )}
           {mode === 'sprint' && challengeStats.bestSprint > 0 && (
             <p>
               Best sprint so far: {challengeStats.bestSprint} /{' '}
@@ -300,7 +344,21 @@ export default function ChallengeVisualizer() {
 
       {phase === 'done' && (
         <div className="quiz-score">
-          {mode === 'sprint' ? (
+          {mode === 'daily' ? (
+            <>
+              <p>
+                Daily challenge — {dailyDateLabel()}:{' '}
+                <strong>
+                  {score} / {questions.length}
+                </strong>
+              </p>
+              <p>
+                {score === questions.length
+                  ? 'Done for today — come back tomorrow for a new question.'
+                  : 'Not today — the same question is here if you want another try.'}
+              </p>
+            </>
+          ) : mode === 'sprint' ? (
             <>
               <p>
                 Sprint score:{' '}

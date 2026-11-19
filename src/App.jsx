@@ -5,17 +5,23 @@ import QueueVisualizer from './components/QueueVisualizer.jsx';
 import LinkedListVisualizer from './components/LinkedListVisualizer.jsx';
 import BstVisualizer from './components/BstVisualizer.jsx';
 import HeapVisualizer from './components/HeapVisualizer.jsx';
+import SegmentTreeVisualizer from './components/SegmentTreeVisualizer.jsx';
 import HashTableVisualizer from './components/HashTableVisualizer.jsx';
 import GraphVisualizer from './components/GraphVisualizer.jsx';
 import PathfindingVisualizer from './components/PathfindingVisualizer.jsx';
 import AvlVisualizer from './components/AvlVisualizer.jsx';
 import RedBlackVisualizer from './components/RedBlackVisualizer.jsx';
 import TrieVisualizer from './components/TrieVisualizer.jsx';
+import StringMatchingVisualizer from './components/StringMatchingVisualizer.jsx';
 import DPVisualizer from './components/DPVisualizer.jsx';
+import BacktrackingVisualizer from './components/BacktrackingVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
+import ReviewVisualizer from './components/ReviewVisualizer.jsx';
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
+import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
+import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
 import LectureVisualizer from './components/LectureVisualizer.jsx';
 import ProgressVisualizer from './components/ProgressVisualizer.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
@@ -28,17 +34,23 @@ const MODULES = [
   { key: 'list', label: 'Linked List', Component: LinkedListVisualizer },
   { key: 'bst', label: 'BST', Component: BstVisualizer },
   { key: 'heap', label: 'Heap', Component: HeapVisualizer },
+  { key: 'segmenttree', label: 'Segment Tree', Component: SegmentTreeVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
+  { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
+  { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
+  { key: 'review', label: 'Review', Component: ReviewVisualizer },
   { key: 'learningpath', label: 'Learning Path', Component: LearningPathVisualizer },
+  { key: 'analytics', label: 'Analytics', Component: AnalyticsVisualizer },
+  { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
@@ -52,36 +64,82 @@ const INPUT_MODULES = new Set([
   'list',
   'bst',
   'heap',
+  'segmenttree',
   'hash',
   'graph',
   'pathfinding',
   'avl',
   'rbt',
   'trie',
+  'string',
   'dp',
+  'backtracking',
   'search',
 ]);
 
 export default function App() {
-  // Theme (Phase 11): stored in localStorage ('dsa-theme'), defaults
-  // to dark, applied via a data-theme attribute on the root element.
+  // Theme (Phase 11, auto-detect Phase 13): stored in localStorage
+  // ('dsa-theme') when the user picks one; otherwise the OS
+  // preference (prefers-color-scheme) decides the first load, and
+  // OS changes are followed until the user picks a theme. Applied
+  // via a data-theme attribute on the root element. The stored
+  // choice is written ONLY by the toggle — an OS-derived theme is
+  // never persisted, so it keeps following the OS.
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem('dsa-theme');
-      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+      if (saved === 'light' || saved === 'dark') return saved;
     } catch {
-      return 'dark';
+      // Storage unavailable — fall through to the OS preference.
     }
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+      ) {
+        return 'light';
+      }
+    } catch {
+      // matchMedia unavailable — fall through to dark.
+    }
+    return 'dark';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  // Follow OS theme changes, but only while the user has no stored
+  // preference — once they pick a theme with the toggle, the OS
+  // stops overriding it.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return undefined;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    function onChange(e) {
+      try {
+        const saved = localStorage.getItem('dsa-theme');
+        if (saved === 'light' || saved === 'dark') return;
+      } catch {
+        // Storage unavailable — follow the OS.
+      }
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
     try {
-      localStorage.setItem('dsa-theme', theme);
+      localStorage.setItem('dsa-theme', next);
     } catch {
       // Storage unavailable — the theme just does not persist.
     }
-  }, [theme]);
+  }
 
   // Shared progress (Phase 12): a ?shared= link opens My Progress
   // in a read-only, anonymous view (rendered from the URL, not
@@ -159,7 +217,7 @@ export default function App() {
           <button
             type="button"
             className="theme-toggle"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >

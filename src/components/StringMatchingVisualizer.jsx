@@ -1,0 +1,385 @@
+import { useEffect, useRef, useState } from 'react';
+import { postTrace } from '../services/api.js';
+import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
+import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
+import PseudocodePanel from './PseudocodePanel.jsx';
+import ComplexityCard from './ComplexityCard.jsx';
+import { getComplexity } from '../data/complexityData.js';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
+
+// KMP string matching visualizer — Visualgo layout: canvas
+// (text row + pattern row + LPS array) + pseudocode side by
+// side, status line, then the media controls at the bottom.
+//
+// The trace has two phases in one list of steps. Phase 1 builds
+// the LPS (prefix-function) array: `Step.data` is the LPS built
+// so far and `highlight` is [i, len] — the pattern index being
+// computed and the current longest prefix length. Phase 2
+// searches: `Step.data` is the final LPS array and `highlight`
+// is [i (text index), j (pattern index)]; the pattern row is
+// drawn aligned under the text at offset i - j, so pattern[j]
+// sits under text[i]. The final message is "Pattern found at
+// index 10." or "Pattern not found."
+//
+// Phase detection: the design doc does not give the backend a
+// phase field, so the boundary is found by scanning the steps
+// for the first search-phase message ("Mismatch at i=4, j=2…"
+// or "Match at i=…"), and every step from there on is a search
+// step. If no step matches (a degenerate trace), a step counts
+// as a search step when its text index is past the end of the
+// pattern. The boundary is computed once per trace, not per
+// render, and the two phases never interleave — the backend
+// builds the whole LPS array before it starts searching.
+
+const PSEUDOCODE = [
+  'KMP(text, pattern)',
+  '  lps = prefix function of pattern',
+  '  i = 0 (text), j = 0 (pattern)',
+  '  while i < n:',
+  '    if text[i] == pattern[j]: i += 1; j += 1',
+  '    elif j > 0: j = lps[j - 1]   // fall back, never move i back',
+  '    else: i += 1',
+  '  // match when j == m',
+];
+
+const DEFAULT_TEXT = 'ABABDABACDABABCABAB';
+const DEFAULT_PATTERN = 'ABABCABAB';
+const MAX_TEXT = 40;
+const MAX_PATTERN = 12;
+
+// The first step whose message looks like a search step
+// ("Mismatch at i=4, j=2…" / "Match at i=…" / "…found…").
+// Everything from that index on is Phase 2 (search); everything
+// before it is Phase 1 (LPS building). Returns steps.length
+// when no step matches — then the fallback rule in
+// isSearchStep() applies per step.
+function findSearchBoundary(steps) {
+  for (let i = 0; i < steps.length; i += 1) {
+    const msg = steps[i] && typeof steps[i].message === 'string'
+      ? steps[i].message
+      : '';
+    if (/mismatch at i=|match at i=|pattern found|pattern not found/i.test(msg)) {
+      return i;
+    }
+  }
+  return steps.length;
+}
+
+export default function StringMatchingVisualizer() {
+  // Share link params (Phase 13):
+  // ?words=ABABDABACDABABCABAB,ABABCABAB&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  // `words` holds text,pattern — split on the FIRST comma, so a
+  // pattern containing a comma still parses (only the text is
+  // taken before it; a comma in the pattern would be lost, which
+  // is acceptable for a share link — the user can retype it).
+  const shareParams = parseShareParams();
+  const initialWords = (() => {
+    if (!shareParams.words) return null;
+    const comma = shareParams.words.indexOf(',');
+    if (comma < 0) return null;
+    return [
+      shareParams.words.slice(0, comma),
+      shareParams.words.slice(comma + 1),
+    ];
+  })();
+  const [textInput, setTextInput] = useState(
+    initialWords && initialWords[0].length > 0
+      ? initialWords[0]
+      : DEFAULT_TEXT,
+  );
+  const [patternInput, setPatternInput] = useState(
+    initialWords && initialWords[1].length > 0
+      ? initialWords[1]
+      : DEFAULT_PATTERN,
+  );
+  const [steps, setSteps] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  // The text/pattern the displayed trace was solved with — used
+  // for the row labels. Kept separate from the inputs so editing
+  // an input after solving cannot mislabel the rows.
+  const [solved, setSolved] = useState(null);
+  const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 searches once on load. The ref guards against a
+  // second run (StrictMode double-invokes effects in development).
+  // runSolve is a hoisted function declaration, so it is defined
+  // by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      runSolve();
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const hasSteps = steps.length > 0;
+  const step = playback.currentStep;
+  const stepIndex = playback.stepIndex;
+  const lps =
+    step && Array.isArray(step.data) ? step.data : [];
+  const highlight =
+    step && Array.isArray(step.highlight) ? step.highlight : [];
+  const isFinal = step && step.line === 0;
+
+  // Phase boundary for this trace (see the header comment).
+  const searchBoundary = findSearchBoundary(steps);
+  // This step is a search step when it is at/after the boundary,
+  // or — when no boundary was found — when its first highlight
+  // index is past the end of the pattern (it must be a text
+  // index then, not a pattern index).
+  const isSearchStep =
+    hasSteps &&
+    (stepIndex >= searchBoundary ||
+      (searchBoundary >= steps.length &&
+        highlight.length >= 1 &&
+        highlight[0] >= (solved ? solved.pattern.length : patternInput.length)));
+
+  // Pattern row alignment in the search phase: pattern[j] sits
+  // under text[i], so the row starts at offset i - j. In the
+  // LPS phase the pattern row starts at 0 and highlight[0] is
+  // the pattern index being computed.
+  const textIndex = highlight.length >= 1 ? highlight[0] : null;
+  const patternIndex = highlight.length >= 2 ? highlight[1] : null;
+  const patternOffset =
+    isSearchStep && textIndex !== null && patternIndex !== null
+      ? textIndex - patternIndex
+      : 0;
+  // The cell the pointers point at: in the search phase the text
+  // cell i and the pattern cell j; in the LPS phase the pattern
+  // cell i (and the prefix of length len is the current match).
+  const lpsLen =
+    !isSearchStep && highlight.length >= 2 ? highlight[1] : null;
+
+  async function runSolve() {
+    const text = textInput.trim();
+    const pattern = patternInput.trim();
+    if (text.length === 0 || pattern.length === 0) {
+      setError('Enter both a text and a pattern.');
+      return;
+    }
+    if (text.length > MAX_TEXT) {
+      setError(`The text must be at most ${MAX_TEXT} characters — the rows must stay drawable.`);
+      return;
+    }
+    if (pattern.length > MAX_PATTERN) {
+      setError(`The pattern must be at most ${MAX_PATTERN} characters.`);
+      return;
+    }
+    if (pattern.length > text.length) {
+      setError('The pattern must not be longer than the text.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/string/kmp', {
+        words: [text, pattern],
+      });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this search.');
+      }
+      setSteps(list);
+      setSolved({ text, pattern });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const codeLines = PSEUDOCODE;
+  const activeLine =
+    step && step.line >= 1 && step.line <= codeLines.length
+      ? step.line
+      : 0;
+
+  // The rows are drawn for the solved text/pattern when a trace
+  // is showing; before that, the current inputs.
+  const text = solved ? solved.text : textInput.trim() || DEFAULT_TEXT;
+  const pattern = solved
+    ? solved.pattern
+    : patternInput.trim() || DEFAULT_PATTERN;
+
+  function textCellClass(i) {
+    if (isSearchStep && textIndex === i) {
+      return isFinal ? 'kmp-cell kmp-match' : 'kmp-cell kmp-current';
+    }
+    return 'kmp-cell';
+  }
+
+  function patternCellClass(j) {
+    // Search phase: the pattern cell under comparison (j) is
+    // current; on the final step a match is green.
+    if (isSearchStep && patternIndex === j) {
+      return isFinal ? 'kmp-cell kmp-match' : 'kmp-cell kmp-current';
+    }
+    // LPS phase: the pattern cell being computed (i) is current,
+    // and the prefix of length len is the current match.
+    if (!isSearchStep && textIndex === j) {
+      return 'kmp-cell kmp-current';
+    }
+    if (!isSearchStep && lpsLen !== null && j < lpsLen) {
+      return 'kmp-cell kmp-prefix';
+    }
+    return 'kmp-cell';
+  }
+
+  function lpsCellClass(i) {
+    if (!isSearchStep && textIndex === i) {
+      return 'kmp-cell kmp-current';
+    }
+    return 'kmp-cell';
+  }
+
+  return (
+    <section className="visualizer">
+      <h2>String Matching — KMP</h2>
+
+      {/* Input row */}
+      <div className="input-row">
+        <label>
+          Text (1–{MAX_TEXT} chars):
+          <input
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder="e.g. ABABDABACDABABCABAB"
+          />
+        </label>
+        <label>
+          Pattern (1–{MAX_PATTERN} chars):
+          <input
+            type="text"
+            value={patternInput}
+            onChange={(e) => setPatternInput(e.target.value)}
+            placeholder="e.g. ABABCABAB"
+          />
+        </label>
+        <button
+          type="button"
+          className="primary"
+          onClick={runSolve}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Search'}
+        </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'string',
+            words: `${textInput},${patternInput}`,
+          })}
+        />
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      <ComplexityCard entry={getComplexity('string', 'kmp')} />
+
+      {!hasSteps && (
+        <p className="empty-note">No search yet — enter a text and a pattern, then click Search.</p>
+      )}
+
+      {hasSteps && step && (
+        <>
+          {/* Canvas + pseudocode side by side */}
+          <div className="viz-layout">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
+              {/* Text row — the text index i is the current cell
+                  in the search phase. */}
+              <div className="kmp-rows">
+                <div className="kmp-row" aria-label="Text">
+                  <span className="kmp-row-label">text</span>
+                  {text.split('').map((ch, i) => (
+                    <span className={textCellClass(i)} key={i}>
+                      <span className="kmp-index">{i}</span>
+                      <span className="kmp-char">{ch}</span>
+                    </span>
+                  ))}
+                </div>
+                {/* Pattern row — aligned under the text at offset
+                    i - j in the search phase (so pattern[j] sits
+                    under text[i]); at offset 0 in the LPS phase.
+                    Leading spacer cells keep the alignment. */}
+                <div className="kmp-row" aria-label="Pattern">
+                  <span className="kmp-row-label">pattern</span>
+                  {Array.from({ length: Math.max(0, patternOffset) }).map((_, i) => (
+                    <span className="kmp-cell kmp-spacer" key={`s-${i}`} aria-hidden="true" />
+                  ))}
+                  {pattern.split('').map((ch, j) => (
+                    <span className={patternCellClass(j)} key={j}>
+                      <span className="kmp-index">{j}</span>
+                      <span className="kmp-char">{ch}</span>
+                    </span>
+                  ))}
+                </div>
+                {/* LPS array — from Step.data. In the search phase
+                    it is the final array; in the LPS phase it is
+                    the array built so far. */}
+                {lps.length > 0 && (
+                  <div className="kmp-row" aria-label="LPS array">
+                    <span className="kmp-row-label">lps</span>
+                    {lps.map((value, i) => (
+                      <span className={lpsCellClass(i)} key={i}>
+                        <span className="kmp-index">{i}</span>
+                        <span className="kmp-char">{value}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p className="kmp-phase">
+                {isSearchStep
+                  ? 'Searching — the pattern is aligned under the text; on a mismatch KMP falls back through the LPS array instead of shifting by one.'
+                  : 'Building the LPS array — for each pattern position, the longest proper prefix that is also a suffix.'}
+              </p>
+            </div>
+            <PseudocodePanel
+              title="Pseudocode — KMP"
+              lines={codeLines}
+              activeLine={activeLine}
+            />
+          </div>
+
+          {/* Status line */}
+          <p className="message">{step.message}</p>
+
+          {/* Media controls at the bottom */}
+          <PlayerControls
+            isPlaying={playback.isPlaying}
+            onTogglePlay={playback.togglePlay}
+            onStepForward={playback.stepForward}
+            onStepBack={playback.stepBack}
+            onReset={playback.reset}
+            speed={playback.speed}
+            onSpeedChange={playback.setSpeed}
+            stepIndex={playback.stepIndex}
+            totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
+            disabled={!hasSteps}
+          />
+        </>
+      )}
+    </section>
+  );
+}

@@ -392,6 +392,63 @@ export const LECTURE_DATA = {
     ],
   },
 
+  segmenttree: {
+    title: 'Segment Tree',
+    slides: [
+      {
+        title: 'What a segment tree is',
+        body: 'A segment tree answers range questions fast: the sum (or minimum, or maximum) over any interval, and point updates that change one value — both in O(log n). The trick is an array of size 2n: the leaves, at indices n..2n-1, hold the values themselves, and every internal node holds the sum of its two children. The root, tree[1], is the total of everything. A range sum is answered by walking down and adding the few nodes that exactly cover the range, instead of adding every value one by one.',
+        bullets: [
+          'Array of size 2n: leaves n..2n-1 hold the values.',
+          'Internal node i = tree[2i] + tree[2i+1]; root is the total.',
+          'Range sum and point update both touch O(log n) nodes.',
+        ],
+      },
+      {
+        title: 'How build works',
+        body: 'Building starts with the leaves: copy the values into tree[n..2n-1]. Then work bottom-up, i = n-1 down to 1, setting tree[i] = tree[2i] + tree[2i+1] — each internal node is the sum of its two children. Every cell is written once, so building is O(n). For [1, 3, 5, 7, 9, 11] the leaves are tree[6..11] = 1, 3, 5, 7, 9, 11; then tree[5] = 9 + 11 = 20, tree[4] = 5 + 7 = 12, tree[3] = 1 + 3 = 4, tree[2] = 12 + 20 = 32, and the root tree[1] = 32 + 4 = 36.',
+        bullets: [
+          'Leaves first: tree[n..2n-1] = the values.',
+          'Then i = n-1 down to 1: tree[i] = tree[2i] + tree[2i+1].',
+          '[1,3,5,7,9,11] → tree [0, 36, 32, 4, 12, 20, 1, 3, 5, 7, 9, 11], root 36.',
+          'Time: O(n) — every cell is written once.',
+        ],
+        tryIt: { module: 'segmenttree', input: '1,3,5,7,9,11' },
+      },
+      {
+        title: 'Range-sum query',
+        body: 'To sum positions l..r, shift both bounds into the leaves (l += n, r += n) and walk up: while l <= r, if l is odd, take tree[l] and move l right; if r is even, take tree[r] and move r left; then halve both. Each step moves up one level, so at most two nodes per level are taken — O(log n). For [1, 3, 5, 7, 9, 11], the range [1, 4] (values 3, 5, 7, 9) sums to 24, and the whole range [0, 5] is just the root, 36.',
+        bullets: [
+          'Shift into the leaves: l += n, r += n; walk up while l <= r.',
+          'Odd l: take tree[l]. Even r: take tree[r]. Then halve both.',
+          'At most two nodes per level — O(log n).',
+          '[1, 4] → 24. [0, 5] → 36 (the root).',
+        ],
+        tryIt: { module: 'segmenttree', input: '1,3,5,7,9,11' },
+      },
+      {
+        title: 'Point update',
+        body: 'To change one value, write the new value into its leaf (position + n) and recompute every ancestor up to the root: each parent is the sum of its two children, so one path of O(log n) nodes changes and nothing else moves. For [1, 3, 5, 7, 9, 11], updating position 2 from 5 to 10 adds 5 to every ancestor — tree[8] becomes 10, tree[4] becomes 17, tree[2] becomes 37, and the root becomes 41. A query for [2, 2] afterwards returns 10, the new value.',
+        bullets: [
+          'Write the leaf, then recompute each ancestor to the root.',
+          'One path changes — O(log n) nodes, the rest untouched.',
+          'Update position 2 to 10 → new total 41.',
+          'Query [2, 2] after the update → 10.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Build is O(n), query and update are O(log n), and the tree stores 2n numbers — O(n) memory. Compare with a prefix-sum array: it answers a range sum in O(1) but an update costs O(n), because every prefix after the change must be recomputed. Use a segment tree when the data changes often and range questions keep coming — live leaderboards, sliding-window sums, and range-minimum queries. When the data never changes, a prefix sum is simpler and faster.',
+        bullets: [
+          'Build O(n), query/update O(log n), memory O(n).',
+          'Prefix sums: O(1) query but O(n) update — only for static data.',
+          'Use a segment tree when values change and range questions keep coming.',
+          'The same shape works for min, max, or any associative operation.',
+        ],
+      },
+    ],
+  },
+
   hash: {
     title: 'Hash Table',
     slides: [
@@ -508,6 +565,25 @@ export const LECTURE_DATA = {
         tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
       },
       {
+        title: 'Union-Find (disjoint sets)',
+        body: 'Union-find tracks which elements belong to the same set — the answer to "are these two connected?" It keeps a parent array: every element points at a parent, and the root of each tree is the representative of its set. Two elements are in the same set exactly when following parents from both ends at the same root. Kruskal’s algorithm uses it to test whether an edge would form a cycle: if its two ends are already in the same set, the edge is skipped. The structure starts with every element its own parent — n sets of one.',
+        bullets: [
+          'Parent array: parent[i] is the parent of i; a root is its own parent.',
+          'find(x) follows parents to the root — that root names the set.',
+          'Same root = same set. Kruskal skips an edge whose ends share a root.',
+        ],
+      },
+      {
+        title: 'Union by rank + path compression',
+        body: 'Two tricks keep union-find almost constant-time. Union by rank attaches the shorter tree under the root of the taller one, so no tree ever grows taller than O(log n) — the rank is an upper bound on the height, kept per root. Path compression flattens the tree during find: every node on the path is rewired to point straight at the root, so the next find is one hop. Together they make find and union cost the inverse Ackermann function — for any input you will ever see, effectively O(1). Example: elements 0 to 5, unions 0-1, 2-3, 4-5, 1-3, 3-5. At the last union, find(3) walks 3 → 2 → 0 and rewires 3 to point at 0, and the parent array ends as [0, 0, 0, 0, 0, 4] — one set.',
+        bullets: [
+          'Union by rank: shorter tree under the taller root — height stays O(log n).',
+          'Path compression: find rewires every node on the path to the root.',
+          'Together: amortised near-O(1) — the inverse Ackermann function.',
+          'Example: unions 0-1, 2-3, 4-5, 1-3, 3-5 → parent [0, 0, 0, 0, 0, 4].',
+        ],
+      },
+      {
         title: 'Bellman-Ford shortest path',
         body: "Bellman-Ford finds shortest paths even when edges have negative weights — the case Dijkstra's cannot handle. It relaxes every edge, over and over: V − 1 passes over all the edges, and each pass can only improve distances. On the example graph, Dijkstra settles node 2 at distance 2 and never revisits it, so it misses the cheaper path 0 → 1 → 2 = 1 that the negative edge 1 → 2 (weight −3) makes possible. Bellman-Ford finds distance 1. After the V − 1 passes, one more pass checks for a negative cycle: if any edge can still be relaxed, the graph has a cycle whose total weight is negative and no shortest path exists.",
         bullets: [
@@ -571,6 +647,7 @@ export const LECTURE_DATA = {
           "Bellman-Ford: O(V · E). Topological sort: O(V + E).",
           'A*: O(E) with a good heuristic; worst case O(b^d).',
           "Floyd-Warshall: O(V³) — all pairs at once.",
+          'Union-find: near-O(1) amortised (inverse Ackermann).',
         ],
       },
     ],
@@ -817,6 +894,61 @@ export const LECTURE_DATA = {
     ],
   },
 
+  string: {
+    title: 'String Matching',
+    slides: [
+      {
+        title: 'What string matching is',
+        body: 'String matching finds where a pattern occurs inside a text — the search box, "find in page", DNA sequencing, and plagiarism detection are all the same problem. The naive way slides the pattern along the text and compares from the start at every position: on text "AAAA" and pattern "AAAB" it compares almost every pair, O(n · m) in the worst case. KMP — Knuth-Morris-Pratt — does the same job in O(n + m) by never re-examining a text character.',
+        bullets: [
+          'Find every occurrence of a pattern in a text.',
+          'Naive: compare from the start at every position — O(n · m) worst case.',
+          'KMP: O(n + m) — each text character is examined once.',
+        ],
+      },
+      {
+        title: 'The LPS array',
+        body: 'KMP starts by preprocessing the pattern into the LPS array — the prefix function. lps[i] is the length of the longest proper prefix of pattern[..i] that is also a suffix of it: "proper" means shorter than the whole prefix. For "ABABCABAB" the array is [0, 0, 1, 2, 0, 1, 2, 3, 4]. Take position 3, "ABAB": its prefixes are "A", "AB", "ABA" and its suffixes are "B", "AB", "BAB" — "AB" is in both, length 2, so lps[3] = 2. Position 4, "ABABC", has no prefix that is also a suffix, so lps[4] = 0.',
+        bullets: [
+          'lps[i] = longest proper prefix of pattern[..i] that is also its suffix.',
+          '"ABABCABAB" → [0, 0, 1, 2, 0, 1, 2, 3, 4].',
+          'lps[3] = 2 ("AB" is a prefix and a suffix of "ABAB"). lps[4] = 0.',
+          'Building the LPS array is O(m).',
+        ],
+      },
+      {
+        title: 'How KMP searches',
+        body: 'KMP walks the text with i and the pattern with j. When text[i] equals pattern[j], both advance. On a mismatch, instead of sliding the pattern one step and starting over, KMP sets j = lps[j - 1] — the longest prefix that already matches what was just seen — and tries again at the same i. The text pointer never moves backwards, so every text character is examined at most once and the search is O(n). When j reaches the pattern length, the pattern was found ending at i, and the search continues from lps[j - 1] to find further matches.',
+        bullets: [
+          'Match: advance i and j. Mismatch: j = lps[j - 1], i stays put.',
+          'The text pointer never moves backwards — O(n) search.',
+          'j == m means a match ending at i; continue from lps[m - 1].',
+          'The fall-back is what the LPS array was built for.',
+        ],
+      },
+      {
+        title: 'Worked example',
+        body: 'Text "ABABDABACDABABCABAB", pattern "ABABCABAB" (LPS [0, 0, 1, 2, 0, 1, 2, 3, 4]). The first four characters match — "ABAB" — then text[4] is "D" and pattern[2] is "A": a mismatch at i=4, j=2. Naive matching would shift by one and compare from the start; KMP falls back to lps[1] = 0, so j goes to 0 and the comparison resumes at the same i. The search continues without re-reading any text, and the whole pattern lines up at index 10 — the text from 10 is "ABABCABAB".',
+        bullets: [
+          'Mismatch at i=4, j=2: fall back to lps[1] = 0, keep i where it is.',
+          'No text character is re-examined.',
+          'Match at index 10: the text from 10 is "ABABCABAB".',
+          'Naive matching would have restarted from scratch at i=1.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'KMP costs O(m) to build the LPS array and O(n) to search, so O(n + m) overall — linear in the input, with no dependence on how repetitive the text is. Naive matching is O(n · m) in the worst case and only fast when mismatches happen early. Use KMP for substring search in long texts — log scanning, DNA matching, and anywhere the same pattern is searched in many texts (build the LPS once, reuse it). When the pattern is short and mismatches come quickly, naive matching is simpler and fast enough in practice.',
+        bullets: [
+          'Time: O(n + m). Memory: O(m) for the LPS array.',
+          'Naive: O(n · m) worst case — "AAAA" vs "AAAB".',
+          'Build the LPS once, reuse it across many texts.',
+          'Short patterns with early mismatches: naive is fine.',
+        ],
+      },
+    ],
+  },
+
   dp: {
     title: 'Dynamic Programming',
     slides: [
@@ -918,6 +1050,60 @@ export const LECTURE_DATA = {
     ],
   },
 
+  backtracking: {
+    title: 'Backtracking',
+    slides: [
+      {
+        title: 'What backtracking is',
+        body: 'Backtracking solves a problem by trying choices one at a time and undoing the ones that lead nowhere. Picture a decision tree: each level is a choice, each branch is an option, and a dead end means walking back up and trying the next branch. The "undo" is the whole idea — a plain recursive search keeps its choices, but backtracking takes a wrong choice back. N-Queens is the classic example: place queens row by row, and when a row has nowhere safe to go, remove the last queen and try the next column in that row.',
+        bullets: [
+          'Try a choice, recurse, undo it when it fails.',
+          'The decision tree: each level is a choice, each branch an option.',
+          'Dead end = walk back up and try the next branch.',
+        ],
+      },
+      {
+        title: 'N-Queens',
+        body: 'Place n queens on an n×n board so no two attack each other: no two share a row, a column, or a diagonal. The search places one queen per row, rows in order, trying columns ascending. A square is safe when no queen already placed shares its column or either diagonal — the row is safe by construction, since each row gets exactly one queen. When a row has no safe column, the search backtracks: it removes the queen from the previous row and tries the next column in that row.',
+        bullets: [
+          'One queen per row, rows in order, columns ascending.',
+          'Safe = no queen shares the column or either diagonal.',
+          'No safe column → remove the last queen, try the next column in that row.',
+        ],
+        tryIt: { module: 'backtracking', input: '4' },
+      },
+      {
+        title: 'How the search works',
+        body: 'The trace walks the decision tree depth-first. Each step places a queen in the next row at the first safe column (amber cell), or removes one when the row is stuck. Watch the queens appear and disappear: a placement that looked good can be undone several rows later, when a row below it has no safe square at all. The trace stops at the FIRST complete board — but the service keeps counting in the background, so the final message also reports the total number of solutions.',
+        bullets: [
+          'Depth-first: place in the next row, or backtrack when stuck.',
+          'A placement can be undone rows later — the trap is below it.',
+          'The trace shows the first solution; the message reports the total.',
+        ],
+      },
+      {
+        title: 'Worked example',
+        body: 'For n = 4, the first solution (rows in order, columns ascending) is [1, 3, 0, 2]: row 0 in column 1, row 1 in column 3, row 2 in column 0, row 3 in column 2. There are 2 solutions in total — the other is the mirror image, [2, 0, 3, 1]. For n = 8 there are 92. For n = 2 and n = 3 there is no solution at all: with two queens on a 2×2 board they always share a row, column or diagonal, and on 3×3 the same trap closes after the first two rows.',
+        bullets: [
+          'n = 4: first solution [1, 3, 0, 2]; 2 solutions total.',
+          'n = 8: 92 solutions.',
+          'n = 2, n = 3: no solution exists.',
+          'n = 1: one solution — a single queen alone.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Row 0 has n choices, row 1 has n − 1, and so on, so the worst case is O(n!) — but the safety check prunes most branches before they are explored: a queen in an attacked column is never placed, so the explored tree is far smaller than n! and n = 8 finishes instantly. Use backtracking for constraint problems where the answer is a combination and wrong choices must be undone: Sudoku, permutations, subsets, and graph colouring all have the same shape — try, check, undo.',
+        bullets: [
+          'Worst case O(n!), but the safety check prunes most branches.',
+          'n = 8 finishes instantly despite 8! = 40,320 leaves.',
+          'Use it for constraint problems: Sudoku, permutations, subsets, colouring.',
+          'The shape is always: try, check, undo.',
+        ],
+      },
+    ],
+  },
+
   search: {
     title: 'Searching',
     slides: [
@@ -967,6 +1153,61 @@ export const LECTURE_DATA = {
           'Linear search: O(n), works on anything.',
           'Binary search: O(log n), needs sorted input.',
           'Search once on unsorted data: linear. Search often: sort, then binary.',
+        ],
+      },
+    ],
+  },
+  complexity: {
+    title: 'Complexity',
+    slides: [
+      {
+        title: 'How to read Big-O',
+        body: 'Big-O describes how the work grows as the input grows — not the exact number of steps, but the shape of the growth. n usually means the number of elements (array size, keys in a tree); V and E mean vertices and edges in a graph; m means a word or string length; W means the knapsack capacity. O(1) means the work stays flat no matter how big the input gets; O(log n) means doubling the input adds about one step; O(n) means the work doubles with the input; O(n²) means doubling the input quadruples the work.',
+        bullets: [
+          'O(1): flat — one step, any size.',
+          'O(log n): doubling the input adds about one step.',
+          'O(n): work grows with the input. O(n²): doubling the input quadruples the work.',
+          'n = elements, V/E = vertices/edges, m = string length, W = knapsack capacity.',
+        ],
+      },
+      {
+        title: 'Sorting: best, average, worst',
+        body: 'Most sorts have one number, but the comparison sorts split into cases. Bubble and insertion sort are O(n) when the input is already sorted — one pass finds nothing to do — but O(n²) on average and in the worst case. Quick sort is O(n log n) on average, but O(n²) when the pivot is always the smallest or largest element, because then each partition only removes one element. Merge sort and heap sort are O(n log n) in every case: merge sort always splits in half, and heap sort always extracts from a heap.',
+        bullets: [
+          'Bubble / insertion: O(n) best, O(n²) average and worst.',
+          'Quick sort: O(n log n) average, O(n²) worst — bad pivots.',
+          'Merge sort / heap sort: O(n log n) always.',
+          'Counting sort O(n + k) and radix sort O(d·(n + b)) beat the comparison sorts — but only for integers.',
+        ],
+      },
+      {
+        title: 'Graphs: why O(V+E), Dijkstra vs Bellman-Ford',
+        body: 'BFS and DFS each visit every vertex once and look at every edge once, so they cost O(V+E) — the size of the graph itself. Dijkstra does the same walk but keeps a priority queue, so each edge can cost a log step: O((V+E) log V) with a binary heap. Bellman-Ford is the slow one: it relaxes every edge V−1 times, which is O(V·E) — but that repetition is exactly what lets it handle negative weights, which Dijkstra cannot. Floyd-Warshall compares every pair through every intermediate vertex: O(V³).',
+        bullets: [
+          'BFS / DFS: O(V+E) — visit each vertex, look at each edge once.',
+          'Dijkstra: O((V+E) log V) — the heap adds a log step per edge.',
+          'Bellman-Ford: O(V·E) — slow, but it handles negative weights.',
+          "Prim's: O((V+E) log V). Kruskal's: O(E log E) — sorting the edges dominates.",
+        ],
+      },
+      {
+        title: 'DP, strings and trees: the table is the time',
+        body: 'In dynamic programming the table IS the cost: the knapsack table has n rows and W columns, so it costs O(n·W) time and O(n·W) space. LCS and edit distance each fill an m-by-n table: O(m·n). The longest palindromic subsequence fills an n-by-n table: O(n²). KMP is different — it never builds a table, just the LPS array, so it costs O(n + m) time and O(m) space. A segment tree stores 2n values, so it costs O(n) space, and a query or update walks one path down: O(log n).',
+        bullets: [
+          'Knapsack: O(n·W). LCS / edit distance: O(m·n). LPS: O(n²).',
+          'KMP: O(n + m) time, O(m) space — only the LPS array.',
+          'Segment tree: O(n) space, O(log n) query and update.',
+          'N-Queens: O(n!) — the search tree itself is the cost.',
+        ],
+      },
+      {
+        title: 'How to use the Complexity card',
+        body: 'Every visualizer now shows a Complexity card next to the animation: the Time and Space for the algorithm you are watching. Use it as a drill: before you press play, say the complexity out loud — merge sort, O(n log n) time, O(n) space — then check the card. When you switch algorithms, the card switches with them, so comparing two sorts side by side also compares their costs. And when you want the whole picture at once, open the Complexity cheat sheet: every algorithm, one table.',
+        bullets: [
+          'Say the complexity out loud before you press play, then check the card.',
+          'Switch algorithms and watch the card change with them.',
+          'Compare mode compares costs too — two sorts, two cards.',
+          'Use the cheat sheet to revise the whole table in one place.',
         ],
       },
     ],
