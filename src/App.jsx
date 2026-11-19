@@ -15,10 +15,11 @@ import DPVisualizer from './components/DPVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
+import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import LectureVisualizer from './components/LectureVisualizer.jsx';
 import ProgressVisualizer from './components/ProgressVisualizer.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
-import { parseShareParams } from './lib/shareLink.js';
+import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
 
 const MODULES = [
   { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
@@ -37,6 +38,7 @@ const MODULES = [
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
+  { key: 'learningpath', label: 'Learning Path', Component: LearningPathVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
@@ -81,15 +83,44 @@ export default function App() {
     }
   }, [theme]);
 
-  // A share link (?module=graph&...) opens that module; otherwise
+  // Shared progress (Phase 12): a ?shared= link opens My Progress
+  // in a read-only, anonymous view (rendered from the URL, not
+  // from local progress). A bad / unparseable param decodes to
+  // null and is ignored — the normal view loads instead.
+  const [sharedProgress] = useState(() => {
+    try {
+      const params = parseShareParams();
+      return params.shared ? decodeSharedProgress(params.shared) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // A share link (?module=graph&...) opens that module; a shared
+  // progress link (?shared=...) opens My Progress; otherwise
   // reopen the last-visited module (saved progress); fall back to
   // Sorting when nothing was saved or the saved key is not a module.
   const [module, setModule] = useState(() => {
+    if (sharedProgress) return 'progress';
     const shared = parseShareParams().module;
     if (shared && MODULES.some((m) => m.key === shared)) return shared;
     const last = getLastModule();
     return MODULES.some((m) => m.key === last) ? last : 'sorting';
   });
+  // PWA update banner (Phase 12): src/lib/pwa.js dispatches a
+  // 'pwa-update-available' event when the service worker finds a
+  // new build; the banner offers a Reload that activates it.
+  const [pwaUpdate, setPwaUpdate] = useState(null);
+
+  useEffect(() => {
+    function onPwaUpdate(e) {
+      setPwaUpdate(e.detail || {});
+    }
+    window.addEventListener('pwa-update-available', onPwaUpdate);
+    return () =>
+      window.removeEventListener('pwa-update-available', onPwaUpdate);
+  }, []);
+
   // Preset input from a lecture "Try it live" click. `key` is a
   // counter that increments on every Try-it click; passing it as
   // the visualizer's React key forces a remount, which is what
@@ -157,6 +188,33 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {pwaUpdate && (
+          <div className="pwa-banner" role="status">
+            <span>New version available.</span>
+            <button
+              type="button"
+              className="primary"
+              onClick={async () => {
+                // Activate the new service worker, then reload.
+                // If the update function does not reload by
+                // itself, the explicit reload below does it.
+                try {
+                  if (typeof pwaUpdate.updateSW === 'function') {
+                    await pwaUpdate.updateSW(true);
+                  }
+                } catch {
+                  // Fall through to the reload.
+                }
+                window.location.reload();
+              }}
+            >
+              Reload
+            </button>
+            <button type="button" onClick={() => setPwaUpdate(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="app-main">
@@ -164,6 +222,8 @@ export default function App() {
           key={preset.key}
           initialInput={initialInput}
           onTryIt={handleTryIt}
+          onGoToModule={goToModule}
+          sharedProgress={sharedProgress}
         />
       </main>
 

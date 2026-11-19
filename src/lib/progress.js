@@ -56,8 +56,94 @@ export function emptyProgress() {
     // Challenge mode (Phase 11): best sprint score (/10), best
     // streak in a sprint, and mock interviews completed.
     challenge: { bestSprint: 0, bestStreak: 0, mocksDone: 0 },
+    // Daily streak (Phase 12): current run of days with activity,
+    // best run, and the last active day (local YYYY-MM-DD string).
+    streak: { current: 0, best: 0, lastDate: null },
     updatedAt: null,
   };
+}
+
+// --- Daily streak (Phase 12) ---
+//
+// Any activity counts: a quiz attempt, a lecture slide read, or a
+// challenge round — the record* functions below all call
+// recordActivity(). The update rule: lastDate is today →
+// unchanged; yesterday → current + 1 (best = max(best, current));
+// otherwise → current = 1. Dates are local (the user's) days.
+
+// Local YYYY-MM-DD string for a Date (defaults to now).
+export function todayString(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Pure: the next streak value for an activity on `today`.
+// Exported so the rule can be tested headlessly.
+export function updateStreak(streak, today) {
+  const prev =
+    streak && typeof streak === 'object'
+      ? streak
+      : { current: 0, best: 0, lastDate: null };
+  const current = Number.isFinite(prev.current)
+    ? Math.max(0, Math.floor(prev.current))
+    : 0;
+  const best = Number.isFinite(prev.best)
+    ? Math.max(0, Math.floor(prev.best))
+    : 0;
+  const lastDate = typeof prev.lastDate === 'string' ? prev.lastDate : null;
+  if (lastDate === today) return { current, best, lastDate };
+  // Yesterday, computed at noon so a daylight-saving change
+  // cannot move it by a day.
+  const y = new Date(`${today}T12:00:00`);
+  y.setDate(y.getDate() - 1);
+  if (lastDate === todayString(y)) {
+    const next = current + 1;
+    return { current: next, best: Math.max(best, next), lastDate: today };
+  }
+  return { current: 1, best: Math.max(best, 1), lastDate: today };
+}
+
+// Pure merge for the streak (Phase 12): the entry with the later
+// lastDate wins; if the dates are equal, max current and max best.
+// Exported for headless testing.
+export function mergeStreak(a, b) {
+  const sa =
+    a && typeof a === 'object'
+      ? a
+      : { current: 0, best: 0, lastDate: null };
+  const sb =
+    b && typeof b === 'object'
+      ? b
+      : { current: 0, best: 0, lastDate: null };
+  const da = typeof sa.lastDate === 'string' ? sa.lastDate : '';
+  const db = typeof sb.lastDate === 'string' ? sb.lastDate : '';
+  if (da === db) {
+    return {
+      current: Math.max(sa.current || 0, sb.current || 0),
+      best: Math.max(sa.best || 0, sb.best || 0),
+      lastDate: da || null,
+    };
+  }
+  return da > db
+    ? {
+        current: sa.current || 0,
+        best: sa.best || 0,
+        lastDate: sa.lastDate,
+      }
+    : {
+        current: sb.current || 0,
+        best: sb.best || 0,
+        lastDate: sb.lastDate,
+      };
+}
+
+// Record one day of activity on the progress object (mutates and
+// returns it). Called by the record* functions below.
+function recordActivity(progress) {
+  progress.streak = updateStreak(progress.streak, todayString());
+  return progress;
 }
 
 function storage() {
@@ -119,6 +205,22 @@ function sanitize(parsed) {
         ? Math.max(0, c.bestStreak)
         : 0,
       mocksDone: Number.isFinite(c.mocksDone) ? Math.max(0, c.mocksDone) : 0,
+    };
+  }
+  // Daily streak (Phase 12): a stored value from before Phase 12
+  // simply has none and stays 0 / null.
+  if (parsed.streak && typeof parsed.streak === 'object') {
+    const s = parsed.streak;
+    out.streak = {
+      current: Number.isFinite(s.current)
+        ? Math.max(0, Math.floor(s.current))
+        : 0,
+      best: Number.isFinite(s.best) ? Math.max(0, Math.floor(s.best)) : 0,
+      lastDate:
+        typeof s.lastDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(s.lastDate)
+          ? s.lastDate
+          : null,
     };
   }
   return out;
@@ -210,6 +312,12 @@ export async function mergeCloudProgress(uid) {
     bestStreak: Math.max(localChallenge.bestStreak, cloudChallenge.bestStreak),
     mocksDone: Math.max(localChallenge.mocksDone, cloudChallenge.mocksDone),
   };
+  // Daily streak (Phase 12): same pattern as challenge — merged
+  // here, not in sync.js. The entry with the later lastDate wins;
+  // equal dates → max current and max best.
+  const localStreak = local.streak || emptyProgress().streak;
+  const cloudStreak = sanitize(cloud).streak;
+  merged.streak = mergeStreak(localStreak, cloudStreak);
   saveProgress(merged);
   return merged;
 }
@@ -217,7 +325,8 @@ export async function mergeCloudProgress(uid) {
 initCloudSync();
 
 // Record a finished quiz round. Keeps the BEST score per module and
-// counts attempts. Returns the updated progress.
+// counts attempts. Also counts as one day of activity for the
+// daily streak (Phase 12). Returns the updated progress.
 export function recordQuizScore(moduleId, score, total) {
   const progress = loadProgress();
   const safeScore = Number.isFinite(score) ? score : 0;
@@ -228,13 +337,16 @@ export function recordQuizScore(moduleId, score, total) {
     best: Math.max(prev.best, clamped),
     attempts: prev.attempts + 1,
   };
+  recordActivity(progress);
   saveProgress(progress);
   return progress;
 }
 
 // Record a finished Challenge round (Phase 11). Sprint keeps the
 // BEST score (/10) and the BEST streak; a mock interview just
-// counts as one more completed. Returns the updated progress.
+// counts as one more completed. Also counts as one day of
+// activity for the daily streak (Phase 12). Returns the updated
+// progress.
 export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
   const progress = loadProgress();
   const challenge = progress.challenge || {
@@ -255,6 +367,7 @@ export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
     challenge.mocksDone = challenge.mocksDone + 1;
   }
   progress.challenge = challenge;
+  recordActivity(progress);
   saveProgress(progress);
   return progress;
 }
@@ -262,7 +375,8 @@ export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
 // Record that a lecture slide was seen. `seen` is the furthest slide
 // reached, as a count (slide index + 1), so "Y/Z slides" reads
 // naturally. The module is complete once the last slide is reached.
-// Returns the updated progress.
+// Also counts as one day of activity for the daily streak
+// (Phase 12). Returns the updated progress.
 export function recordLectureSlide(moduleId, slideIndex, totalSlides) {
   const progress = loadProgress();
   const safeTotal =
@@ -282,6 +396,7 @@ export function recordLectureSlide(moduleId, slideIndex, totalSlides) {
     total: safeTotal,
     completed: seen >= safeTotal,
   };
+  recordActivity(progress);
   saveProgress(progress);
   return progress;
 }

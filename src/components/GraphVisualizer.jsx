@@ -9,18 +9,21 @@ import ShareButton from './ShareButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Graph visualizer (BFS / DFS / Dijkstra / Prim's / Kruskal's /
-// Bellman-Ford / Topo Sort) — Visualgo layout: canvas (SVG graph)
-// + pseudocode side by side, status line, then the media controls
-// at the bottom. The edge list is typed as text ("0-1:4, 0-2, ..."
-// — a weight after a colon, default 1; negative weights are
-// allowed, e.g. "0-1:-3" for Bellman-Ford) and parsed into
-// [[from, to, weight], ...] here (malformed entries are ignored).
-// Steps carry the full graph as `nodes` [{id, value, x, y}] and
-// `edges` [{from, to, weight?}]; `highlight` holds the node ids
-// being visited/discovered and `sorted` holds the visited node ids
-// (green = done). Dijkstra / Bellman-Ford steps also carry `data` =
-// the distances array (null = infinity); Prim's carries `data` =
-// the keys array; Topo Sort carries `data` = the in-degree array.
+// Bellman-Ford / Topo Sort / Floyd-Warshall) — Visualgo layout:
+// canvas (SVG graph) + pseudocode side by side, status line, then
+// the media controls at the bottom. The edge list is typed as text
+// ("0-1:4, 0-2, ..." — a weight after a colon, default 1; negative
+// weights are allowed, e.g. "0-1:-3" for Bellman-Ford) and parsed
+// into [[from, to, weight], ...] here (malformed entries are
+// ignored). Steps carry the full graph as `nodes`
+// [{id, value, x, y}] and `edges` [{from, to, weight?}];
+// `highlight` holds the node ids being visited/discovered and
+// `sorted` holds the visited node ids (green = done). Dijkstra /
+// Bellman-Ford steps also carry `data` = the distances array
+// (null = infinity); Prim's carries `data` = the keys array;
+// Topo Sort carries `data` = the in-degree array. Floyd-Warshall
+// carries `table` = the distance matrix (null = no path yet);
+// `highlight` is [k, k], the intermediate node of the iteration.
 
 const PSEUDOCODE = {
   bfs: [
@@ -82,6 +85,15 @@ const PSEUDOCODE = {
     '  lower its neighbours; newly-ready nodes join the queue',
     '  // if fewer than V nodes output: cycle',
   ],
+  // Floyd-Warshall: the backend emits line 2 for every k
+  // iteration, so line 2 is the iteration line.
+  floydwarshall: [
+    'Floyd-Warshall()',
+    '  dist = the edge weights (∞ where there is no edge)',
+    '  for k in 0..V-1',
+    '    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])',
+    '  // a negative dist[i][i] means a negative cycle',
+  ],
 };
 
 const DEFAULT_EDGES = '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3';
@@ -133,7 +145,7 @@ export default function GraphVisualizer({ initialInput }) {
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState(shareAction); // 'bfs' | 'dfs' | 'dijkstra' | 'prim' | 'kruskal' | 'bellmanford' | 'toposort'
+  const [action, setAction] = useState(shareAction); // 'bfs' | 'dfs' | 'dijkstra' | 'prim' | 'kruskal' | 'bellmanford' | 'toposort' | 'floydwarshall'
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
@@ -175,10 +187,12 @@ export default function GraphVisualizer({ initialInput }) {
       setError('Enter at least one edge, e.g. "0-1,0-2".');
       return;
     }
-    // Kruskal's and Topo Sort need no start node (Kruskal's works
-    // edge by edge; Topo Sort outputs in-degree order); the other
+    // Kruskal's, Topo Sort and Floyd-Warshall need no start node
+    // (Kruskal's works edge by edge; Topo Sort outputs in-degree
+    // order; Floyd-Warshall computes all pairs); the other
     // operations do.
-    const needsStart = op !== 'kruskal' && op !== 'toposort';
+    const needsStart =
+      op !== 'kruskal' && op !== 'toposort' && op !== 'floydwarshall';
     const start = Number(startInput.trim());
     if (needsStart && !Number.isFinite(start)) {
       setError('Enter a numeric start node.');
@@ -224,7 +238,9 @@ export default function GraphVisualizer({ initialInput }) {
               ? "Kruskal's"
               : action === 'bellmanford'
                 ? 'Bellman-Ford'
-                : 'Topo Sort';
+                : action === 'toposort'
+                  ? 'Topo Sort'
+                  : 'Floyd-Warshall';
   const startNode = Number(startInput.trim());
   // Distances (Dijkstra / Bellman-Ford) / keys (Prim's) / in-degree
   // (Topo Sort): step.data is the array (index = node id, null =
@@ -246,6 +262,23 @@ export default function GraphVisualizer({ initialInput }) {
           ? 'In-degree'
           : 'Keys (cheapest edge into the MST)';
   const distances = showTable ? step.data : null;
+  // Floyd-Warshall distance matrix: step.table is the matrix
+  // (rows/cols = nodes, null = no path yet, diagonal 0).
+  // `highlight` is [k, k] — the intermediate node of this
+  // iteration, drawn as the pivot cell. The matrix is shown even
+  // if the step carries no nodes/edges, because it is the whole
+  // output of this algorithm.
+  const matrix =
+    action === 'floydwarshall' && step && Array.isArray(step.table)
+      ? step.table
+      : null;
+  const pivot =
+    action === 'floydwarshall' &&
+    step &&
+    Array.isArray(step.highlight) &&
+    step.highlight.length === 2
+      ? step.highlight
+      : null;
   // NOTE: startNode used to be declared AFTER tableTitle, which
   // read it in a template literal — a temporal-dead-zone crash
   // the first time Dijkstra (or any start-based table) rendered.
@@ -268,7 +301,7 @@ export default function GraphVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort</h2>
+      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort / Floyd-Warshall</h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -341,6 +374,13 @@ export default function GraphVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Topo Sort'}
         </button>
+        <button
+          type="button"
+          onClick={() => runOperation('floydwarshall')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Floyd-Warshall'}
+        </button>
         <ShareButton
           getParams={() => ({
             module: 'graph',
@@ -354,7 +394,7 @@ export default function GraphVisualizer({ initialInput }) {
       {error && <p className="error">{error}</p>}
 
       {!hasSteps && (
-        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford or Topo Sort.</p>
+        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford, Topo Sort or Floyd-Warshall.</p>
       )}
 
       {hasSteps && step && (
@@ -366,7 +406,7 @@ export default function GraphVisualizer({ initialInput }) {
             >
               {celebrating && <Confetti />}
               {nodes.length === 0 ? (
-                <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford or Topo Sort.</p>
+                <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford, Topo Sort or Floyd-Warshall.</p>
               ) : (
                 <svg
                   className="graph-svg"
@@ -457,6 +497,51 @@ export default function GraphVisualizer({ initialInput }) {
                       );
                     })}
                   </div>
+                </div>
+              )}
+              {/* Floyd-Warshall distance matrix: one step per k
+                  (the pivot cell [k, k] is amber); null = no path
+                  yet, diagonal 0. The final step is the complete
+                  all-pairs matrix — or a negative cycle, when a
+                  diagonal cell goes below 0. */}
+              {matrix && matrix.length > 0 && (
+                <div className="aux-panel fw-matrix">
+                  <p className="aux-title">Distance matrix (∞ = no path):</p>
+                  <table className="fw-table" aria-label="Floyd-Warshall distance matrix">
+                    <thead>
+                      <tr>
+                        <th scope="col">
+                          <span className="fw-corner">from \ to</span>
+                        </th>
+                        {matrix[0].map((_, j) => (
+                          <th scope="col" key={j}>
+                            {j}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matrix.map((row, i) => (
+                        <tr key={i}>
+                          <th scope="row" className="fw-row-label">
+                            {i}
+                          </th>
+                          {row.map((value, j) => {
+                            const isPivot =
+                              pivot && pivot[0] === i && pivot[1] === j;
+                            return (
+                              <td
+                                key={j}
+                                className={isPivot ? 'fw-cell fw-pivot' : 'fw-cell'}
+                              >
+                                {value == null ? '∞' : value}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>

@@ -11,7 +11,7 @@ import { parseShareParams } from '../lib/shareLink.js';
 // Dynamic Programming visualizer — Visualgo layout: canvas (DP
 // table / array) + pseudocode side by side, status line, then the
 // media controls at the bottom. A problem selector at the top
-// switches between three problems; each keeps its own inputs and
+// switches between five problems; each keeps its own inputs and
 // the canvas draws what that problem's trace carries:
 //
 // - Knapsack: the full DP table as `table` (rows 0..n, columns
@@ -29,6 +29,19 @@ import { parseShareParams } from '../lib/shareLink.js';
 //   null = unreachable); `highlight` is [the amount being
 //   computed]; the final step has line 0 and reports the minimum
 //   coins. The amount is capped at 50.
+// - Edit Distance: the full DP table as `table` (rows 0..m,
+//   columns 0..n; row 0 and column 0 are the base cases —
+//   insertions/deletions — and are pre-filled; uncomputed cells
+//   are JSON null); `highlight` is [row, col]; the final step
+//   has line 0 with highlight = [m, n] and reports the distance
+//   and the operations. Strings are capped at 12 characters.
+// - LPS (longest palindromic subsequence): the DP table as
+//   `table` (rows 0..n-1, columns 0..n-1; dp[i][j] = the LPS
+//   length of s[i..j]; cells with i > j are JSON null; the
+//   diagonal is pre-filled with 1); `highlight` is [row, col];
+//   the final step has line 0 with highlight = [0, n-1] and
+//   reports the length and one LPS. Strings are capped at 12
+//   characters.
 
 const PSEUDOCODE = {
   knapsack: [
@@ -50,12 +63,28 @@ const PSEUDOCODE = {
     '  dp[a] = min over coins c of 1 + dp[a - c]',
     '  // trace back from dp[amount] for the coins used',
   ],
+  editdistance: [
+    'EditDistance(s1, s2)',
+    '  dp[i][j] = edits to turn s1[..i] into s2[..j]',
+    '  if s1[i] == s2[j]: dp[i][j] = dp[i-1][j-1]',
+    '  else: dp[i][j] = 1 + min(delete, insert, substitute)',
+    '  // trace back from dp[m][n] for the operations',
+  ],
+  lps: [
+    'LPS(s)',
+    '  dp[i][j] = LPS length of s[i..j]',
+    '  if s[i] == s[j]: dp[i][j] = 2 + dp[i+1][j-1]',
+    '  else: dp[i][j] = max(dp[i+1][j], dp[i][j-1])',
+    '  // trace back from dp[0][n-1] for the subsequence',
+  ],
 };
 
 const PROBLEM_LABELS = {
   knapsack: '0/1 Knapsack',
   lcs: 'Longest Common Subsequence',
   coinchange: 'Coin Change',
+  editdistance: 'Edit Distance',
+  lps: 'Longest Palindromic Subsequence',
 };
 
 const DEFAULT_WEIGHTS = '2,3,4,5';
@@ -69,6 +98,9 @@ const MAX_STRING = 12;
 const DEFAULT_COINS = '1,5,10,25';
 const DEFAULT_AMOUNT = '30';
 const MAX_AMOUNT = 50;
+const DEFAULT_ED_S1 = 'kitten';
+const DEFAULT_ED_S2 = 'sitting';
+const DEFAULT_LPS = 'BBABCBCAB';
 
 // "2, 3, 4" -> [2, 3, 4]. Non-numeric entries are dropped by the
 // caller (an empty result is an error, not a silent default).
@@ -84,17 +116,23 @@ export default function DPVisualizer({ initialInput }) {
   // Share link params (Phase 11):
   // ?problem=knapsack&weights=2,3,4,5&values=3,4,5,6&capacity=5&autorun=1
   // ?problem=lcs&words=ABCBDAB,BDCABA&autorun=1
-  // ?problem=coinchange&values=1,5,10,25&target=30&autorun=1.
+  // ?problem=coinchange&values=1,5,10,25&target=30&autorun=1
+  // ?problem=editdistance&words=kitten,sitting&autorun=1
+  // ?problem=lps&words=BBABCBCAB&autorun=1.
   // Params that fail to parse are ignored (the defaults are used).
   // A lecture "Try it live" input still takes precedence for the
   // knapsack weights. `values` is the shared field for both the
   // knapsack values and the coin-change coins — the `problem`
-  // param says which one it is.
+  // param says which one it is. `words` is the shared field for
+  // the LCS, edit-distance and LPS strings — the `problem` param
+  // says which one it is, so each problem reads `words` only
+  // when it is the selected problem.
   const shareParams = parseShareParams();
-  const [problem, setProblem] = useState(() => {
+  const initialProblem = (() => {
     const p = shareParams.problem;
     return p && PROBLEM_LABELS[p] ? p : 'knapsack';
-  });
+  })();
+  const [problem, setProblem] = useState(initialProblem);
   // Knapsack inputs.
   const [weightsInput, setWeightsInput] = useState(
     initialInput ?? (shareParams.weights || DEFAULT_WEIGHTS),
@@ -107,14 +145,14 @@ export default function DPVisualizer({ initialInput }) {
   );
   // LCS inputs.
   const [s1Input, setS1Input] = useState(() => {
-    if (shareParams.words) {
+    if (initialProblem === 'lcs' && shareParams.words) {
       const parts = shareParams.words.split(',');
       if (parts.length >= 1 && parts[0].length > 0) return parts[0];
     }
     return DEFAULT_S1;
   });
   const [s2Input, setS2Input] = useState(() => {
-    if (shareParams.words) {
+    if (initialProblem === 'lcs' && shareParams.words) {
       const parts = shareParams.words.split(',');
       if (parts.length >= 2 && parts[1].length > 0) return parts[1];
     }
@@ -127,6 +165,29 @@ export default function DPVisualizer({ initialInput }) {
   const [amountInput, setAmountInput] = useState(
     shareParams.target || DEFAULT_AMOUNT,
   );
+  // Edit-distance inputs.
+  const [edS1Input, setEdS1Input] = useState(() => {
+    if (initialProblem === 'editdistance' && shareParams.words) {
+      const parts = shareParams.words.split(',');
+      if (parts.length >= 1 && parts[0].length > 0) return parts[0];
+    }
+    return DEFAULT_ED_S1;
+  });
+  const [edS2Input, setEdS2Input] = useState(() => {
+    if (initialProblem === 'editdistance' && shareParams.words) {
+      const parts = shareParams.words.split(',');
+      if (parts.length >= 2 && parts[1].length > 0) return parts[1];
+    }
+    return DEFAULT_ED_S2;
+  });
+  // LPS input.
+  const [lpsInput, setLpsInput] = useState(() => {
+    if (initialProblem === 'lps' && shareParams.words) {
+      const parts = shareParams.words.split(',');
+      if (parts.length >= 1 && parts[0].length > 0) return parts[0];
+    }
+    return DEFAULT_LPS;
+  });
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -182,6 +243,8 @@ export default function DPVisualizer({ initialInput }) {
   async function runSolve() {
     if (problem === 'knapsack') return runKnapsack();
     if (problem === 'lcs') return runLcs();
+    if (problem === 'editdistance') return runEditDistance();
+    if (problem === 'lps') return runLps();
     return runCoinChange();
   }
 
@@ -332,6 +395,75 @@ export default function DPVisualizer({ initialInput }) {
     }
   }
 
+  async function runEditDistance() {
+    const s1 = edS1Input.trim();
+    const s2 = edS2Input.trim();
+    if (s1.length === 0 || s2.length === 0) {
+      setError('Enter both strings.');
+      return;
+    }
+    if (s1.length > MAX_STRING || s2.length > MAX_STRING) {
+      setError(`Each string must be at most ${MAX_STRING} characters — the table must stay drawable.`);
+      return;
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/dp/editdistance', {
+        words: [s1, s2],
+      });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this problem.');
+      }
+      setSteps(list);
+      setSolved({ problem: 'editdistance', s1, s2 });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runLps() {
+    const s = lpsInput.trim();
+    if (s.length === 0) {
+      setError('Enter a string.');
+      return;
+    }
+    if (s.length > MAX_STRING) {
+      setError(`The string must be at most ${MAX_STRING} characters — the table must stay drawable.`);
+      return;
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace('/api/dp/lps', {
+        words: [s],
+      });
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this problem.');
+      }
+      setSteps(list);
+      setSolved({ problem: 'lps', s });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const codeLines = PSEUDOCODE[problem];
   const activeLine =
     step && step.line >= 1 && step.line <= codeLines.length
@@ -339,12 +471,17 @@ export default function DPVisualizer({ initialInput }) {
       : 0;
 
   // Row 0 is "no items"; row i (i >= 1) is item i - 1 (knapsack).
-  // For LCS, row 0 is empty and row i (i >= 1) is s1[i - 1].
+  // For LCS and edit distance, row 0 is empty and row i (i >= 1)
+  // is s1[i - 1]. For LPS, row i is s[i] (no empty row 0).
   function rowLabel(row) {
-    if (problem === 'lcs') {
+    if (problem === 'lcs' || problem === 'editdistance') {
       if (row === 0) return '';
       if (!solved) return `s1[${row - 1}]`;
       return solved.s1[row - 1];
+    }
+    if (problem === 'lps') {
+      if (!solved) return `s[${row}]`;
+      return solved.s[row];
     }
     if (row === 0) return '0 items';
     if (!solved) return `item ${row - 1}`;
@@ -354,10 +491,14 @@ export default function DPVisualizer({ initialInput }) {
   }
 
   function columnLabel(col) {
-    if (problem === 'lcs') {
+    if (problem === 'lcs' || problem === 'editdistance') {
       if (col === 0) return '';
       if (!solved) return `s2[${col - 1}]`;
       return solved.s2[col - 1];
+    }
+    if (problem === 'lps') {
+      if (!solved) return `s[${col}]`;
+      return solved.s[col];
     }
     return col;
   }
@@ -388,6 +529,12 @@ export default function DPVisualizer({ initialInput }) {
     }
     if (problem === 'lcs') {
       return 'No table yet — enter two strings, then click Solve.';
+    }
+    if (problem === 'editdistance') {
+      return 'No table yet — enter two strings, then click Solve.';
+    }
+    if (problem === 'lps') {
+      return 'No table yet — enter a string, then click Solve.';
     }
     return 'No array yet — enter coins and an amount, then click Solve.';
   }
@@ -541,6 +688,73 @@ export default function DPVisualizer({ initialInput }) {
         </div>
       )}
 
+      {problem === 'editdistance' && (
+        <div className="input-row">
+          <label>
+            First string (1–{MAX_STRING} chars):
+            <input
+              type="text"
+              value={edS1Input}
+              onChange={(e) => setEdS1Input(e.target.value)}
+              placeholder="e.g. kitten"
+            />
+          </label>
+          <label>
+            Second string (1–{MAX_STRING} chars):
+            <input
+              type="text"
+              value={edS2Input}
+              onChange={(e) => setEdS2Input(e.target.value)}
+              placeholder="e.g. sitting"
+            />
+          </label>
+          <button
+            type="button"
+            className="primary"
+            onClick={runSolve}
+            disabled={loading}
+          >
+            {loading ? 'Loading…' : 'Solve'}
+          </button>
+          <ShareButton
+            getParams={() => ({
+              module: 'dp',
+              problem: 'editdistance',
+              words: `${edS1Input},${edS2Input}`,
+            })}
+          />
+        </div>
+      )}
+
+      {problem === 'lps' && (
+        <div className="input-row">
+          <label>
+            String (1–{MAX_STRING} chars):
+            <input
+              type="text"
+              value={lpsInput}
+              onChange={(e) => setLpsInput(e.target.value)}
+              placeholder="e.g. BBABCBCAB"
+            />
+          </label>
+          <button
+            type="button"
+            className="primary"
+            onClick={runSolve}
+            disabled={loading}
+          >
+            {loading ? 'Loading…' : 'Solve'}
+          </button>
+          <ShareButton
+            getParams={() => ({
+              module: 'dp',
+              problem: 'lps',
+              words: lpsInput,
+            })}
+          />
+        </div>
+      )}
+
       {error && <p className="error">{error}</p>}
 
       {!hasSteps && <p className="empty-note">{emptyNote()}</p>}
@@ -598,14 +812,22 @@ export default function DPVisualizer({ initialInput }) {
                     aria-label={
                       problem === 'lcs'
                         ? 'LCS DP table'
-                        : 'Knapsack DP table'
+                        : problem === 'editdistance'
+                          ? 'Edit Distance DP table'
+                          : problem === 'lps'
+                            ? 'LPS DP table'
+                            : 'Knapsack DP table'
                     }
                   >
                     <thead>
                       <tr>
                         <th scope="col">
                           <span className="dp-corner">
-                            {problem === 'lcs' ? 's1 \\ s2' : 'item \\ cap'}
+                            {problem === 'lcs' || problem === 'editdistance'
+                              ? 's1 \\ s2'
+                              : problem === 'lps'
+                                ? 's \\ s'
+                                : 'item \\ cap'}
                           </span>
                         </th>
                         {table[0].map((_, col) => (

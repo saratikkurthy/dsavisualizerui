@@ -15,9 +15,9 @@ import { parseShareParams } from '../lib/shareLink.js';
 // carries `color` ("red" / "black"; null = default) and the circle
 // is coloured by it. The backend inserts as in a BST (new node
 // red), then fixes violations with recoloring and rotations; the
-// root is always black. After an insert the keys input is updated
-// to the final tree (nodes in insertion order), so inserts can be
-// repeated without retyping.
+// root is always black. After an insert or a delete the keys input
+// is updated to the final tree (nodes in insertion order), so
+// operations can be repeated without retyping.
 
 const PSEUDOCODE = {
   insert: [
@@ -36,6 +36,14 @@ const PSEUDOCODE = {
     '    if target < node.value: go left',
     '    else: go right',
     '  return null (not found)',
+  ],
+  delete: [
+    'delete(x)',
+    '  find x; if it has two children, swap in its successor',
+    '  remove the node (leaf / one child)',
+    '  if a black node was removed: fix the double-black',
+    '    recolour, or rotate (left / right)',
+    '  colour the root black',
   ],
 };
 
@@ -77,7 +85,7 @@ export default function RedBlackVisualizer({ initialInput }) {
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState('insert'); // 'insert' | 'search'
+  const [action, setAction] = useState('insert'); // 'insert' | 'search' | 'delete'
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
@@ -119,13 +127,18 @@ export default function RedBlackVisualizer({ initialInput }) {
       return;
     }
     const target = Number(targetInput.trim());
-    if (op === 'search' && !Number.isFinite(target)) {
-      setError('Enter a numeric target to search for.');
+    if ((op === 'search' || op === 'delete') && !Number.isFinite(target)) {
+      setError('Enter a numeric key to search for or delete.');
       return;
     }
-    // Insert takes `values`; search takes `values` + `target`.
+    // Insert takes `values`; search takes `values` + `target`;
+    // delete takes `values` + `value` (the key to delete).
     const body =
-      op === 'search' ? { values, target } : { values };
+      op === 'search'
+        ? { values, target }
+        : op === 'delete'
+          ? { values, value: target }
+          : { values };
     setAction(op);
     setError('');
     setLoading(true);
@@ -138,10 +151,11 @@ export default function RedBlackVisualizer({ initialInput }) {
       }
       setSteps(list);
       playback.reset();
-      // After an insert, adopt the final tree as the keys input
-      // (nodes in insertion order, i.e. sorted by id) so the next
-      // insert starts from the result. Search leaves it unchanged.
-      if (op === 'insert') {
+      // After an insert or a delete, adopt the final tree as the
+      // keys input (nodes in insertion order, i.e. sorted by id)
+      // so the next operation starts from the result. Search
+      // leaves it unchanged.
+      if (op === 'insert' || op === 'delete') {
         const last = list[list.length - 1];
         if (last && Array.isArray(last.nodes) && last.nodes.length > 0) {
           const ordered = [...last.nodes]
@@ -204,7 +218,7 @@ export default function RedBlackVisualizer({ initialInput }) {
           />
         </label>
         <label>
-          Target (for search):
+          Key (for search / delete):
           <input
             type="text"
             className="target-input"
@@ -227,6 +241,13 @@ export default function RedBlackVisualizer({ initialInput }) {
           disabled={loading}
         >
           {loading ? 'Loading…' : 'Search'}
+        </button>
+        <button
+          type="button"
+          onClick={() => runOperation('delete')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Delete'}
         </button>
         <ShareButton
           getParams={() => ({
@@ -296,7 +317,7 @@ export default function RedBlackVisualizer({ initialInput }) {
               )}
             </div>
             <PseudocodePanel
-              title={`Pseudocode — Red-Black ${action === 'insert' ? 'Insert' : 'Search'}`}
+              title={`Pseudocode — Red-Black ${action === 'insert' ? 'Insert' : action === 'delete' ? 'Delete' : 'Search'}`}
               lines={codeLines}
               activeLine={activeLine}
             />

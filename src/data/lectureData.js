@@ -549,6 +549,18 @@ export const LECTURE_DATA = {
         tryIt: { module: 'graph', input: '0-1,0-2,1-3,1-4,2-5,3-5' },
       },
       {
+        title: 'Floyd-Warshall (all-pairs shortest paths)',
+        body: 'Dijkstra finds the shortest paths from ONE start node. Floyd-Warshall finds the shortest path between EVERY pair of nodes, all at once, in a single table. It starts with the direct edge weights (infinity where two nodes are not connected, 0 on the diagonal) and then, for each node k in turn, asks: is the route from i to j shorter going through k? If so, update dist[i][j] = dist[i][k] + dist[k][j]. After k has run through every node, every possible intermediate has been tried, so the table holds the true shortest paths. The edges are two-way, like everywhere else in this app, so the matrix is symmetric. Negative weights are allowed in the input — but in an undirected graph a negative edge is itself a negative cycle (travel it back and forth and the cost keeps dropping), so the answer is "Negative cycle detected" and it shows up as a negative number on the diagonal (a path from a node back to itself that costs less than 0). Example: edges 0-1:3, 0-2:6, 1-2:4, 1-3:5, 2-3:2. The final matrix is row 0 [0, 3, 6, 8], row 1 [3, 0, 4, 5], row 2 [6, 4, 0, 2], row 3 [8, 5, 2, 0]. Node 0 to node 3 is 8: straight through the middle costs more (0 → 1 → 2 → 3 is 3 + 4 + 2 = 9), but 0 → 1 → 3 is 3 + 5 = 8 (and 0 → 2 → 3 is 6 + 2 = 8 too).',
+        bullets: [
+          'One table, every pair: dist[i][j] is the shortest path from i to j.',
+          'For each k: dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]).',
+          'Final matrix: row 0 [0, 3, 6, 8], row 1 [3, 0, 4, 5], row 2 [6, 4, 0, 2], row 3 [8, 5, 2, 0].',
+          'Negative diagonal entry = negative cycle.',
+          'Time: O(V³). A negative edge is a negative cycle here (edges are two-way).',
+        ],
+        tryIt: { module: 'graph', input: '0-1:3,0-2:6,1-2:4,1-3:5,2-3:2' },
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'BFS and DFS both visit every node and every edge once, so both are O(V + E) — V nodes, E edges. Pick BFS when you need the shortest path or the nearest nodes first. Pick DFS when you need to explore fully, detect cycles, or order things by dependency.',
         bullets: [
@@ -558,6 +570,7 @@ export const LECTURE_DATA = {
           "Dijkstra's / Prim's: O((V + E) log V) with a heap. Kruskal's: O(E log E).",
           "Bellman-Ford: O(V · E). Topological sort: O(V + E).",
           'A*: O(E) with a good heuristic; worst case O(b^d).',
+          "Floyd-Warshall: O(V³) — all pairs at once.",
         ],
       },
     ],
@@ -603,10 +616,22 @@ export const LECTURE_DATA = {
         ],
       },
       {
+        title: 'Weighted A* (cheapest, not shortest)',
+        body: 'So far every step costs 1, so the shortest path (fewest steps) is also the cheapest. On a weighted grid each cell costs something to ENTER — 1, 3 or 5 here — and the goal is the cheapest total, not the fewest steps. A* barely changes: g now accumulates entry costs, and the heuristic stays the Manhattan distance × 1, the cheapest possible cost per step, so it still never overestimates and A* still finds the cheapest path. Example: a 3×3 grid where the middle column costs 5. Going straight through the middle column costs 8 (5 + 1 + 1 + 1), but going around the bottom row costs only 4 (1 + 1 + 1 + 1) — so the cheapest path is the longer one: (0,0) → (1,0) → (2,0) → (2,1) → (2,2).',
+        bullets: [
+          'g accumulates entry costs; h is still Manhattan × 1 (admissible).',
+          'Cheapest ≠ shortest: the 3×3 example goes around the cost-5 column.',
+          'Cost 4 via the bottom row vs 8 straight through.',
+          'Click a cell in Weighted mode to cycle 1 → 3 → 5 → wall.',
+          'Time: O(E) with a good heuristic; worst case O(b^d) — same as A*.',
+        ],
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'With a good heuristic A* visits roughly the cells on and near the shortest path, so it is O(E) in practice — far less than Dijkstra, which expands in all directions. The worst case is O(b^d): branching factor b to depth d, when the heuristic misleads it into exploring almost everything. Use A* whenever you have a goal and a decent heuristic — grids, maps, games. Use Dijkstra when there is no goal to aim at, or no heuristic you trust.',
         bullets: [
           'Time: O(E) with a good heuristic; worst case O(b^d).',
+          'Weighted A*: same bounds — the costs change g, not the complexity.',
           'Use A* with a goal and a good heuristic.',
           'Use Dijkstra with no goal, or no trustworthy heuristic.',
         ],
@@ -724,10 +749,22 @@ export const LECTURE_DATA = {
         tryIt: { module: 'rbt', input: '10,20,30,40,50' },
       },
       {
+        title: 'Delete',
+        body: 'Deleting starts like a BST delete: find the key, then remove it. A leaf just goes; a node with one child is replaced by that child; a node with two children is replaced by its successor (the smallest key in its right subtree), and the successor\'s old spot is removed. The colour rules decide what happens next: deleting a red node changes no black count, so there is nothing to fix. Deleting a black node shortens the black-height on one path, creating a "double-black" that the fix-up repairs by recolouring and rotating — at most three rotations — until every path is equal again and the root is black. Example: in the tree built from 10, 20, 30, 40, 50, deleting the black leaf 10 triggers the fix-up — the sibling 40 is black with a red child 50, so a left rotation at 20 makes 40 the new root, 30 stays red as the right child of 20, and 50 turns black.',
+        bullets: [
+          'Leaf: remove it. One child: replace it with the child. Two children: replace it with its successor.',
+          'Deleting a red node needs no fix-up — no black count changes.',
+          'Deleting a black node creates a double-black; recolour and rotate to fix it (at most three rotations).',
+          'Delete 10 from [10,20,30,40,50] → root becomes 40 (black).',
+        ],
+        tryIt: { module: 'rbt', input: '10,20,30,40,50' },
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'Insert and search are O(log n) — the height bound guarantees it, and fix-up is at most two rotations, so insert is O(log n) with a small constant. Compared with AVL, red-black is less strictly balanced: searches are a touch slower, but inserts rotate less, so it wins when inserts are frequent. Use it for ordered data that changes a lot — maps, sets, and anything that needs sorted keys with fast updates.',
         bullets: [
           'Insert/search: O(log n). At most two rotations per insert.',
+          'Delete: O(log n) — at most three rotations in the fix-up.',
           'Less strict than AVL: faster inserts, slightly slower searches.',
           'Use it for ordered maps and sets with frequent updates.',
         ],
@@ -846,6 +883,28 @@ export const LECTURE_DATA = {
         ],
       },
       {
+        title: 'Edit distance',
+        body: 'Edit distance is the smallest number of edits — insert, delete, substitute — that turns one string into another. "kitten" becomes "sitting" in 3 edits: substitute k→s, substitute e→i, insert g. The table has one row per character of s1 (plus an empty row) and one column per character of s2. Cell dp[i][j] is the edit distance between the first i characters of s1 and the first j of s2. Row 0 and column 0 are the base cases: turning an empty string into j characters takes j insertions, and deleting i characters takes i deletions. If the characters match, no edit is needed: dp[i][j] = dp[i−1][j−1]. If they differ, one edit plus the best of the three ways to get there: delete dp[i−1][j], insert dp[i][j−1], substitute dp[i−1][j−1]. Trace back from the bottom-right cell to read the operations.',
+        bullets: [
+          'dp[i][j] = edits to turn s1[..i] into s2[..j].',
+          'Match: dp[i−1][j−1]. Differ: 1 + min(delete, insert, substitute).',
+          '"kitten" → "sitting": 3 edits (substitute k→s, e→i, insert g).',
+          '"flaw" → "lawn": 2 edits. Identical strings: 0.',
+          'Time: O(m·n).',
+        ],
+      },
+      {
+        title: 'Longest palindromic subsequence',
+        body: 'A palindrome reads the same forwards and backwards. The longest palindromic subsequence (LPS) of a string is the longest subsequence — characters in order, not necessarily next to each other — that is a palindrome. For "BBABCBCAB" the length is 7: "BACBCAB" is one such subsequence (and "BABCBAB" is another — the exact answer depends on tie-breaking, but the length is always 7). The table has one row and one column per character. Cell dp[i][j] is the LPS length of the substring s[i..j]. The diagonal is 1 — a single character is a palindrome of length 1 — and cells below the diagonal are empty (i > j means an empty substring). If the two ends match, they are both in the answer: dp[i][j] = 2 + dp[i+1][j−1]. If they do not match, the answer skips one end: dp[i][j] = max(dp[i+1][j], dp[i][j−1]). Trace back from dp[0][n−1] to read the subsequence.',
+        bullets: [
+          'dp[i][j] = LPS length of s[i..j].',
+          'Ends match: 2 + dp[i+1][j−1]. Differ: max(dp[i+1][j], dp[i][j−1]).',
+          '"BBABCBCAB" → length 7 ("BACBCAB"; "BABCBAB" also valid).',
+          'Diagonal is 1; below the diagonal is empty.',
+          'Time: O(n²).',
+        ],
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'The table has n·W cells and each cell is one max of two lookups, so the running time is O(n·W) — and the memory is the same table. That is why the capacity is capped at 30 here: the table grows with W, so a huge capacity makes a huge table. Use DP when a greedy choice can be wrong and the problem breaks into overlapping subproblems. When the greedy choice is always safe — like the cheapest edge into a spanning tree — greedy is simpler and faster.',
         bullets: [
@@ -853,6 +912,7 @@ export const LECTURE_DATA = {
           'Capacity is capped at 30 here — the table grows with W.',
           'Greedy is better when the locally best choice is always safe.',
           'LCS: O(m·n). Coin change: O(amount · coins).',
+          'Edit distance: O(m·n). LPS: O(n²).',
         ],
       },
     ],

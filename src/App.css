@@ -1928,3 +1928,91 @@ button.active {
 .bst-node-label.rb-label-light {
   fill: #fff;
 }
+
+/* --- Phase 12: weighted pathfinding cells --- */
+
+/* Costly cells (edit mode, Weighted on): purple for cost 3, pink
+   for cost 5 — distinct from every trace state (amber open,
+   blue closed, green path, red goal) and from each other; the
+   cell also shows its cost as a label. Walls stay dark. */
+.pf-cell.pf-cost3 {
+  background: #a855f7;
+  border-color: #a855f7;
+  color: #fff;
+}
+
+.pf-cell.pf-cost5 {
+  background: #ec4899;
+  border-color: #ec4899;
+  color: #fff;
+}
+
+.pf-legend-item.pf-cost3 {
+  background: #a855f7;
+  border-color: #a855f7;
+  color: #fff;
+}
+
+.pf-legend-item.pf-cost5 {
+  background: #ec4899;
+  border-color: #ec4899;
+  color: #fff;
+}
+
+/* Weighted toggle in the Pathfinding input row. */
+.pf-weighted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* --- Phase 12: Floyd-Warshall distance matrix --- */
+
+/* Same table shape as the DP tables: bordered cells, header row
+   and column in the muted surface, pivot cell [k, k] amber (the
+   intermediate node of this iteration). Null renders as ∞. */
+.fw-matrix {
+  margin-top: 16px;
+}
+
+.fw-table {
+  border-collapse: collapse;
+}
+
+.fw-table th,
+.fw-table td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: center;
+  min-width: 36px;
+}
+
+.fw-table th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.fw-table .fw-row-label {
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.fw-table .fw-corner {
+  font-weight: 700;
+}
+
+.fw-cell {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.fw-cell.fw-pivot {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0d1117;
+}

@@ -469,6 +469,18 @@ export const QUIZ_DATA = {
       explanation:
         'g is the cost paid so far from the start, h is the heuristic estimate of the cost left to the goal, and f = g + h orders the open set. A* finds the shortest path when h never overestimates (admissible). Manhattan distance counts the minimum steps ignoring walls, so on a 4-directional grid it can never overestimate — with h = 0, A* is just Dijkstra.',
     },
+    {
+      question: 'What does one iteration of Floyd-Warshall do, and how does it detect a negative cycle?',
+      options: [
+        'It relaxes every edge once, and a negative cycle is found when an edge still relaxes after V − 1 passes',
+        'It allows routes that go through node k as an intermediate, and a negative cycle shows up as a negative diagonal entry dist[i][i]',
+        'It removes node k from the graph, and a negative cycle is found when a node is removed twice',
+        'It finds the shortest path from node k to every other node, and a negative cycle is a path that visits k twice',
+      ],
+      answer: 1,
+      explanation:
+        'After k iterations, dist[i][j] is the shortest path whose intermediate nodes are all ≤ k, because the update dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]) tries every route through k. A negative cycle makes some dist[i][i] negative — a path from a node back to itself that costs less than 0 — so the final matrix has a negative diagonal entry. Floyd-Warshall is O(V³) and, unlike Dijkstra, allows negative weights.',
+    },
   ],
   Pathfinding: [
     {
@@ -530,6 +542,18 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'The open set holds every cell that could still lead somewhere. When it is empty, there is nothing left to try: the goal is cut off by walls (for example, a full row of walls across the grid) and the answer is "No path found."',
+    },
+    {
+      question: 'On a weighted grid, why can the cheapest A* path take more steps than the geometrically shortest path?',
+      options: [
+        'A* ignores the heuristic on weighted grids',
+        'A step into a costly cell adds more to g than a step into a cheap cell, so going around can be cheaper',
+        'Weighted A* always prefers more steps',
+        'The heuristic overestimates on weighted grids',
+      ],
+      answer: 1,
+      explanation:
+        'On a weighted grid g accumulates the cost to ENTER each cell, not the number of steps. In the 3×3 example the middle column costs 5 per cell, so going straight through costs 8 — but going around the bottom row costs only 4 (1 + 1 + 1 + 1). The heuristic stays admissible because Manhattan distance × 1 (the cheapest possible cost per step) never overestimates the remaining cost.',
     },
   ],
   AVL: [
@@ -655,6 +679,18 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'The colour rules bound the height at 2 · log(n + 1), so walking down the tree — and fixing it up with recolouring and at most two rotations — is O(log n).',
+    },
+    {
+      question: 'You delete a black leaf from a red-black tree. What must the fix-up restore?',
+      options: [
+        'The root must become red',
+        'Every root-to-leaf path must have the same number of black nodes',
+        'Every node must become black',
+        'The tree must be rebalanced by height alone',
+      ],
+      answer: 1,
+      explanation:
+        'Deleting a black node shortens the black-height on that path, so the fix-up — recolouring and rotations, the "double-black" — restores equal black-height on every root-to-leaf path. Deleting a red leaf needs no fix-up at all: it changes no black count. A node with two children is first replaced by its successor, then the successor\'s old spot is fixed up.',
     },
   ],
   Trie: [
@@ -796,6 +832,30 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Greedy grabs the 4 and is stuck with two 1s. The optimum is 3 + 3 = 2 coins. The DP array fixes it: dp[a] = min over coins c of 1 + dp[a − c], so dp[6] = 1 + dp[3] = 2. Greedy works for US coins [1,5,10,25] but not in general — that is why coin change needs DP.',
+    },
+    {
+      question: "The edit distance between 'kitten' and 'sitting' is 3. Which recurrence does dp[i][j] use when the characters differ?",
+      options: [
+        'dp[i][j] = dp[i−1][j−1] + 1',
+        'dp[i][j] = 1 + min(delete, insert, substitute)',
+        'dp[i][j] = max(dp[i−1][j], dp[i][j−1])',
+        'dp[i][j] = dp[i−1][j] + dp[i][j−1]',
+      ],
+      answer: 1,
+      explanation:
+        "dp[i][j] is the edits to turn the first i characters of s1 into the first j of s2. When the characters match, dp[i][j] = dp[i−1][j−1] (no edit). When they differ, one edit plus the best of the three ways to get there: delete dp[i−1][j], insert dp[i][j−1], substitute dp[i−1][j−1]. 'kitten' → 'sitting' takes 3 edits: substitute k→s, substitute e→i, insert g.",
+    },
+    {
+      question: 'In the longest palindromic subsequence table, what does dp[i][j] mean?',
+      options: [
+        'The length of the longest palindrome ending at j',
+        'The longest palindromic subsequence length of the substring s[i..j]',
+        'The number of palindromes in s[i..j]',
+        'The longest palindromic prefix of s[..j]',
+      ],
+      answer: 1,
+      explanation:
+        'dp[i][j] is the LPS length of the substring s[i..j]. If the two ends match, they are both in the answer: dp[i][j] = 2 + dp[i+1][j−1]. If they do not match, the answer skips one end: dp[i][j] = max(dp[i+1][j], dp[i][j−1]). For "BBABCBCAB" the length is 7 — "BACBCAB" is one such subsequence (and "BABCBAB" is another). The table is O(n²).',
     },
   ],
   Search: [

@@ -113,3 +113,157 @@
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+
+/* --- Learning Path (Phase 12) --- */
+
+.path-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.path-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.path-step--done {
+  border-color: var(--accent);
+}
+
+.path-step-number {
+  flex: 0 0 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.path-step--done .path-step-number {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.path-step-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.path-step-label {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.path-step-meta {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.path-status {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.path-status--done {
+  color: #4ade80;
+  border-color: #4ade80;
+}
+
+.path-status--progress {
+  color: #fbbf24;
+  border-color: #fbbf24;
+}
+
+/* --- Compare mode (Phase 12) --- */
+
+.compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.compare-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.sort-run {
+  min-width: 0;
+}
+
+.sort-run h3 {
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.compare-summary {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+  .compare-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Share my progress (Phase 12) --- */
+
+.progress-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.progress-share-hint {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.shared-note {
+  color: var(--text-muted);
+}
+
+/* --- PWA update banner (Phase 12) --- */
+
+.pwa-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 12px;
+  color: var(--text);
+}

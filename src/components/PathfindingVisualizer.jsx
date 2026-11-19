@@ -18,11 +18,16 @@ import { parseShareParams } from '../lib/shareLink.js';
 // cost 1 per step and Manhattan distance as the heuristic.
 //
 // Before solving, the canvas shows the editable grid: click a cell
-// to toggle a wall (start / goal cells cannot be walls). Changing
-// any input or toggling a wall clears the trace, so the canvas goes
-// back to edit mode. The default grid matches the backend test:
-// 5x5, walls (1,1),(1,2),(1,3), start (0,0), goal (4,4) — path
-// length 8.
+// to toggle a wall (start / goal cells cannot be walls). With the
+// Weighted toggle on, clicking cycles a cell's cost instead:
+// 1 → 3 → 5 → wall → 1 (the cell shows its cost). The weighted
+// Solve calls /api/graph/astarweighted with the cost grid
+// (wall = 0, otherwise the cost to enter the cell); the
+// unweighted Solve calls /api/graph/astar with the binary grid.
+// Changing any input, toggling Weighted, or clicking a cell clears
+// the trace, so the canvas goes back to edit mode. The default
+// grid matches the backend test: 5x5, walls (1,1),(1,2),(1,3),
+// start (0,0), goal (4,4) — path length 8.
 
 const PSEUDOCODE = [
   'A*(grid, start, goal)',
@@ -97,11 +102,41 @@ export default function PathfindingVisualizer() {
     }
     return set.size > 0 ? set : DEFAULT_WALLS;
   })();
+  // Weighted mode (Phase 12): `weighted` is on when the share
+  // link has weighted=1; `costs` maps "r,c" -> the entry cost
+  // (only cells whose cost is not 1 are listed, e.g.
+  // costs=0,1:5;1,1:5 — the cost-5 column of the 3x3 test grid).
+  // A cost on a wall cell or on the start/goal is ignored.
+  const initialWeighted = shareParams.weighted === '1';
+  const initialCosts = (() => {
+    if (!shareParams.costs) return new Map();
+    const r = Number(initialRows);
+    const c = Number(initialCols);
+    const start = parseCell(initialStart);
+    const goal = parseCell(initialGoal);
+    const map = new Map();
+    for (const entry of shareParams.costs.split(';')) {
+      const m = entry.match(/^(\d+),(\d+):(\d+)$/);
+      if (!m) continue;
+      const cr = Number(m[1]);
+      const cc = Number(m[2]);
+      const cost = Number(m[3]);
+      if (cr < 0 || cr >= r || cc < 0 || cc >= c) continue;
+      if (cost < 2 || cost > 9) continue;
+      if (initialWalls.has(keyOf(cr, cc))) continue;
+      if (start && cr === start[0] && cc === start[1]) continue;
+      if (goal && cr === goal[0] && cc === goal[1]) continue;
+      map.set(keyOf(cr, cc), cost);
+    }
+    return map;
+  })();
   const [rowsInput, setRowsInput] = useState(initialRows);
   const [colsInput, setColsInput] = useState(initialCols);
   const [startInput, setStartInput] = useState(initialStart);
   const [goalInput, setGoalInput] = useState(initialGoal);
   const [walls, setWalls] = useState(initialWalls);
+  const [weighted, setWeighted] = useState(initialWeighted);
+  const [costs, setCosts] = useState(initialCosts);
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -159,6 +194,29 @@ export default function PathfindingVisualizer() {
     return grid;
   }
 
+  // The cost grid for weighted A*: 0 where a wall is, otherwise
+  // the cost to ENTER the cell (1 by default). The backend treats
+  // the start cell's entry cost as 0.
+  function buildCostGrid(r, c) {
+    const grid = [];
+    for (let i = 0; i < r; i++) {
+      const row = [];
+      for (let j = 0; j < c; j++) {
+        const key = keyOf(i, j);
+        row.push(walls.has(key) ? 0 : (costs.get(key) ?? 1));
+      }
+      grid.push(row);
+    }
+    return grid;
+  }
+
+  // The cost to enter a cell (0 = wall, 1 = default).
+  function cellCost(r, c) {
+    const key = keyOf(r, c);
+    if (walls.has(key)) return 0;
+    return costs.get(key) ?? 1;
+  }
+
   function clearTrace() {
     if (steps.length > 0) {
       setSteps([]);
@@ -174,6 +232,43 @@ export default function PathfindingVisualizer() {
     if (next.has(keyOf(r, c))) next.delete(keyOf(r, c));
     else next.add(keyOf(r, c));
     setWalls(next);
+    clearTrace();
+  }
+
+  // Click a cell: unweighted toggles a wall; weighted cycles the
+  // entry cost 1 → 3 → 5 → wall → 1. Start and goal cells never
+  // change (they cannot be walls, and the start's entry cost is 0).
+  function handleCellClick(r, c) {
+    if (start && start[0] === r && start[1] === c) return;
+    if (goal && goal[0] === r && goal[1] === c) return;
+    if (!weighted) {
+      toggleWall(r, c);
+      return;
+    }
+    const key = keyOf(r, c);
+    const nextWalls = new Set(walls);
+    const nextCosts = new Map(costs);
+    if (nextWalls.has(key)) {
+      // Wall -> free (cost 1).
+      nextWalls.delete(key);
+      nextCosts.delete(key);
+    } else {
+      const cost = nextCosts.get(key) ?? 1;
+      if (cost === 1) nextCosts.set(key, 3);
+      else if (cost === 3) nextCosts.set(key, 5);
+      else {
+        // Cost 5 -> wall.
+        nextCosts.delete(key);
+        nextWalls.add(key);
+      }
+    }
+    setWalls(nextWalls);
+    setCosts(nextCosts);
+    clearTrace();
+  }
+
+  function onWeightedChange(value) {
+    setWeighted(value);
     clearTrace();
   }
 
@@ -230,11 +325,21 @@ export default function PathfindingVisualizer() {
     setLoading(true);
     playback.pause();
     try {
-      const data = await postTrace('/api/graph/astar', {
-        grid: buildGrid(rows, cols),
-        startCell: start,
-        goalCell: goal,
-      });
+      // Weighted A* takes the cost grid (wall = 0, otherwise the
+      // cost to enter the cell); unweighted A* takes the binary
+      // grid (1 = wall). The endpoints are separate — the Phase 11
+      // endpoint is untouched.
+      const data = weighted
+        ? await postTrace('/api/graph/astarweighted', {
+            costGrid: buildCostGrid(rows, cols),
+            startCell: start,
+            goalCell: goal,
+          })
+        : await postTrace('/api/graph/astar', {
+            grid: buildGrid(rows, cols),
+            startCell: start,
+            goalCell: goal,
+          });
       const list = Array.isArray(data.steps) ? data.steps : [];
       if (list.length === 0) {
         setError('The backend returned no steps for this grid.');
@@ -286,6 +391,18 @@ export default function PathfindingVisualizer() {
     // them (the goal is in the path, the start is closed).
     if (isStart) return 'pf-cell pf-start';
     if (isGoal) return 'pf-cell pf-goal';
+    if (!hasSteps) {
+      // Edit mode: the grid the user is building. Weighted cells
+      // show their cost class (the cost label comes from
+      // cellLabel); walls stay dark.
+      if (walls.has(keyOf(r, c))) return 'pf-cell pf-wall';
+      if (weighted) {
+        const cost = costs.get(keyOf(r, c)) ?? 1;
+        if (cost === 3) return 'pf-cell pf-cost3';
+        if (cost === 5) return 'pf-cell pf-cost5';
+      }
+      return 'pf-cell pf-free';
+    }
     switch (state) {
       case 1:
         return 'pf-cell pf-wall';
@@ -313,6 +430,11 @@ export default function PathfindingVisualizer() {
       (solved ? solved.goal : goal)[1] === c;
     if (isStart) return 'S';
     if (isGoal) return 'G';
+    // Edit mode, weighted: show the entry cost on costly cells.
+    if (!hasSteps && weighted) {
+      const cost = cellCost(r, c);
+      if (cost > 1) return String(cost);
+    }
     return '';
   }
 
@@ -323,7 +445,10 @@ export default function PathfindingVisualizer() {
         A* finds the shortest path on a grid — it is Dijkstra&apos;s
         search guided by a heuristic (Manhattan distance to the
         goal), so it heads straight for the goal instead of
-        expanding in all directions.
+        expanding in all directions. Turn on Weighted costs to
+        make some cells cost more to enter: then A* finds the
+        cheapest path, which can be longer in steps than the
+        geometrically shortest one.
       </p>
 
       {/* Input row */}
@@ -368,6 +493,14 @@ export default function PathfindingVisualizer() {
             placeholder="4,4"
           />
         </label>
+        <label className="pf-weighted">
+          <input
+            type="checkbox"
+            checked={weighted}
+            onChange={(e) => onWeightedChange(e.target.checked)}
+          />
+          Weighted costs (click cycles 1 → 3 → 5 → wall)
+        </label>
         <button
           type="button"
           className="primary"
@@ -382,6 +515,12 @@ export default function PathfindingVisualizer() {
             rows: rowsInput,
             cols: colsInput,
             walls: [...walls].join(';'),
+            weighted: weighted ? '1' : '0',
+            costs: weighted
+              ? [...costs.entries()]
+                  .map(([key, cost]) => `${key}:${cost}`)
+                  .join(';')
+              : '',
             start: startInput,
             goal: goalInput,
           })}
@@ -392,8 +531,9 @@ export default function PathfindingVisualizer() {
 
       {!hasSteps && (
         <p className="empty-note">
-          Click a cell to toggle a wall (start S and goal G cannot be
-          walls), then click Solve.
+          {weighted
+            ? 'Click a cell to cycle its entry cost: 1 → 3 → 5 → wall → 1 (start S and goal G cannot change), then click Solve.'
+            : 'Click a cell to toggle a wall (start S and goal G cannot be walls), then click Solve.'}
         </p>
       )}
 
@@ -416,7 +556,7 @@ export default function PathfindingVisualizer() {
                   type="button"
                   className={cellClass(r, c)}
                   onClick={() => {
-                    if (!hasSteps) toggleWall(r, c);
+                    if (!hasSteps) handleCellClick(r, c);
                   }}
                   aria-label={`Cell ${r},${c}`}
                 >
@@ -429,6 +569,8 @@ export default function PathfindingVisualizer() {
             <span className="pf-legend-item pf-start">S start</span>
             <span className="pf-legend-item pf-goal">G goal</span>
             <span className="pf-legend-item pf-wall">wall</span>
+            <span className="pf-legend-item pf-cost3">cost 3</span>
+            <span className="pf-legend-item pf-cost5">cost 5</span>
             <span className="pf-legend-item pf-open">open set</span>
             <span className="pf-legend-item pf-closed">closed</span>
             <span className="pf-legend-item pf-current">current</span>

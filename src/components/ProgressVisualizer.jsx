@@ -6,6 +6,11 @@ import {
   getName,
   resetProgress,
 } from '../lib/progress.js';
+import ShareButton from './ShareButton.jsx';
+import {
+  buildSharedStats,
+  encodeSharedProgress,
+} from '../lib/shareLink.js';
 import { firebaseReady } from '../lib/firebase.js';
 import {
   signUp,
@@ -32,7 +37,7 @@ import {
 
 const QUIZ_TOTAL = 5;
 
-export default function ProgressVisualizer() {
+export default function ProgressVisualizer({ sharedProgress }) {
   const [progress, setProgress] = useState(() => loadProgress());
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -386,12 +391,47 @@ export default function ProgressVisualizer() {
     bestStreak: 0,
     mocksDone: 0,
   };
+  // Daily streak (Phase 12): a stored value from before Phase 12
+  // has no streak section, so default to zeros.
+  const streak = progress.streak || { current: 0, best: 0, lastDate: null };
+
+  // Shared view (Phase 12): when App.jsx passes sharedProgress
+  // (from a ?shared= link), this view renders the stats from the
+  // URL and hides everything interactive — the account section,
+  // the name editor, the share button and the reset. A bad link
+  // decodes to null in App.jsx, so this component never sees it.
+  const shared = sharedProgress || null;
+  const sharedQuiz = shared?.q || {};
+  const sharedLectures = shared?.l || {};
+  const sharedStreak = shared?.s || { c: 0, b: 0, d: null };
+  const sharedChallenge = shared?.ch || { s: 0, st: 0, m: 0 };
+  const shownModulesWithScore = shared
+    ? Object.keys(sharedQuiz).length
+    : modulesWithScore;
+  const shownLecturesDone = shared
+    ? Object.keys(sharedLectures).length
+    : lecturesDone;
+  const shownChallenge = shared
+    ? {
+        bestSprint: sharedChallenge.s || 0,
+        bestStreak: sharedChallenge.st || 0,
+        mocksDone: sharedChallenge.m || 0,
+      }
+    : challenge;
+  const shownStreak = shared
+    ? {
+        current: sharedStreak.c || 0,
+        best: sharedStreak.b || 0,
+        lastDate: sharedStreak.d || null,
+      }
+    : streak;
 
   return (
     <section className="visualizer progress-view">
       <h2>My Progress</h2>
 
-      {/* Account (Phase 8, Firebase) */}
+      {/* Account (Phase 8, Firebase) — hidden in the shared view */}
+      {!shared && (
       <div className="quiz-card account-card">
         {!firebaseReady ? (
           <p className="note account-note">
@@ -645,14 +685,24 @@ export default function ProgressVisualizer() {
           </>
         )}
       </div>
+      )}
 
-      <p className="note">
-        {user
-          ? 'Signed in — your progress syncs to your account across devices.'
-          : 'Progress is saved in this browser on this device — it does not sync to other devices or browsers.'}
-      </p>
+      {shared ? (
+        <p className="note shared-note">
+          Shared progress — read-only and anonymous. These are
+          learning stats only; no name, email or account data
+          travels with the link.
+        </p>
+      ) : (
+        <p className="note">
+          {user
+            ? 'Signed in — your progress syncs to your account across devices.'
+            : 'Progress is saved in this browser on this device — it does not sync to other devices or browsers.'}
+        </p>
+      )}
 
-      {/* Display name (inline edit) */}
+      {/* Display name (inline edit) — hidden in the shared view */}
+      {!shared && (
       <div className="quiz-card progress-name-card">
         {editingName ? (
           <div className="input-row progress-name-row">
@@ -688,86 +738,147 @@ export default function ProgressVisualizer() {
           </p>
         )}
       </div>
+      )}
 
       {/* Overall stats */}
       <div className="progress-stats" role="group" aria-label="Overall stats">
         <div className="progress-stat">
-          <span className="progress-stat-value">{modulesWithScore}</span>
+          <span className="progress-stat-value">{shownModulesWithScore}</span>
           <span className="progress-stat-label">
-            module{modulesWithScore === 1 ? '' : 's'} with a quiz best score
+            module{shownModulesWithScore === 1 ? '' : 's'} with a quiz best score
           </span>
         </div>
         <div className="progress-stat">
-          <span className="progress-stat-value">{lecturesDone}</span>
+          <span className="progress-stat-value">{shownLecturesDone}</span>
           <span className="progress-stat-label">
-            lecture{lecturesDone === 1 ? '' : 's'} completed
+            lecture{shownLecturesDone === 1 ? '' : 's'} completed
           </span>
         </div>
-        <div className="progress-stat">
-          <span className="progress-stat-value">{totalRounds}</span>
-          <span className="progress-stat-label">
-            quiz round{totalRounds === 1 ? '' : 's'} played
-          </span>
-        </div>
+        {!shared && (
+          <div className="progress-stat">
+            <span className="progress-stat-value">{totalRounds}</span>
+            <span className="progress-stat-label">
+              quiz round{totalRounds === 1 ? '' : 's'} played
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Challenge stats (Phase 11) */}
       <div className="progress-stats" role="group" aria-label="Challenge stats">
         <div className="progress-stat">
           <span className="progress-stat-value">
-            {challenge.bestSprint} / 10
+            {shownChallenge.bestSprint} / 10
           </span>
           <span className="progress-stat-label">best sprint score</span>
         </div>
         <div className="progress-stat">
-          <span className="progress-stat-value">{challenge.bestStreak}</span>
+          <span className="progress-stat-value">{shownChallenge.bestStreak}</span>
           <span className="progress-stat-label">best streak</span>
         </div>
         <div className="progress-stat">
-          <span className="progress-stat-value">{challenge.mocksDone}</span>
+          <span className="progress-stat-value">{shownChallenge.mocksDone}</span>
           <span className="progress-stat-label">
-            mock interview{challenge.mocksDone === 1 ? '' : 's'} completed
+            mock interview{shownChallenge.mocksDone === 1 ? '' : 's'} completed
           </span>
         </div>
       </div>
 
+      {/* Daily streak (Phase 12) */}
+      <div className="progress-stats" role="group" aria-label="Daily streak">
+        <div className="progress-stat">
+          <span className="progress-stat-value">
+            {shownStreak.current} day{shownStreak.current === 1 ? '' : 's'}
+          </span>
+          <span className="progress-stat-label">current streak</span>
+        </div>
+        <div className="progress-stat">
+          <span className="progress-stat-value">
+            {shownStreak.best} day{shownStreak.best === 1 ? '' : 's'}
+          </span>
+          <span className="progress-stat-label">best streak</span>
+        </div>
+        <div className="progress-stat">
+          <span className="progress-stat-value">
+            {shownStreak.lastDate || '—'}
+          </span>
+          <span className="progress-stat-label">last practiced</span>
+        </div>
+      </div>
+
+      {/* Share my progress (Phase 12) — hidden in the shared view */}
+      {!shared && (
+        <div className="progress-share">
+          <ShareButton
+            label="Share my progress"
+            getParams={() => ({
+              module: 'progress',
+              shared: encodeSharedProgress(buildSharedStats(progress)),
+            })}
+          />
+          <span className="progress-share-hint">
+            Copies a link with your learning stats only — no name,
+            email or account data.
+          </span>
+        </div>
+      )}
+
       {/* One row per module */}
       <div className="progress-rows">
         {PROGRESS_MODULES.map((mod) => {
-          const quiz = progress.quiz[mod.key];
-          const lecture = progress.lectures[mod.key];
+          // In the shared view the stats come from the URL payload:
+          // quiz bests are numbers, lectures are completion
+          // booleans. Attempts and slide counts are not shared.
+          const quizBest = shared
+            ? (sharedQuiz[mod.key] ?? null)
+            : (progress.quiz[mod.key]?.best ?? null);
+          const quizAttempts = shared
+            ? null
+            : (progress.quiz[mod.key]?.attempts ?? 0);
+          const lectureSeen = shared
+            ? null
+            : progress.lectures[mod.key];
+          const lectureCompleted = shared
+            ? sharedLectures[mod.key] === true
+            : !!lectureSeen?.completed;
           return (
             <div className="progress-row" key={mod.key}>
               <span className="progress-row-label">{mod.label}</span>
               <span className="progress-row-quiz">
-                {quiz
-                  ? `Quiz best: ${quiz.best} / ${QUIZ_TOTAL} (${quiz.attempts} round${quiz.attempts === 1 ? '' : 's'})`
+                {quizBest !== null
+                  ? `Quiz best: ${quizBest} / ${QUIZ_TOTAL}${quizAttempts !== null ? ` (${quizAttempts} round${quizAttempts === 1 ? '' : 's'})` : ''}`
                   : 'Quiz best: —'}
               </span>
               <span className="progress-row-lecture">
-                {lecture
-                  ? `Lecture: ${lecture.seen}/${lecture.total} slides${lecture.completed ? ' ✓ Complete' : ''}`
-                  : mod.lectureKey
-                    ? 'Lecture: —'
-                    : 'Lecture: —'}
+                {shared
+                  ? lectureCompleted
+                    ? 'Lecture: ✓ Complete'
+                    : 'Lecture: —'
+                  : lectureSeen
+                    ? `Lecture: ${lectureSeen.seen}/${lectureSeen.total} slides${lectureSeen.completed ? ' ✓ Complete' : ''}`
+                    : mod.lectureKey
+                      ? 'Lecture: —'
+                      : 'Lecture: —'}
               </span>
             </div>
           );
         })}
       </div>
 
-      {/* Reset (two-click confirm) */}
-      <div className="progress-reset">
-        <button type="button" onClick={handleResetClick}>
-          {resetArmed ? 'Click again to confirm reset' : 'Reset progress'}
-        </button>
-        {resetArmed && (
-          <span className="progress-reset-hint">
-            This clears your name, quiz scores, lecture progress and
-            challenge results.
-          </span>
-        )}
-      </div>
+      {/* Reset (two-click confirm) — hidden in the shared view */}
+      {!shared && (
+        <div className="progress-reset">
+          <button type="button" onClick={handleResetClick}>
+            {resetArmed ? 'Click again to confirm reset' : 'Reset progress'}
+          </button>
+          {resetArmed && (
+            <span className="progress-reset-hint">
+              This clears your name, quiz scores, lecture progress,
+              challenge results and your streak.
+            </span>
+          )}
+        </div>
+      )}
     </section>
   );
 }

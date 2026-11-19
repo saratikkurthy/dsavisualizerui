@@ -13,6 +13,14 @@ import { parseShareParams } from '../lib/shareLink.js';
 // canvas (bars) + pseudocode side by side, status line, then the
 // media controls at the bottom. The backend computes the step trace;
 // this component only plays it back.
+//
+// Compare mode (Phase 12): a toggle adds a second algorithm
+// selector; the canvas area shows TWO canvases side by side (one
+// per algorithm), each with its own playback controls
+// (independent — not synchronised), and a summary line per
+// algorithm (steps, comparisons, swaps). Both algorithms run on
+// the SAME input. The bar drawing lives once in SortCanvas below
+// — normal mode renders it once, Compare mode twice.
 
 // Pseudocode shown in the panel. The backend's step.line (1-based)
 // highlights one line; line 0 or out of range highlights nothing.
@@ -141,29 +149,187 @@ function parseValues(text) {
     .slice(0, MAX_VALUES);
 }
 
+// Summary counts over a whole trace — the same rule as the live
+// stats row in PlayerControls (line 2 = comparison, line 3 =
+// swap/mutation), but over the full trace instead of up to the
+// current step. Used for the per-algorithm summary line in
+// Compare mode.
+function countTraceStats(list) {
+  let comparisons = 0;
+  let swaps = 0;
+  const steps = Array.isArray(list) ? list : [];
+  for (const s of steps) {
+    if (s && s.line === 2) comparisons++;
+    else if (s && s.line === 3) swaps++;
+  }
+  return { steps: steps.length, comparisons, swaps };
+}
+
+// One sorting run: bars canvas + (optionally) pseudocode + status
+// line + (optionally) the summary line. The playback controls live
+// in the parent (they need the playback object). The bar drawing
+// is written once, here — normal mode renders this once, Compare
+// mode twice (once per algorithm). In Compare mode the pseudocode
+// panel is omitted (two panels would not fit side by side); the
+// summary line carries the comparison instead.
+function SortCanvas({
+  algoKey,
+  step,
+  steps,
+  celebrating,
+  stepIndex,
+  showPseudocode,
+  showSummary,
+}) {
+  const algo = ALGORITHMS.find((a) => a.key === algoKey) ?? ALGORITHMS[0];
+  const codeLines = PSEUDOCODE[algoKey];
+  const activeLine =
+    step && step.line >= 1 && step.line <= codeLines.length
+      ? step.line
+      : 0;
+  const stats = showSummary ? countTraceStats(steps) : null;
+
+  // Bar state for one index — sorted wins over swapped/highlight
+  // so a finished index stays green even while neighbours are
+  // compared. The state drives a CSS class (gradients + glow live
+  // in App.css); the height stays an inline style so it can tween.
+  function barState(index) {
+    if (!step) return 'normal';
+    if (step.sorted && step.sorted.includes(index)) return 'sorted';
+    if (step.swapped && step.swapped.includes(index)) return 'swapped';
+    if (step.highlight && step.highlight.includes(index)) return 'highlight';
+    return 'normal';
+  }
+
+  return (
+    <>
+      <div className="viz-layout">
+        <div className={celebrating ? 'canvas celebrating' : 'canvas'}>
+          {celebrating && <Confetti />}
+          <div
+            className={celebrating ? 'bars wave' : 'bars'}
+            aria-label="Array bars"
+          >
+            {step.data.map((value, index) => {
+              const state = barState(index);
+              return (
+                <div className="bar-wrap" key={index}>
+                  <div
+                    className={`bar bar--${state}`}
+                    style={{
+                      height: `${Math.max(value * 6, 12)}px`,
+                      // Stagger the celebration wave left to right.
+                      animationDelay: celebrating
+                        ? `${index * 55}ms`
+                        : undefined,
+                    }}
+                    title={`index ${index}: ${value}`}
+                  >
+                    {/* Pop overlay for a swapped bar. It carries
+                        the step index in its key so the pop
+                        replays on every step, while the bar
+                        itself keeps a stable key — that is what
+                        lets its height tween instead of snapping
+                        (remounting the bar would destroy the
+                        transition). The overlay covers the bar
+                        exactly and pops over it. */}
+                    {state === 'swapped' && (
+                      <span
+                        key={`${stepIndex}-${index}`}
+                        className="bar-pop"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <span className="bar-value">{value ?? '·'}</span>
+                </div>
+              );
+            })}
+          </div>
+          {/* Counting (aux) and radix (buckets) extra panels —
+              drawn only when the current step carries them. */}
+          <AuxPanel step={step} />
+        </div>
+        {showPseudocode && (
+          <PseudocodePanel
+            title={`Pseudocode — ${algo.label}`}
+            lines={codeLines}
+            activeLine={activeLine}
+          />
+        )}
+      </div>
+
+      {/* Status line */}
+      <p className="message">{step.message}</p>
+
+      {/* Summary line (Compare mode only): totals over the whole
+          trace, counted the same way as the live stats row. */}
+      {showSummary && stats && (
+        <p className="compare-summary">
+          Steps: <strong>{stats.steps}</strong> · Comparisons:{' '}
+          <strong>{stats.comparisons}</strong> · Swaps:{' '}
+          <strong>{stats.swaps}</strong>
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function SortingVisualizer({ initialInput }) {
   // Share link params (Phase 11): ?algo=bubble&values=5,2,8&autorun=1.
-  // Params that fail to parse are ignored (the defaults are used).
+  // Phase 12 adds ?compare=selection. Params that fail to parse
+  // are ignored (the defaults are used).
   const shareParams = parseShareParams();
-  const [algorithm, setAlgorithm] = useState(() => {
+  const initialAlgorithm = (() => {
     const algo = shareParams.algo;
     return ALGORITHMS.some((a) => a.key === algo) ? algo : 'bubble';
+  })();
+  const [algorithm, setAlgorithm] = useState(initialAlgorithm);
+  const [compareOn, setCompareOn] = useState(() => {
+    const c = shareParams.compare;
+    return (
+      !!c &&
+      ALGORITHMS.some((a) => a.key === c) &&
+      c !== initialAlgorithm
+    );
+  });
+  const [compareAlgorithm, setCompareAlgorithm] = useState(() => {
+    const c = shareParams.compare;
+    if (
+      c &&
+      ALGORITHMS.some((a) => a.key === c) &&
+      c !== initialAlgorithm
+    ) {
+      return c;
+    }
+    return initialAlgorithm === 'bubble' ? 'selection' : 'bubble';
   });
   const [input, setInput] = useState(
     initialInput ?? (shareParams.values || DEFAULT_INPUT),
   );
   const [steps, setSteps] = useState([]);
+  const [compareSteps, setCompareSteps] = useState([]);
   const [error, setError] = useState('');
+  const [compareError, setCompareError] = useState('');
   const [loading, setLoading] = useState(false);
   const playback = usePlayback(steps);
+  // The second run has its own playback — independent, not
+  // synchronised — and no keyboard shortcuts, so Space/arrows do
+  // not drive both runs at once (the first run keeps them).
+  const comparePlayback = usePlayback(compareSteps, { keyboard: false });
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+  const compareCelebrating = useCelebration(
+    compareSteps,
+    comparePlayback.stepIndex,
+  );
 
   // Autorun (Phase 11, shareable links): a share link with
   // autorun=1 runs the visualizer once on load. The ref guards
   // against a second run (StrictMode double-invokes effects in
   // development). handleVisualize is a hoisted function
   // declaration, so it is defined by the time this effect runs.
+  // In Compare mode it fetches both algorithms.
   const autoRan = useRef(false);
   useEffect(() => {
     if (!autoRan.current && shareParams.autorun === '1') {
@@ -177,8 +343,33 @@ export default function SortingVisualizer({ initialInput }) {
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
+  const hasCompareSteps = compareSteps.length > 0;
+  const compareStep = comparePlayback.currentStep;
   const algo =
     ALGORITHMS.find((a) => a.key === algorithm) ?? ALGORITHMS[0];
+  const compareAlgo =
+    ALGORITHMS.find((a) => a.key === compareAlgorithm) ?? ALGORITHMS[1];
+
+  async function fetchTrace(algoKey, values) {
+    const data = await postTrace(`/api/sort/${algoKey}`, { values });
+    const list = Array.isArray(data.steps) ? data.steps : [];
+    if (list.length === 0) {
+      throw new Error('The backend returned no steps for this input.');
+    }
+    return list;
+  }
+
+  // Frontend mirror of the backend validation rules (Phase 4):
+  // returns an error string for the algorithm, or '' when the
+  // values are fine for it.
+  function checkLimits(algoKey, values) {
+    const limits = ALGO_LIMITS[algoKey];
+    if (!limits) return '';
+    const hasNegative = values.some((v) => v < 0);
+    const max = Math.max(...values);
+    if (hasNegative || max > limits.max) return limits.message;
+    return '';
+  }
 
   async function handleVisualize() {
     const values = parseValues(input);
@@ -187,31 +378,48 @@ export default function SortingVisualizer({ initialInput }) {
       return;
     }
     // Mirror the backend's counting/radix rules here so a bad input
-    // is rejected inline without calling the API.
-    const limits = ALGO_LIMITS[algorithm];
-    if (limits) {
-      const hasNegative = values.some((v) => v < 0);
-      const max = Math.max(...values);
-      if (hasNegative || max > limits.max) {
-        setError(limits.message);
+    // is rejected inline without calling the API — for both runs
+    // when comparing.
+    const primaryProblem = checkLimits(algorithm, values);
+    if (primaryProblem) {
+      setError(primaryProblem);
+      return;
+    }
+    if (compareOn) {
+      const compareProblem = checkLimits(compareAlgorithm, values);
+      if (compareProblem) {
+        setError(compareProblem);
         return;
       }
     }
     setError('');
+    setCompareError('');
     setLoading(true);
     playback.pause();
+    comparePlayback.pause();
     try {
-      const data = await postTrace(`/api/sort/${algorithm}`, { values });
-      const list = Array.isArray(data.steps) ? data.steps : [];
-      if (list.length === 0) {
-        setError('The backend returned no steps for this input.');
-      }
+      const list = await fetchTrace(algorithm, values);
       setSteps(list);
       playback.reset();
+      if (compareOn) {
+        try {
+          const list2 = await fetchTrace(compareAlgorithm, values);
+          setCompareSteps(list2);
+          comparePlayback.reset();
+        } catch (err) {
+          setCompareError(err.message);
+          setCompareSteps([]);
+          comparePlayback.reset();
+        }
+      } else {
+        setCompareSteps([]);
+      }
     } catch (err) {
       setError(err.message);
       setSteps([]);
+      setCompareSteps([]);
       playback.reset();
+      comparePlayback.reset();
     } finally {
       setLoading(false);
     }
@@ -233,32 +441,34 @@ export default function SortingVisualizer({ initialInput }) {
     if (ALGO_DEFAULT_INPUT[key]) {
       setInput(ALGO_DEFAULT_INPUT[key]);
     }
+    // The second run cannot compare an algorithm with itself —
+    // move it to the first different one.
+    if (compareOn && compareAlgorithm === key) {
+      const other = ALGORITHMS.find((a) => a.key !== key);
+      if (other) setCompareAlgorithm(other.key);
+    }
     setSteps([]);
+    setCompareSteps([]);
     setError('');
+    setCompareError('');
     playback.reset();
+    comparePlayback.reset();
   }
 
-  // Bar state for one index — sorted wins over swapped/highlight
-  // so a finished index stays green even while neighbours are
-  // compared. The state drives a CSS class (gradients + glow live
-  // in App.css); the height stays an inline style so it can tween.
-  function barState(index) {
-    if (!step) return 'normal';
-    if (step.sorted && step.sorted.includes(index)) return 'sorted';
-    if (step.swapped && step.swapped.includes(index)) return 'swapped';
-    if (step.highlight && step.highlight.includes(index)) return 'highlight';
-    return 'normal';
+  function handleCompareToggle(on) {
+    setCompareOn(on);
+    setCompareSteps([]);
+    setCompareError('');
+    comparePlayback.reset();
+    if (on && compareAlgorithm === algorithm) {
+      const other = ALGORITHMS.find((a) => a.key !== algorithm);
+      if (other) setCompareAlgorithm(other.key);
+    }
   }
-
-  const codeLines = PSEUDOCODE[algorithm];
-  const activeLine =
-    step && step.line >= 1 && step.line <= codeLines.length
-      ? step.line
-      : 0;
 
   return (
     <section className="visualizer">
-      <h2>{algo.label}</h2>
+      <h2>{compareOn ? 'Compare — Sorting' : algo.label}</h2>
 
       {/* Algorithm chips (Visualgo-style abbreviations) */}
       <div className="algo-picker" role="group" aria-label="Algorithm">
@@ -297,79 +507,58 @@ export default function SortingVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Visualize'}
         </button>
+        <label className="compare-toggle">
+          <input
+            type="checkbox"
+            checked={compareOn}
+            onChange={(e) => handleCompareToggle(e.target.checked)}
+          />
+          Compare
+        </label>
+        {compareOn && (
+          <label>
+            Compare with:
+            <select
+              value={compareAlgorithm}
+              onChange={(e) => {
+                setCompareAlgorithm(e.target.value);
+                setCompareSteps([]);
+                comparePlayback.reset();
+              }}
+              aria-label="Second algorithm to compare with"
+            >
+              {ALGORITHMS.filter((a) => a.key !== algorithm).map((a) => (
+                <option key={a.key} value={a.key}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <ShareButton
           getParams={() => ({
             module: 'sorting',
             algo: algorithm,
             values: input,
+            ...(compareOn ? { compare: compareAlgorithm } : {}),
           })}
         />
       </div>
 
       {error && <p className="error">{error}</p>}
+      {compareError && <p className="error">{compareError}</p>}
 
-      {hasSteps && step && (
+      {!compareOn && hasSteps && step && (
         <>
-          {/* Canvas + pseudocode side by side */}
-          <div className="viz-layout">
-            <div
-              className={celebrating ? 'canvas celebrating' : 'canvas'}
-            >
-              {celebrating && <Confetti />}
-              <div
-                className={celebrating ? 'bars wave' : 'bars'}
-                aria-label="Array bars"
-              >
-                {step.data.map((value, index) => {
-                  const state = barState(index);
-                  return (
-                    <div className="bar-wrap" key={index}>
-                      <div
-                        className={`bar bar--${state}`}
-                        style={{
-                          height: `${Math.max(value * 6, 12)}px`,
-                          // Stagger the celebration wave left to right.
-                          animationDelay: celebrating
-                            ? `${index * 55}ms`
-                            : undefined,
-                        }}
-                        title={`index ${index}: ${value}`}
-                      >
-                        {/* Pop overlay for a swapped bar. It carries
-                            the step index in its key so the pop
-                            replays on every step, while the bar
-                            itself keeps a stable key — that is what
-                            lets its height tween instead of snapping
-                            (remounting the bar would destroy the
-                            transition). The overlay covers the bar
-                            exactly and pops over it. */}
-                        {state === 'swapped' && (
-                          <span
-                            key={`${playback.stepIndex}-${index}`}
-                            className="bar-pop"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-                      <span className="bar-value">{value ?? '·'}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              {/* Counting (aux) and radix (buckets) extra panels —
-                  drawn only when the current step carries them. */}
-              <AuxPanel step={step} />
-            </div>
-            <PseudocodePanel
-              title={`Pseudocode — ${algo.label}`}
-              lines={codeLines}
-              activeLine={activeLine}
-            />
-          </div>
-
-          {/* Status line */}
-          <p className="message">{step.message}</p>
-
+          <SortCanvas
+            algoKey={algorithm}
+            step={step}
+            steps={steps}
+            celebrating={celebrating}
+            stepIndex={playback.stepIndex}
+            showPseudocode
+            showSummary={false}
+          />
           {/* Media controls at the bottom */}
           <PlayerControls
             isPlaying={playback.isPlaying}
@@ -386,6 +575,79 @@ export default function SortingVisualizer({ initialInput }) {
             disabled={!hasSteps}
           />
         </>
+      )}
+
+      {compareOn && (
+        <div className="compare-layout">
+          <div className="sort-run">
+            <h3>{algo.label}</h3>
+            {hasSteps && step ? (
+              <>
+                <SortCanvas
+                  algoKey={algorithm}
+                  step={step}
+                  steps={steps}
+                  celebrating={celebrating}
+                  stepIndex={playback.stepIndex}
+                  showPseudocode={false}
+                  showSummary
+                />
+                <PlayerControls
+                  isPlaying={playback.isPlaying}
+                  onTogglePlay={playback.togglePlay}
+                  onStepForward={playback.stepForward}
+                  onStepBack={playback.stepBack}
+                  onReset={playback.reset}
+                  speed={playback.speed}
+                  onSpeedChange={playback.setSpeed}
+                  stepIndex={playback.stepIndex}
+                  totalSteps={steps.length}
+                  steps={steps}
+                  onGoTo={playback.goTo}
+                  disabled={!hasSteps}
+                />
+              </>
+            ) : (
+              <p className="empty-note">
+                No trace yet — click Visualize to run both algorithms.
+              </p>
+            )}
+          </div>
+          <div className="sort-run">
+            <h3>{compareAlgo.label}</h3>
+            {hasCompareSteps && compareStep ? (
+              <>
+                <SortCanvas
+                  algoKey={compareAlgorithm}
+                  step={compareStep}
+                  steps={compareSteps}
+                  celebrating={compareCelebrating}
+                  stepIndex={comparePlayback.stepIndex}
+                  showPseudocode={false}
+                  showSummary
+                />
+                <PlayerControls
+                  isPlaying={comparePlayback.isPlaying}
+                  onTogglePlay={comparePlayback.togglePlay}
+                  onStepForward={comparePlayback.stepForward}
+                  onStepBack={comparePlayback.stepBack}
+                  onReset={comparePlayback.reset}
+                  speed={comparePlayback.speed}
+                  onSpeedChange={comparePlayback.setSpeed}
+                  stepIndex={comparePlayback.stepIndex}
+                  totalSteps={compareSteps.length}
+                  steps={compareSteps}
+                  onGoTo={comparePlayback.goTo}
+                  disabled={!hasCompareSteps}
+                />
+              </>
+            ) : (
+              <p className="empty-note">
+                No trace yet — click Visualize to run both algorithms.
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );

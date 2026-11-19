@@ -6,15 +6,22 @@ import { useEffect, useRef, useState } from 'react';
 //
 // Usage:
 //   const playback = usePlayback(steps);
+//   const second = usePlayback(otherSteps, { keyboard: false });
 //   // playback.currentStep, playback.stepIndex, playback.isPlaying,
 //   // playback.speed, playback.play/pause/togglePlay/stepForward/
 //   // stepBack/reset/setSpeed/goTo
+//
+// The optional second argument disables the keyboard shortcuts
+// (Phase 12, Compare mode: two playbacks on one page must not
+// both answer to Space/arrows — the first keeps the shortcuts,
+// the second does not). It defaults to on, so every existing
+// caller is unchanged.
 //
 // Callers must call playback.reset() after loading a new trace, so
 // the index goes back to step 0. Keyboard: Space = play/pause,
 // ArrowRight = step forward, ArrowLeft = step back (ignored while
 // typing in an input, textarea or select).
-export default function usePlayback(steps) {
+export default function usePlayback(steps, { keyboard = true } = {}) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(400); // ms per step
@@ -81,8 +88,10 @@ export default function usePlayback(steps) {
     setStepIndex(Math.max(0, Math.min(n, total - 1)));
   }
 
-  // Keyboard shortcuts (shared by all visualizers).
+  // Keyboard shortcuts (shared by all visualizers). Skipped
+  // when keyboard is false (Phase 12 Compare mode, second run).
   useEffect(() => {
+    if (!keyboard) return undefined;
     function onKeyDown(e) {
       const target = e.target;
       const tag = target && target.tagName ? target.tagName : '';
@@ -101,7 +110,7 @@ export default function usePlayback(steps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [total]);
+  }, [total, keyboard]);
 
   return {
     stepIndex,

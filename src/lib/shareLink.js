@@ -37,3 +37,96 @@ export function buildShareUrl(module, params = {}) {
       : '';
   return `${base}?${search.toString()}`;
 }
+
+// --- Shared progress (Phase 12) ---
+//
+// buildSharedStats(progress) turns a progress object into a
+// compact stats payload for a ?shared=<encoded> URL. Only
+// non-zero entries are included, so the link stays short. Keys
+// are compact: q = per-module quiz bests, l = lectures
+// completed, s = streak {c, b, d}, ch = challenge {s, st, m}.
+// The payload is ONLY learning stats — no display name, no
+// email, no account data — so the shared view is anonymous.
+//
+// encodeSharedProgress(stats) turns the payload into a base64url
+// string; decodeSharedProgress turns it back, or returns null
+// when it cannot be parsed (a bad link falls back to the normal
+// My Progress — never a crash).
+
+export function buildSharedStats(progress) {
+  const p = progress && typeof progress === 'object' ? progress : {};
+  const q = {};
+  if (p.quiz && typeof p.quiz === 'object') {
+    for (const [key, entry] of Object.entries(p.quiz)) {
+      if (entry && Number.isFinite(entry.best) && entry.best > 0) {
+        q[key] = Math.floor(entry.best);
+      }
+    }
+  }
+  const l = {};
+  if (p.lectures && typeof p.lectures === 'object') {
+    for (const [key, entry] of Object.entries(p.lectures)) {
+      if (entry && entry.completed) l[key] = true;
+    }
+  }
+  const streak = p.streak && typeof p.streak === 'object' ? p.streak : {};
+  const challenge =
+    p.challenge && typeof p.challenge === 'object' ? p.challenge : {};
+  return {
+    v: 1,
+    q,
+    l,
+    s: {
+      c: Number.isFinite(streak.current)
+        ? Math.max(0, Math.floor(streak.current))
+        : 0,
+      b: Number.isFinite(streak.best)
+        ? Math.max(0, Math.floor(streak.best))
+        : 0,
+      d: typeof streak.lastDate === 'string' ? streak.lastDate : null,
+    },
+    ch: {
+      s: Number.isFinite(challenge.bestSprint)
+        ? Math.max(0, Math.floor(challenge.bestSprint))
+        : 0,
+      st: Number.isFinite(challenge.bestStreak)
+        ? Math.max(0, Math.floor(challenge.bestStreak))
+        : 0,
+      m: Number.isFinite(challenge.mocksDone)
+        ? Math.max(0, Math.floor(challenge.mocksDone))
+        : 0,
+    },
+  };
+}
+
+export function encodeSharedProgress(stats) {
+  if (!stats || typeof stats !== 'object') return '';
+  try {
+    return btoa(JSON.stringify(stats))
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeSharedProgress(encoded) {
+  if (typeof encoded !== 'string' || encoded.length === 0) return null;
+  try {
+    const base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+    if (parsed.v !== 1) return null;
+    if (parsed.q && typeof parsed.q !== 'object') return null;
+    if (parsed.l && typeof parsed.l !== 'object') return null;
+    if (parsed.s && typeof parsed.s !== 'object') return null;
+    if (parsed.ch && typeof parsed.ch !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}

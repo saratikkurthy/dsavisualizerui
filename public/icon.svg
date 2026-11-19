@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DSA Visualizer icon">
+  <rect width="512" height="512" fill="#0d1117"/>
+  <rect x="96" y="256" width="80" height="160" rx="8" fill="#38bdf8"/>
+  <rect x="216" y="160" width="80" height="256" rx="8" fill="#38bdf8"/>
+  <rect x="336" y="96" width="80" height="320" rx="8" fill="#38bdf8"/>
+</svg>

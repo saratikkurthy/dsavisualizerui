@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { buildShareUrl } from '../lib/shareLink.js';
 
 // "Copy link" button (Phase 11, shareable links). Props:
-// { getParams } — a function the visualizer passes that returns
-// its current { module, ...params }. On click it builds the URL
-// and copies it with navigator.clipboard.writeText; when the
-// clipboard API fails (non-secure context, denied permission) it
-// shows a plain fallback message instead of failing silently.
-// Shows "Link copied!" for 2 seconds after a successful copy.
+// { getParams, label } — a function the visualizer passes that
+// returns its current { module, ...params }, and an optional
+// button label (defaults to "Copy link"; Phase 12's "Share my
+// progress" button reuses this component with its own label).
+// On click it builds the URL and copies it with
+// navigator.clipboard.writeText; when the clipboard API fails
+// (non-secure context, denied permission) it shows a plain
+// fallback message instead of failing silently. Shows
+// "Link copied!" for 2 seconds after a successful copy.
 
-export default function ShareButton({ getParams }) {
+export default function ShareButton({ getParams, label = 'Copy link' }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const timer = useRef(null);
@@ -33,7 +36,7 @@ export default function ShareButton({ getParams }) {
   return (
     <span className="share-button-wrap">
       <button type="button" onClick={handleCopy} title="Copy a link to this visualization">
-        {copied ? 'Link copied!' : 'Copy link'}
+        {copied ? 'Link copied!' : label}
       </button>
       {failed && (
         <span className="share-failed">
