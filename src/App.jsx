@@ -11,6 +11,8 @@ import AvlVisualizer from './components/AvlVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import LectureVisualizer from './components/LectureVisualizer.jsx';
+import ProgressVisualizer from './components/ProgressVisualizer.jsx';
+import { getLastModule, setLastModule } from './lib/progress.js';
 
 const MODULES = [
   { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
@@ -25,6 +27,7 @@ const MODULES = [
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
+  { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
 
 // Modules that take a comma-separated input (and therefore accept
@@ -43,7 +46,12 @@ const INPUT_MODULES = new Set([
 ]);
 
 export default function App() {
-  const [module, setModule] = useState('sorting');
+  // Reopen the last-visited module (saved progress); fall back to
+  // Sorting when nothing was saved or the saved key is not a module.
+  const [module, setModule] = useState(() => {
+    const last = getLastModule();
+    return MODULES.some((m) => m.key === last) ? last : 'sorting';
+  });
   // Preset input from a lecture "Try it live" click. `key` is a
   // counter that increments on every Try-it click; passing it as
   // the visualizer's React key forces a remount, which is what
@@ -54,9 +62,14 @@ export default function App() {
     MODULES.find((m) => m.key === module) ?? MODULES[0];
   const ActiveComponent = active.Component;
 
+  function goToModule(key) {
+    setModule(key);
+    setLastModule(key);
+  }
+
   function handleTryIt(targetModule, input) {
     setPreset((p) => ({ module: targetModule, input, key: p.key + 1 }));
-    setModule(targetModule);
+    goToModule(targetModule);
   }
 
   // Only hand the preset input to the module it was meant for;
@@ -76,7 +89,7 @@ export default function App() {
               key={m.key}
               type="button"
               className={module === m.key ? 'active' : ''}
-              onClick={() => setModule(m.key)}
+              onClick={() => goToModule(m.key)}
             >
               {m.label}
             </button>

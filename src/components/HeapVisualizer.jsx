@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
 // Min-Heap visualizer — Visualgo layout: canvas (SVG tree + array
@@ -50,6 +52,8 @@ export default function HeapVisualizer({ initialInput }) {
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('insert'); // 'insert' | 'extract-min'
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -164,7 +168,10 @@ export default function HeapVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
               {nodes.length === 0 ? (
                 <p className="empty-note">Heap is empty.</p>
               ) : (
@@ -258,6 +265,8 @@ export default function HeapVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

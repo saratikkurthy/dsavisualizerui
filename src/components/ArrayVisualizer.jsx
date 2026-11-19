@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import Confetti from './Confetti.jsx';
 
 // Array search visualizer (Linear / Binary) — Visualgo layout:
 // canvas (boxes) + pseudocode side by side, status line, then the
@@ -48,6 +50,8 @@ export default function ArrayVisualizer({ initialInput }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -184,13 +188,25 @@ export default function ArrayVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
-              <div className="boxes" aria-label="Array boxes">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
+              <div
+                className={celebrating ? 'boxes wave' : 'boxes'}
+                aria-label="Array boxes"
+              >
                 {step.data.map((value, index) => (
                   <div
                     className={boxClass(index)}
                     key={index}
                     title={`index ${index}`}
+                    style={{
+                      // Stagger the celebration wave left to right.
+                      animationDelay: celebrating
+                        ? `${index * 55}ms`
+                        : undefined,
+                    }}
                   >
                     <span className="box-value">{value}</span>
                     <span className="box-index">{index}</span>
@@ -219,6 +235,8 @@ export default function ArrayVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

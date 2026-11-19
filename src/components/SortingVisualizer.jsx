@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import AuxPanel from './AuxPanel.jsx';
+import Confetti from './Confetti.jsx';
 
 // Sorting visualizer — Visualgo layout: algorithm chips on top,
 // canvas (bars) + pseudocode side by side, status line, then the
@@ -74,6 +76,15 @@ const PSEUDOCODE = {
     '  collect buckets 0-9 back into the array',
     '  // repeat for the next digit place',
   ],
+  // Heap Sort (max-heap): the backend emits line 2 for compare
+  // steps (compare with the larger child) and line 3 for swap
+  // steps (swap down, move the max to the end).
+  heapsort: [
+    'build a max-heap',
+    '  compare with the larger child',
+    '  swap down, then move the max to the end',
+    '  // repeat until the array is sorted',
+  ],
 };
 
 const ALGORITHMS = [
@@ -84,6 +95,7 @@ const ALGORITHMS = [
   { key: 'quick', chip: 'QUI', label: 'Quick Sort' },
   { key: 'counting', chip: 'CNT', label: 'Counting Sort' },
   { key: 'radix', chip: 'RDX', label: 'Radix Sort' },
+  { key: 'heapsort', chip: 'HPS', label: 'Heap Sort' },
 ];
 
 const DEFAULT_INPUT = '5,2,8,1,6,3';
@@ -92,6 +104,7 @@ const DEFAULT_INPUT = '5,2,8,1,6,3';
 const ALGO_DEFAULT_INPUT = {
   counting: '4,2,2,8,3,3,1',
   radix: '170,45,75,90,802,24,2,66',
+  heapsort: '4,10,3,5,1',
 };
 // Frontend mirror of the backend validation rules (Phase 4 design):
 // counting needs non-negative values with max <= 100; radix needs
@@ -119,6 +132,8 @@ export default function SortingVisualizer({ initialInput }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -183,14 +198,16 @@ export default function SortingVisualizer({ initialInput }) {
     playback.reset();
   }
 
-  // Colour for one bar: sorted wins over swapped/highlight so a
-  // finished index stays green even while neighbours are compared.
-  function barColor(index) {
-    if (!step) return '#4682b4';
-    if (step.sorted && step.sorted.includes(index)) return '#27ae60';
-    if (step.swapped && step.swapped.includes(index)) return '#e74c3c';
-    if (step.highlight && step.highlight.includes(index)) return '#ff8c00';
-    return '#4682b4';
+  // Bar state for one index — sorted wins over swapped/highlight
+  // so a finished index stays green even while neighbours are
+  // compared. The state drives a CSS class (gradients + glow live
+  // in App.css); the height stays an inline style so it can tween.
+  function barState(index) {
+    if (!step) return 'normal';
+    if (step.sorted && step.sorted.includes(index)) return 'sorted';
+    if (step.swapped && step.swapped.includes(index)) return 'swapped';
+    if (step.highlight && step.highlight.includes(index)) return 'highlight';
+    return 'normal';
   }
 
   const codeLines = PSEUDOCODE[algorithm];
@@ -248,21 +265,49 @@ export default function SortingVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
-              <div className="bars" aria-label="Array bars">
-                {step.data.map((value, index) => (
-                  <div className="bar-wrap" key={index}>
-                    <div
-                      className="bar"
-                      style={{
-                        height: `${Math.max(value * 6, 12)}px`,
-                        backgroundColor: barColor(index),
-                      }}
-                      title={`index ${index}: ${value}`}
-                    />
-                    <span className="bar-value">{value ?? '·'}</span>
-                  </div>
-                ))}
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
+              <div
+                className={celebrating ? 'bars wave' : 'bars'}
+                aria-label="Array bars"
+              >
+                {step.data.map((value, index) => {
+                  const state = barState(index);
+                  return (
+                    <div className="bar-wrap" key={index}>
+                      <div
+                        className={`bar bar--${state}`}
+                        style={{
+                          height: `${Math.max(value * 6, 12)}px`,
+                          // Stagger the celebration wave left to right.
+                          animationDelay: celebrating
+                            ? `${index * 55}ms`
+                            : undefined,
+                        }}
+                        title={`index ${index}: ${value}`}
+                      >
+                        {/* Pop overlay for a swapped bar. It carries
+                            the step index in its key so the pop
+                            replays on every step, while the bar
+                            itself keeps a stable key — that is what
+                            lets its height tween instead of snapping
+                            (remounting the bar would destroy the
+                            transition). The overlay covers the bar
+                            exactly and pops over it. */}
+                        {state === 'swapped' && (
+                          <span
+                            key={`${playback.stepIndex}-${index}`}
+                            className="bar-pop"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <span className="bar-value">{value ?? '·'}</span>
+                    </div>
+                  );
+                })}
               </div>
               {/* Counting (aux) and radix (buckets) extra panels —
                   drawn only when the current step carries them. */}
@@ -289,6 +334,8 @@ export default function SortingVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

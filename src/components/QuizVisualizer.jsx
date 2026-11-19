@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
 import TraceQuizVisualizer from './TraceQuizVisualizer.jsx';
+import { recordQuizScore, appKeyForQuizModule } from '../lib/progress.js';
 
 // Quiz mode — two modes behind a toggle at the top. Question
 // Bank: the static bank (fully client-side, no backend calls).
@@ -57,6 +58,11 @@ export default function QuizVisualizer() {
 
   function nextQuestion() {
     if (isLast) {
+      // The round is finished — record the best score for this
+      // module (saved progress). `score` is current here: picking
+      // the last answer re-rendered before this button appeared.
+      const appKey = appKeyForQuizModule(module);
+      if (appKey) recordQuizScore(appKey, score, QUESTIONS_PER_QUIZ);
       setPhase('done');
     } else {
       setIndex((i) => i + 1);

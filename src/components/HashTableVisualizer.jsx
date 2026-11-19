@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
 // Hash Table visualizer — Visualgo layout: canvas (bucket rows) +
@@ -52,6 +54,8 @@ export default function HashTableVisualizer({ initialInput }) {
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('insert'); // 'insert' | 'search'
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -187,7 +191,10 @@ export default function HashTableVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
               {table.length === 0 ? (
                 <p className="empty-note">No table yet — click Insert or Search.</p>
               ) : (
@@ -226,6 +233,8 @@ export default function HashTableVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

@@ -5,6 +5,7 @@ import {
   QUESTIONS_PER_ROUND,
   generateRound,
 } from '../lib/traceQuiz.js';
+import { recordQuizScore } from '../lib/progress.js';
 
 // Trace Quiz — questions generated from live backend traces.
 // Each round: 5 questions, one at a time, instant feedback with
@@ -67,6 +68,9 @@ export default function TraceQuizVisualizer() {
 
   function nextQuestion() {
     if (isLast) {
+      // The round is finished — record the best score under the
+      // Trace Quiz module (saved progress).
+      recordQuizScore('trace', score, QUESTIONS_PER_ROUND);
       setPhase('done');
     } else {
       setIndex((i) => i + 1);

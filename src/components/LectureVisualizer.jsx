@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LECTURE_DATA, LECTURE_MODULES } from '../data/lectureData.js';
+import {
+  recordLectureSlide,
+  appKeyForLectureModule,
+} from '../lib/progress.js';
 
 // e-Lecture slides — a short guided lesson per module. Module
 // chips across the top, Prev/Next through the slides, progress
@@ -29,6 +33,14 @@ export default function LectureVisualizer({ onTryIt }) {
   const slide = slides[slideIndex];
   const isFirst = slideIndex === 0;
   const isLast = slideIndex >= slides.length - 1;
+
+  // Saved progress: record every slide the user lands on (including
+  // the first one, on mount) — the furthest slide seen is kept, and
+  // the module completes when the last slide is reached.
+  useEffect(() => {
+    const appKey = appKeyForLectureModule(lectureKey);
+    if (appKey) recordLectureSlide(appKey, slideIndex, slides.length);
+  }, [lectureKey, slideIndex, slides.length]);
 
   function selectLecture(key) {
     setLectureKey(key);

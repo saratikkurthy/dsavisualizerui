@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
 // Linked list visualizer — Visualgo layout: canvas (nodes as boxes
@@ -64,6 +66,8 @@ export default function LinkedListVisualizer({ initialInput }) {
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('insert'); // 'insert' | 'delete' | 'search'
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -226,7 +230,10 @@ export default function LinkedListVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
               <div className="list-canvas" aria-label="Linked list nodes">
                 {step.data.length === 0 && (
                   <p className="empty-note">List is empty.</p>
@@ -268,6 +275,8 @@ export default function LinkedListVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

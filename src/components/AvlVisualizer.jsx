@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
 // AVL Tree visualizer — Visualgo layout: canvas (SVG tree) +
@@ -33,6 +35,14 @@ const PSEUDOCODE = {
     '    else: go right',
     '  return null (not found)',
   ],
+  // Delete: the backend emits line 2 for compare steps (walking
+  // down to the node) and line 3 for the removal + rotation steps.
+  delete: [
+    'delete(x)',
+    '  compare x with the node — go left / right',
+    '  remove the node, update heights, rotate if needed',
+    '  // tree is balanced again',
+  ],
 };
 
 const DEFAULT_KEYS = '10,20,30';
@@ -56,8 +66,10 @@ export default function AvlVisualizer({ initialInput }) {
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState('insert'); // 'insert' | 'search'
+  const [action, setAction] = useState('insert'); // 'insert' | 'search' | 'delete'
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -84,8 +96,9 @@ export default function AvlVisualizer({ initialInput }) {
       setError('Enter a numeric value / target.');
       return;
     }
+    // Insert and delete take `value`; search takes `target`.
     const body =
-      op === 'insert' ? { values, value } : { values, target: value };
+      op === 'search' ? { values, target: value } : { values, value };
     setAction(op);
     setError('');
     setLoading(true);
@@ -100,7 +113,11 @@ export default function AvlVisualizer({ initialInput }) {
       playback.reset();
       // After an insert, adopt the final tree as the keys input
       // (nodes in insertion order, i.e. sorted by id) so the next
-      // insert starts from the result. Search leaves it unchanged.
+      // insert starts from the result. Search and delete leave it
+      // unchanged: after a delete the remaining nodes' insertion
+      // order would not reproduce the post-delete shape (successor
+      // replacement + rotations restructure the tree), so adopting
+      // it would silently show a different tree.
       if (op === 'insert') {
         const last = list[list.length - 1];
         if (last && Array.isArray(last.nodes) && last.nodes.length > 0) {
@@ -169,6 +186,13 @@ export default function AvlVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Search'}
         </button>
+        <button
+          type="button"
+          onClick={() => runOperation('delete')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Delete'}
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -177,7 +201,10 @@ export default function AvlVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
               {nodes.length === 0 ? (
                 <p className="empty-note">Tree is empty.</p>
               ) : (
@@ -232,7 +259,7 @@ export default function AvlVisualizer({ initialInput }) {
               )}
             </div>
             <PseudocodePanel
-              title={`Pseudocode — AVL ${action === 'insert' ? 'Insert' : 'Search'}`}
+              title={`Pseudocode — AVL ${action === 'insert' ? 'Insert' : action === 'delete' ? 'Delete' : 'Search'}`}
               lines={codeLines}
               activeLine={activeLine}
             />
@@ -252,6 +279,8 @@ export default function AvlVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

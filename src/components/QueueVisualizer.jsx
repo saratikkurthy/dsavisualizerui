@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
+import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
+import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
 // Queue visualizer — Visualgo layout: canvas (horizontal boxes,
@@ -47,6 +49,8 @@ export default function QueueVisualizer({ initialInput }) {
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState('enqueue'); // 'enqueue' | 'dequeue'
   const playback = usePlayback(steps);
+  // True for ~2s when playback first reaches the final step.
+  const celebrating = useCelebration(steps, playback.stepIndex);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -160,7 +164,10 @@ export default function QueueVisualizer({ initialInput }) {
         <>
           {/* Canvas + pseudocode side by side */}
           <div className="viz-layout">
-            <div className="canvas">
+            <div
+              className={celebrating ? 'canvas celebrating' : 'canvas'}
+            >
+              {celebrating && <Confetti />}
               <div className="queue-canvas" aria-label="Queue, front on the left">
                 <span className="queue-label">FRONT</span>
                 <div className="queue-row">
@@ -201,6 +208,8 @@ export default function QueueVisualizer({ initialInput }) {
             onSpeedChange={playback.setSpeed}
             stepIndex={playback.stepIndex}
             totalSteps={steps.length}
+            steps={steps}
+            onGoTo={playback.goTo}
             disabled={!hasSteps}
           />
         </>

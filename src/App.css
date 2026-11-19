@@ -1,7 +1,24 @@
-/* DSA Visualizer — Visualgo look. Plain CSS, no framework.
-   Palette: light page #f7f7f7, dark header #2c3e50, state colours
-   steelblue #4682b4 (normal), orange #ff8c00 (highlight),
-   red #e74c3c (swapped / just changed), green #27ae60 (sorted / done). */
+/* DSA Visualizer — Dark & Modern theme. Plain CSS, no framework.
+   Palette (CSS variables, single source of truth):
+   bg #0d1117, surface #161b22, surface-2 #1c2128,
+   border #2d333b, text #e6edf3, text-muted #8b949e,
+   accent cyan #38bdf8, accent-deep #2563eb.
+   Bars: normal blue gradient, highlight amber, swapped red,
+   sorted green — each with a glow so it reads on dark. */
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-2: #1c2128;
+  --surface-hover: #242b34;
+  --border: #2d333b;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-deep: #2563eb;
+  color-scheme: dark;
+}
 
 * {
   box-sizing: border-box;
@@ -10,8 +27,8 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #1f2937;
-  background: #f7f7f7;
+  color: var(--text);
+  background: var(--bg);
 }
 
 .app {
@@ -20,15 +37,16 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  box-shadow: 0 0 12px rgba(0, 0, 0, 0.08);
+  background: var(--bg);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
 }
 
 /* --- Header / nav --- */
 
 .app-header {
-  background: #2c3e50;
-  color: #ffffff;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
   padding: 16px 24px;
 }
 
@@ -45,8 +63,8 @@ body {
 
 .tabs button {
   background: transparent;
-  color: #d1d5db;
-  border: 1px solid #4b5563;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 16px;
   cursor: pointer;
@@ -54,14 +72,14 @@ body {
 }
 
 .tabs button:hover {
-  background: #34495e;
-  color: #ffffff;
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .tabs button.active {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #2c3e50;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
   font-weight: 600;
 }
 
@@ -74,8 +92,8 @@ body {
 
 .app-footer {
   padding: 16px 24px;
-  border-top: 1px solid #e5e7eb;
-  color: #6b7280;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
   font-size: 0.9rem;
   text-align: center;
 }
@@ -87,17 +105,29 @@ body {
 /* --- Buttons --- */
 
 button {
-  background: #e5e7eb;
-  color: #111827;
-  border: 1px solid #d1d5db;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 14px;
   cursor: pointer;
   font-size: 0.95rem;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
 
 button:hover:not(:disabled) {
-  background: #d1d5db;
+  background: var(--surface-hover);
+  /* Hover lift — small and quick, never distracting. */
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 button:disabled {
@@ -105,20 +135,27 @@ button:disabled {
   cursor: default;
 }
 
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 button.primary {
-  background: #2c3e50;
-  border-color: #2c3e50;
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
 }
 
 button.primary:hover:not(:disabled) {
-  background: #34495e;
+  background: var(--accent-hover);
 }
 
 button.active {
-  background: #2c3e50;
-  border-color: #2c3e50;
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
 }
 
 /* --- Algorithm chips (Visualgo-style abbreviations) --- */
@@ -134,18 +171,19 @@ button.active {
   min-width: 52px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  background: #ffffff;
-  border: 1px solid #d1d5db;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
 
 .algo-picker .chip:hover:not(:disabled) {
-  background: #f3f4f6;
+  background: var(--surface-hover);
 }
 
 .algo-picker .chip.active {
-  background: #ff8c00;
-  border-color: #ff8c00;
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
 }
 
 /* --- Input row --- */
@@ -168,10 +206,22 @@ button.active {
 
 .input-row input[type="text"] {
   padding: 8px 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 1rem;
   min-width: 260px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.input-row input[type="text"]::placeholder {
+  color: var(--text-muted);
+}
+
+.input-row input[type="text"]:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
 }
 
 .input-row input.target-input {
@@ -180,15 +230,15 @@ button.active {
 }
 
 .error {
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.4);
   border-radius: 6px;
   padding: 10px 12px;
 }
 
 .note {
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.9rem;
   margin-top: -8px;
 }
@@ -204,33 +254,53 @@ button.active {
 }
 
 .canvas {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  position: relative;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   padding: 16px;
   min-height: 240px;
   overflow-x: auto;
 }
 
 .empty-note {
-  color: #6b7280;
+  color: var(--text-muted);
   font-style: italic;
   margin: 0;
 }
 
-/* --- Media controls --- */
+/* --- Media controls (stats row, buttons row, scrubber) --- */
 
 .controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Live stats — updates as playback proceeds. */
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.stats-row strong {
+  color: var(--text);
+}
+
+.controls-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .controls .speed {
@@ -241,10 +311,24 @@ button.active {
   margin-left: 8px;
 }
 
-.step-counter {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin-left: auto;
+.controls .speed input[type="range"] {
+  accent-color: var(--accent);
+}
+
+/* Progress scrubber — drag to jump to any step. The fill uses
+   the accent colour; the thumb glows. */
+.scrubber input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.scrubber input[type="range"]::-webkit-slider-thumb {
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+}
+
+.scrubber input[type="range"]::-moz-range-thumb {
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
 }
 
 /* --- Bar chart (sorting) --- */
@@ -255,8 +339,8 @@ button.active {
   gap: 6px;
   min-height: 300px;
   padding: 16px 8px 0;
-  border-bottom: 2px solid #2c3e50;
-  background: #f9fafb;
+  border-bottom: 2px solid var(--border);
+  background: var(--bg);
   border-radius: 6px 6px 0 0;
 }
 
@@ -270,16 +354,96 @@ button.active {
 }
 
 .bar {
+  position: relative;
   width: 100%;
   max-width: 48px;
-  border-radius: 4px 4px 0 0;
-  background-color: #4682b4;
+  border-radius: 6px 6px 0 0;
+  /* Height tweens smoothly when a value moves between steps. */
+  transition:
+    height 0.35s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  transform-origin: bottom center;
+}
+
+/* Bar states — vertical gradients with a glow, so they read on dark. */
+.bar--normal {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+  box-shadow:
+    0 0 12px rgba(56, 189, 248, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.bar--highlight {
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow:
+    0 0 12px rgba(245, 158, 11, 0.7),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.bar--swapped {
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+  box-shadow:
+    0 0 10px rgba(239, 68, 68, 0.6),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.bar--sorted {
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+  box-shadow:
+    0 0 12px rgba(34, 197, 94, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Pop overlay for a swapped bar. It covers the bar exactly and
+   scales up and settles (see the note in SortingVisualizer: the
+   overlay carries the step index in its key so the pop replays
+   every step, while the bar itself keeps a stable key so its
+   height can tween). */
+.bar-pop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+  pointer-events: none;
+  transform-origin: bottom center;
+  animation: bar-pop 0.35s ease;
+}
+
+@keyframes bar-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.14) translateY(-6px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Celebration wave — bars scale up in sequence, left to right.
+   Each bar's animation-delay is set inline (index * 55ms). */
+.bars.wave .bar {
+  animation: bar-wave 0.55s ease both;
+}
+
+@keyframes bar-wave {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  40% {
+    transform: scaleY(1.18) translateY(-4px);
+  }
 }
 
 .bar-value {
   font-size: 0.85rem;
   font-weight: 600;
   padding-bottom: 6px;
+  color: var(--text);
 }
 
 /* --- Array boxes (search) --- */
@@ -298,19 +462,57 @@ button.active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 2px solid #9ca3af;
+  border: 2px solid var(--border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .box.probed {
-  border-color: #ff8c00;
-  background: #fff3e0;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+  /* Pops when a box becomes the probed one (class change replays
+     the animation — a box is probed for a single step at a time). */
+  animation: box-pop 0.3s ease;
 }
 
 .box.found {
-  border-color: #27ae60;
-  background: #e6f7ec;
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.15);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+
+@keyframes box-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Celebration wave across the boxes, left to right (each box's
+   animation-delay is set inline, index * 55ms). */
+.boxes.wave .box {
+  animation: box-wave 0.5s ease both;
+}
+
+@keyframes box-wave {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.14);
+  }
 }
 
 .box-value {
@@ -320,7 +522,7 @@ button.active {
 
 .box-index {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 /* --- Stack (vertical boxes, TOP at the top) --- */
@@ -345,25 +547,32 @@ button.active {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #4682b4;
+  border: 2px solid var(--accent-deep);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   font-size: 1.1rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stack-box.highlighted {
-  border-color: #ff8c00;
-  background: #fff3e0;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
 }
 
 .stack-box.changed {
-  border-color: #e74c3c;
-  background: #fdecea;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
 }
 
 .stack-top-label {
-  color: #2c3e50;
+  color: var(--text);
   font-weight: 700;
   font-size: 0.9rem;
 }
@@ -379,7 +588,7 @@ button.active {
 }
 
 .queue-label {
-  color: #2c3e50;
+  color: var(--text);
   font-weight: 700;
   font-size: 0.85rem;
   letter-spacing: 0.05em;
@@ -397,21 +606,28 @@ button.active {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #4682b4;
+  border: 2px solid var(--accent-deep);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   font-size: 1.1rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .queue-box.highlighted {
-  border-color: #ff8c00;
-  background: #fff3e0;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
 }
 
 .queue-box.changed {
-  border-color: #e74c3c;
-  background: #fdecea;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
 }
 
 /* --- Linked list (nodes with arrows, null at the end) --- */
@@ -435,36 +651,44 @@ button.active {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #4682b4;
+  border: 2px solid var(--accent-deep);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   font-weight: 700;
   font-size: 1.1rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .list-node.highlighted {
-  border-color: #ff8c00;
-  background: #fff3e0;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
 }
 
 .list-node.changed {
-  border-color: #e74c3c;
-  background: #fdecea;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
 }
 
 .list-node.found {
-  border-color: #27ae60;
-  background: #e6f7ec;
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.15);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
 }
 
 .list-arrow {
-  color: #2c3e50;
+  color: var(--text-muted);
   font-size: 1.4rem;
   padding: 0 6px;
 }
 
 .list-null {
-  color: #6b7280;
+  color: var(--text-muted);
   font-style: italic;
   font-weight: 600;
   padding-left: 6px;
@@ -474,30 +698,54 @@ button.active {
 
 .bst-svg {
   display: block;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f9fafb;
+  background: var(--bg);
   max-width: 100%;
   height: auto;
 }
 
 .bst-edge {
-  stroke: #2c3e50;
+  stroke: var(--text-muted);
   stroke-width: 2;
 }
 
 .bst-node {
-  fill: #4682b4;
-  stroke: #2c3e50;
+  fill: var(--surface);
+  stroke: var(--accent-deep);
   stroke-width: 1.5;
+  /* Scale around the node's own centre when it pops, and tween
+     the fill when its state changes. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.2s ease;
 }
 
 .bst-node.highlighted {
-  fill: #ff8c00;
+  fill: #f59e0b;
+  animation: node-pop 0.35s ease;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.9));
+}
+
+/* Dark label on the amber node so the value stays readable. */
+.bst-node.highlighted + .bst-node-label {
+  fill: var(--bg);
+}
+
+@keyframes node-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .bst-node-label {
-  fill: #ffffff;
+  fill: var(--text);
   font-size: 14px;
   font-weight: 700;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -506,37 +754,39 @@ button.active {
 /* --- Status line --- */
 
 .message {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 6px;
   padding: 12px;
   min-height: 48px;
   margin: 0 0 16px;
+  color: var(--text);
 }
 
 /* --- Pseudocode panel --- */
 
 .code-panel {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .code-panel h3 {
   margin: 0;
   padding: 10px 16px;
-  background: #f3f4f6;
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 1rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border);
 }
 
 .code-panel ol {
   margin: 0;
   padding: 12px 16px 12px 40px;
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--surface);
+  color: var(--text-muted);
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 0.95rem;
   line-height: 1.7;
@@ -548,8 +798,14 @@ button.active {
 }
 
 .code-panel li.active {
-  background: #fff3b0;
-  font-weight: 600;
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--text);
+  font-weight: 700;
+  /* Stronger highlight: a left accent border (via inset shadow
+     so the line does not shift) plus a soft edge. */
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 0 0 1px rgba(56, 189, 248, 0.25);
 }
 
 .code-panel code {
@@ -597,26 +853,46 @@ button.active {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 2px solid #9ca3af;
+  border: 2px solid var(--border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   padding: 6px 12px;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .hash-row.highlighted {
-  border-color: #ff8c00;
-  background: #fff3e0;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  /* The highlighted bucket pulses while it is highlighted. */
+  animation: bucket-pulse 1s ease-out infinite;
 }
 
 .hash-row.placed {
-  border-color: #e74c3c;
-  background: #fdecea;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+}
+
+@keyframes bucket-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
 }
 
 .hash-index {
   width: 28px;
   text-align: right;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -630,34 +906,47 @@ button.active {
 
 .graph-svg {
   display: block;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f9fafb;
+  background: var(--bg);
   max-width: 100%;
   height: auto;
 }
 
 .graph-edge {
-  stroke: #2c3e50;
+  stroke: var(--text-muted);
   stroke-width: 2;
 }
 
 .graph-node {
-  fill: #4682b4;
-  stroke: #2c3e50;
+  fill: var(--surface);
+  stroke: var(--accent-deep);
   stroke-width: 1.5;
+  /* Scale around the node's own centre when it pops, and tween
+     the fill when its state changes. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.2s ease;
 }
 
 .graph-node.highlighted {
-  fill: #ff8c00;
+  fill: #f59e0b;
+  animation: node-pop 0.35s ease;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.9));
+}
+
+/* Dark label on the amber / green node so the id stays readable. */
+.graph-node.highlighted + .graph-node-label,
+.graph-node.visited + .graph-node-label {
+  fill: var(--bg);
 }
 
 .graph-node.visited {
-  fill: #27ae60;
+  fill: #22c55e;
 }
 
 .graph-node-label {
-  fill: #ffffff;
+  fill: var(--text);
   font-size: 14px;
   font-weight: 700;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -667,25 +956,25 @@ button.active {
 
 .quiz-start,
 .quiz-score {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   padding: 16px;
   max-width: 640px;
 }
 
 .quiz-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   padding: 16px;
   max-width: 640px;
 }
 
 .quiz-progress {
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.9rem;
   margin: 0 0 8px;
 }
@@ -706,22 +995,24 @@ button.active {
 .quiz-option {
   text-align: left;
   padding: 10px 14px;
-  background: #ffffff;
+  background: var(--surface-2);
 }
 
 .quiz-option:hover:not(:disabled) {
-  background: #f3f4f6;
+  background: var(--surface-hover);
 }
 
 .quiz-option.correct {
-  border-color: #27ae60;
-  background: #e6f7ec;
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
   font-weight: 600;
 }
 
 .quiz-option.wrong {
-  border-color: #e74c3c;
-  background: #fdecea;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
 }
 
 .quiz-option.disabled {
@@ -729,7 +1020,7 @@ button.active {
 }
 
 .quiz-feedback {
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border);
   padding-top: 12px;
 }
 
@@ -739,7 +1030,7 @@ button.active {
 }
 
 .quiz-explanation {
-  color: #374151;
+  color: var(--text-muted);
   margin: 0 0 12px;
 }
 
@@ -755,7 +1046,7 @@ button.active {
 
 .aux-panel {
   margin-top: 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border);
   padding-top: 12px;
 }
 
@@ -767,7 +1058,7 @@ button.active {
   margin: 0 0 8px;
   font-size: 0.9rem;
   font-weight: 700;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .aux-boxes {
@@ -780,16 +1071,17 @@ button.active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 2px solid #4682b4;
+  border: 2px solid var(--accent-deep);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   padding: 6px 8px;
   min-width: 52px;
 }
 
 .aux-index {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 .aux-value {
@@ -811,25 +1103,25 @@ button.active {
   gap: 4px;
   flex: 1 1 0;
   min-width: 44px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f9fafb;
+  background: var(--surface);
   padding: 6px 4px;
   min-height: 64px;
 }
 
 .bucket-label {
   font-weight: 700;
-  color: #2c3e50;
-  border-bottom: 1px solid #d1d5db;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
   width: 100%;
   text-align: center;
   padding-bottom: 4px;
 }
 
 .bucket-value {
-  background: #4682b4;
-  color: #ffffff;
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+  color: var(--text);
   border-radius: 4px;
   padding: 2px 8px;
   font-weight: 600;
@@ -837,17 +1129,17 @@ button.active {
 }
 
 .bucket-empty {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 0.9rem;
 }
 
 /* --- e-Lectures --- */
 
 .lecture-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   padding: 20px;
   max-width: 720px;
   margin-bottom: 16px;
@@ -856,7 +1148,7 @@ button.active {
 .lecture-slide-title {
   margin: 0 0 12px;
   font-size: 1.3rem;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .lecture-body {
@@ -892,15 +1184,333 @@ button.active {
   min-width: 14px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid #9ca3af;
-  background: #ffffff;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
 .lecture-dot:hover:not(:disabled) {
-  background: #e5e7eb;
+  background: var(--surface-hover);
 }
 
 .lecture-dot.active {
-  background: #ff8c00;
-  border-color: #ff8c00;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* --- Completion celebration: confetti burst over the canvas --- */
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  border-radius: 2px;
+  animation: confetti-fall linear both;
+}
+
+.confetti-piece.round {
+  border-radius: 50%;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(340px) rotate(540deg);
+    opacity: 0.2;
+  }
+}
+
+/* --- Respect reduced motion: no pops, waves, pulses or confetti --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-pop,
+  .bars.wave .bar,
+  .boxes.wave .box,
+  .box.probed,
+  .bst-node.highlighted,
+  .graph-node.highlighted,
+  .hash-row.highlighted,
+  .confetti-piece {
+    animation: none !important;
+  }
+}
+
+/* --- Graph edge weight labels + Dijkstra distances table --- */
+
+.graph-edge-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Distances table reuses the aux-box styles; settled nodes get a
+   green border, the node being settled an amber one. */
+.aux-box.dist-settled {
+  border-color: #22c55e;
+}
+
+.aux-box.dist-current {
+  border-color: #f59e0b;
+}
+
+/* --- My Progress view --- */
+
+.progress-name-card {
+  margin-bottom: 16px;
+}
+
+.progress-name-row {
+  margin-bottom: 0;
+}
+
+.progress-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.progress-name button {
+  margin-left: 8px;
+}
+
+.progress-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.progress-stat {
+  flex: 1 1 160px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.progress-stat-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.progress-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  max-width: 720px;
+}
+
+.progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 16px;
+}
+
+.progress-row-label {
+  font-weight: 700;
+  min-width: 110px;
+}
+
+.progress-row-quiz,
+.progress-row-lecture {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.progress-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-reset-hint {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* --- Mobile layout (768px and 480px breakpoints) ---
+   Layout only — no behaviour changes, desktop layout untouched. */
+
+@media (max-width: 768px) {
+  .app-main {
+    padding: 12px;
+  }
+
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .app-header h1 {
+    font-size: 1.3rem;
+  }
+
+  /* Nav: horizontally scrollable, no wrap — all 13 modules stay
+     reachable without stacking into a tall column. */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .tabs button {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  /* Inputs: full-width and stacked. */
+  .input-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .input-row label {
+    width: 100%;
+  }
+
+  .input-row input[type="text"],
+  .input-row input.target-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .input-row button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Touch-sized controls; Play/Pause/Step stay in one row that wraps. */
+  .controls-row button,
+  .algo-picker .chip,
+  .quiz-option {
+    min-height: 44px;
+  }
+
+  .controls .speed {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .controls .speed input[type="range"] {
+    flex: 1;
+  }
+
+  /* Bars scale down. */
+  .bars {
+    gap: 3px;
+    min-height: 220px;
+    padding: 12px 4px 0;
+  }
+
+  .bar-wrap {
+    min-width: 16px;
+  }
+
+  .bar {
+    max-width: 36px;
+  }
+
+  /* Trees (SVG): keep their 560px width and scroll horizontally
+     inside the canvas card instead of shrinking unreadably. */
+  .bst-svg,
+  .graph-svg {
+    max-width: none;
+    width: 560px;
+  }
+
+  /* Quiz, lectures, hash buckets, aux panel: full-width, wrap or
+     scroll where a table would otherwise overflow. */
+  .quiz-card,
+  .quiz-start,
+  .quiz-score,
+  .lecture-card,
+  .lecture-nav,
+  .hash-table,
+  .progress-rows {
+    max-width: 100%;
+  }
+
+  .lecture-nav {
+    gap: 8px;
+  }
+
+  .message {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-main {
+    padding: 8px;
+  }
+
+  .app-header {
+    padding: 10px 12px;
+  }
+
+  .app-footer {
+    padding: 12px;
+  }
+
+  /* Bars: hide the per-bar value label when the bars are too
+     narrow to show it — the status line still names the values. */
+  .bar-value {
+    display: none;
+  }
+
+  .bars {
+    min-height: 180px;
+  }
+
+  .bar-wrap {
+    min-width: 12px;
+  }
+
+  .stats-row {
+    font-size: 0.85rem;
+    gap: 6px 12px;
+  }
+
+  .lecture-slide-title {
+    font-size: 1.15rem;
+  }
+
+  .lecture-body {
+    font-size: 1rem;
+  }
+
+  .progress-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .progress-row-label {
+    min-width: 0;
+  }
 }

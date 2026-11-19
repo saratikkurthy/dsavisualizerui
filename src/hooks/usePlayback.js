@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 //   const playback = usePlayback(steps);
 //   // playback.currentStep, playback.stepIndex, playback.isPlaying,
 //   // playback.speed, playback.play/pause/togglePlay/stepForward/
-//   // stepBack/reset/setSpeed
+//   // stepBack/reset/setSpeed/goTo
 //
 // Callers must call playback.reset() after loading a new trace, so
 // the index goes back to step 0. Keyboard: Space = play/pause,
@@ -68,6 +68,19 @@ export default function usePlayback(steps) {
     setStepIndex(0);
   }
 
+  // Jump straight to a step (the progress scrubber). Clamps to
+  // [0, total - 1] and pauses playback while scrubbing, so the
+  // timer does not fight the drag.
+  function goTo(index) {
+    setIsPlaying(false);
+    if (total === 0) {
+      setStepIndex(0);
+      return;
+    }
+    const n = Number.isFinite(index) ? Math.floor(index) : 0;
+    setStepIndex(Math.max(0, Math.min(n, total - 1)));
+  }
+
   // Keyboard shortcuts (shared by all visualizers).
   useEffect(() => {
     function onKeyDown(e) {
@@ -101,6 +114,7 @@ export default function usePlayback(steps) {
     stepForward,
     stepBack,
     reset,
+    goTo,
     setSpeed,
   };
 }
