@@ -37,6 +37,15 @@ import { parseShareParams } from '../lib/shareLink.js';
 //   After an update the values input is refreshed from the final
 //   tree's leaves (like RBT after insert/delete), so updates can
 //   be repeated without retyping.
+//
+// Fenwick Tree (Phase 16) is a fourth tab, not a nav module.
+// The BIT is 1-based: BIT[0] is unused and stays 0, kept in
+// `Step.data` so indices line up. `highlight` is the list of
+// BIT indices the step touches. Three operations behind one
+// selector — Build, Prefix sum, Update — with a 1-based index
+// input and a delta input (Update only). No SVG tree is drawn:
+// a Fenwick tree is an array, so the canvas shows the BIT
+// strip (reusing the aux-box styles) instead.
 
 const PSEUDOCODE = {
   build: [
@@ -61,11 +70,28 @@ const PSEUDOCODE = {
     '  while i >= 1: tree[i] = tree[2i] + tree[2i+1]',
     '  // walk up to the root',
   ],
+  // Fenwick Tree: the backend emits line 2 for every step
+  // (build, prefix and update walks alike), so line 2 is the
+  // walk line — touch BIT[i], then strip (prefix) or add
+  // (update) the lowest set bit. The tree is 1-based.
+  fenwick: [
+    'Fenwick tree (1-based): BIT[0] is unused',
+    '  walk i: touch BIT[i], then strip (prefix) or add (update) the lowest set bit',
+    '  prefix(i) sums the touched cells; update(i, delta) adds delta to them',
+    '  // build: add each value with the update walk',
+  ],
 };
 
 const MODE_LABELS = {
   build: 'Build',
   query: 'Range Sum',
+  update: 'Update',
+  fenwick: 'Fenwick Tree',
+};
+
+const FENWICK_OP_LABELS = {
+  build: 'Build',
+  prefix: 'Prefix sum',
   update: 'Update',
 };
 
@@ -74,6 +100,14 @@ const DEFAULT_LEFT = '1';
 const DEFAULT_RIGHT = '4';
 const DEFAULT_INDEX = '2';
 const DEFAULT_VALUE = '10';
+// Fenwick defaults (Phase 16 design §A8): operation Prefix,
+// index 4 (1-based). Delta default 2 matches the §A3 update
+// example (index 2, delta +2).
+const FENWICK_DEFAULT_OP = 'prefix';
+const FENWICK_DEFAULT_INDEX = '4';
+const FENWICK_DEFAULT_DELTA = '2';
+const FENWICK_MAX_VALUES = 8;
+const FENWICK_MAX_ABS_VALUE = 99;
 const MAX_VALUES = 8;
 const MAX_ABS_VALUE = 999;
 const SVG_WIDTH = 560;
@@ -102,7 +136,17 @@ export default function SegmentTreeVisualizer({ initialInput }) {
   const shareParams = parseShareParams();
   const initialMode = (() => {
     const m = shareParams.mode;
-    return m && MODE_LABELS[m] ? m : 'build';
+    if (m && MODE_LABELS[m]) return m;
+    // A lecture "Try it live" click carries only an input
+    // string, so the Fenwick slides' canonical input opens the
+    // Fenwick tab (the Phase 15 DP pattern). NOTE: the design
+    // doc's '1,3,5,7,9,11' is NOT used here — it collides with
+    // the segment-tree build/query slides' tryIt inputs, so the
+    // visualizer could not tell them apart. The Fenwick slides
+    // use '5,12,7,19,3' instead (the other verified §A3
+    // example, prefix(5) = 46).
+    if (initialInput === '5,12,7,19,3') return 'fenwick';
+    return 'build';
   })();
   const [mode, setMode] = useState(initialMode);
   const [valuesInput, setValuesInput] = useState(
@@ -127,6 +171,26 @@ export default function SegmentTreeVisualizer({ initialInput }) {
     /^-?\d+$/.test(shareParams.value || '')
       ? shareParams.value
       : DEFAULT_VALUE,
+  );
+  // Fenwick Tree state (Phase 16): the operation selector, the
+  // 1-based index, and the update delta. The index is shared
+  // by the Prefix and Update operations.
+  const [fenwickOp, setFenwickOp] = useState(
+    shareParams.op &&
+      FENWICK_OP_LABELS[shareParams.op] &&
+      initialMode === 'fenwick'
+      ? shareParams.op
+      : FENWICK_DEFAULT_OP,
+  );
+  const [fenwickIndexInput, setFenwickIndexInput] = useState(
+    /^-?\d+$/.test(shareParams.index || '') && initialMode === 'fenwick'
+      ? shareParams.index
+      : FENWICK_DEFAULT_INDEX,
+  );
+  const [fenwickDeltaInput, setFenwickDeltaInput] = useState(
+    /^-?\d+$/.test(shareParams.value || '') && initialMode === 'fenwick'
+      ? shareParams.value
+      : FENWICK_DEFAULT_DELTA,
   );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
@@ -214,7 +278,100 @@ export default function SegmentTreeVisualizer({ initialInput }) {
   async function runSolve(which = mode) {
     if (which === 'query') return runQuery();
     if (which === 'update') return runUpdate();
+    if (which === 'fenwick') return runFenwick();
     return runBuild();
+  }
+
+  // Fenwick validation (Phase 16 design §A3): 1..8 values,
+  // |value| <= 99 — tighter than the segment tree's 999, and
+  // the BIT is 1-based, so the index is 1..n (not 0..n-1).
+  function readFenwickValues() {
+    const values = parseNumbers(valuesInput);
+    if (values.length === 0) {
+      setError('Enter at least one value.');
+      return null;
+    }
+    if (values.some((v) => !Number.isFinite(v))) {
+      setError('Values must be numbers.');
+      return null;
+    }
+    if (values.length > FENWICK_MAX_VALUES) {
+      setError(
+        `At most ${FENWICK_MAX_VALUES} values — the BIT must stay drawable.`,
+      );
+      return null;
+    }
+    if (values.some((v) => Math.abs(v) > FENWICK_MAX_ABS_VALUE)) {
+      setError(
+        `Values must be between -${FENWICK_MAX_ABS_VALUE} and ${FENWICK_MAX_ABS_VALUE}.`,
+      );
+      return null;
+    }
+    return values;
+  }
+
+  function readFenwickIndex(values) {
+    const index = Number(fenwickIndexInput.trim());
+    if (!Number.isInteger(index) || index < 1 || index > values.length) {
+      setError(
+        `The index is 1-based and must stay inside 1..${values.length} for ${values.length} values.`,
+      );
+      return null;
+    }
+    return index;
+  }
+
+  async function runFenwick() {
+    const values = readFenwickValues();
+    if (!values) return;
+    let endpoint = '/api/fenwick/build';
+    let body = { values };
+    if (fenwickOp === 'prefix') {
+      const index = readFenwickIndex(values);
+      if (index === null) return;
+      endpoint = '/api/fenwick/prefix';
+      body = { values, index };
+    } else if (fenwickOp === 'update') {
+      const index = readFenwickIndex(values);
+      if (index === null) return;
+      const delta = Number(fenwickDeltaInput.trim());
+      if (!Number.isInteger(delta)) {
+        setError('The delta must be a whole number.');
+        return;
+      }
+      if (delta === 0) {
+        setError('Delta must not be 0.');
+        return;
+      }
+      if (Math.abs(delta) > FENWICK_MAX_ABS_VALUE) {
+        setError(
+          `The delta must be between -${FENWICK_MAX_ABS_VALUE} and ${FENWICK_MAX_ABS_VALUE}.`,
+        );
+        return;
+      }
+      endpoint = '/api/fenwick/update';
+      body = { values, index, value: delta };
+    }
+    setError('');
+    setLoading(true);
+    playback.pause();
+    try {
+      const data = await postTrace(endpoint, body);
+      const list = Array.isArray(data.steps) ? data.steps : [];
+      if (list.length === 0) {
+        setError('The backend returned no steps for this Fenwick operation.');
+      }
+      setSteps(list);
+      setSolved({ mode: 'fenwick', values, op: fenwickOp });
+      playback.reset();
+    } catch (err) {
+      setError(err.message);
+      setSteps([]);
+      setSolved(null);
+      playback.reset();
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function runBuild() {
@@ -442,22 +599,89 @@ export default function SegmentTreeVisualizer({ initialInput }) {
             </label>
           </>
         )}
+        {mode === 'fenwick' && (
+          <>
+            <label>
+              Operation:
+              <select
+                value={fenwickOp}
+                onChange={(e) => {
+                  setFenwickOp(e.target.value);
+                  setSteps([]);
+                  setError('');
+                  setSolved(null);
+                  playback.reset();
+                }}
+                aria-label="Fenwick operation"
+              >
+                {Object.keys(FENWICK_OP_LABELS).map((key) => (
+                  <option key={key} value={key}>
+                    {FENWICK_OP_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Index (1-based):
+              <input
+                type="text"
+                className="target-input"
+                value={fenwickIndexInput}
+                onChange={(e) => setFenwickIndexInput(e.target.value)}
+                placeholder="4"
+              />
+            </label>
+            {fenwickOp === 'update' && (
+              <label>
+                Delta:
+                <input
+                  type="text"
+                  className="target-input"
+                  value={fenwickDeltaInput}
+                  onChange={(e) => setFenwickDeltaInput(e.target.value)}
+                  placeholder="2"
+                />
+              </label>
+            )}
+          </>
+        )}
         <button
           type="button"
           className="primary"
           onClick={() => runSolve()}
           disabled={loading}
         >
-          {loading ? 'Loading…' : mode === 'build' ? 'Build' : mode === 'query' ? 'Query' : 'Update'}
+          {loading
+            ? 'Loading…'
+            : mode === 'build'
+              ? 'Build'
+              : mode === 'query'
+                ? 'Query'
+                : mode === 'update'
+                  ? 'Update'
+                  : FENWICK_OP_LABELS[fenwickOp]}
         </button>
         <ShareButton
           getParams={() => ({
             module: 'segmenttree',
             mode,
             values: valuesInput,
-            index: mode === 'query' ? leftInput : mode === 'update' ? indexInput : undefined,
+            index:
+              mode === 'query'
+                ? leftInput
+                : mode === 'update'
+                  ? indexInput
+                  : mode === 'fenwick'
+                    ? fenwickIndexInput
+                    : undefined,
             target: mode === 'query' ? rightInput : undefined,
-            value: mode === 'update' ? valueInput : undefined,
+            value:
+              mode === 'update'
+                ? valueInput
+                : mode === 'fenwick' && fenwickOp === 'update'
+                  ? fenwickDeltaInput
+                  : undefined,
+            op: mode === 'fenwick' ? fenwickOp : undefined,
           })}
         />
       </div>
@@ -472,7 +696,13 @@ export default function SegmentTreeVisualizer({ initialInput }) {
             ? 'No tree yet — enter values, then click Build.'
             : mode === 'query'
               ? 'No query yet — enter values and a range, then click Query.'
-              : 'No update yet — enter values, a position and a new value, then click Update.'}
+              : mode === 'update'
+                ? 'No update yet — enter values, a position and a new value, then click Update.'
+                : fenwickOp === 'build'
+                  ? 'No BIT yet — enter values, then click Build.'
+                  : fenwickOp === 'prefix'
+                    ? 'No prefix sum yet — enter values and a 1-based index, then click Prefix sum.'
+                    : 'No update yet — enter values, a 1-based index and a delta, then click Update.'}
         </p>
       )}
 
@@ -484,68 +714,98 @@ export default function SegmentTreeVisualizer({ initialInput }) {
               className={celebrating ? 'canvas celebrating' : 'canvas'}
             >
               {celebrating && <Confetti />}
-              {nodes.length === 0 ? (
-                <p className="empty-note">Tree is empty.</p>
-              ) : (
-                <svg
-                  className="bst-svg"
-                  width={SVG_WIDTH}
-                  height={SVG_HEIGHT}
-                  viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-                  role="img"
-                  aria-label="Segment tree"
-                >
-                  {edges.map((edge, i) => {
-                    const from = byId[edge.from];
-                    const to = byId[edge.to];
-                    if (!from || !to) return null;
-                    return (
-                      <line
-                        key={`e-${i}`}
-                        x1={from.x}
-                        y1={from.y}
-                        x2={to.x}
-                        y2={to.y}
-                        className="bst-edge"
-                      />
-                    );
-                  })}
-                  {nodes.map((node) => (
-                    <g key={node.id}>
-                      <circle
-                        cx={node.x}
-                        cy={node.y}
-                        r={NODE_RADIUS}
-                        className={nodeClass(node.id)}
-                      />
-                      <text
-                        x={node.x}
-                        y={node.y}
-                        className="bst-node-label"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                      >
-                        {node.value}
-                      </text>
-                    </g>
-                  ))}
-                </svg>
-              )}
-              {/* Tree array: index 0 is unused (kept as 0 so array
-                  positions match tree indices); the highlighted
-                  cells are the tree nodes this step touches. */}
-              {treeArray.length > 0 && (
-                <div className="aux-panel">
-                  <p className="aux-title">Tree array (index 0 unused):</p>
-                  <div className="aux-boxes">
-                    {treeArray.map((value, i) => (
-                      <div className={arrayCellClass(i)} key={i}>
-                        <span className="aux-index">tree[{i}]</span>
-                        <span className="aux-value">{value}</span>
+              {mode === 'fenwick' ? (
+                <>
+                  {/* Fenwick BIT array: index 0 is unused (kept as
+                      0 so array positions match BIT indices);
+                      the highlighted cells are the BIT indices
+                      this step touches. No SVG tree — a Fenwick
+                      tree is an array, not a drawn tree. */}
+                  {treeArray.length > 0 ? (
+                    <div className="aux-panel">
+                      <p className="aux-title">BIT array (1-based — BIT[0] is unused):</p>
+                      <div className="aux-boxes">
+                        {treeArray.map((value, i) => (
+                          <div className={arrayCellClass(i)} key={i}>
+                            <span className="aux-index">BIT[{i}]</span>
+                            <span className="aux-value">{value}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    </div>
+                  ) : (
+                    <p className="empty-note">BIT is empty.</p>
+                  )}
+                  <p className="kmp-phase">
+                    Fenwick tree — 1-based: BIT[0] stays 0. Prefix sums strip the lowest set bit; updates add it.
+                  </p>
+                </>
+              ) : (
+                <>
+                  {nodes.length === 0 ? (
+                    <p className="empty-note">Tree is empty.</p>
+                  ) : (
+                    <svg
+                      className="bst-svg"
+                      width={SVG_WIDTH}
+                      height={SVG_HEIGHT}
+                      viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+                      role="img"
+                      aria-label="Segment tree"
+                    >
+                      {edges.map((edge, i) => {
+                        const from = byId[edge.from];
+                        const to = byId[edge.to];
+                        if (!from || !to) return null;
+                        return (
+                          <line
+                            key={`e-${i}`}
+                            x1={from.x}
+                            y1={from.y}
+                            x2={to.x}
+                            y2={to.y}
+                            className="bst-edge"
+                          />
+                        );
+                      })}
+                      {nodes.map((node) => (
+                        <g key={node.id}>
+                          <circle
+                            cx={node.x}
+                            cy={node.y}
+                            r={NODE_RADIUS}
+                            className={nodeClass(node.id)}
+                          />
+                          <text
+                            x={node.x}
+                            y={node.y}
+                            className="bst-node-label"
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                          >
+                            {node.value}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
+                  )}
+                  {/* Tree array: index 0 is unused (kept as 0 so array
+                      positions match tree indices); the highlighted
+                      cells are the tree nodes this step touches. */}
+                  {treeArray.length > 0 && (
+                    <div className="aux-panel">
+                      <p className="aux-title">Tree array (index 0 unused):</p>
+                      <div className="aux-boxes">
+                        {treeArray.map((value, i) => (
+                          <div className={arrayCellClass(i)} key={i}>
+                            <span className="aux-index">tree[{i}]</span>
+                            <span className="aux-value">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <PseudocodePanel

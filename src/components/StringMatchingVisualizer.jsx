@@ -34,6 +34,19 @@ import { parseShareParams } from '../lib/shareLink.js';
 // characters matched, were a spurious hit, or the pattern was
 // found. The KMP phase logic below is only used when the KMP
 // tab is selected.
+//
+// Boyer-Moore (Phase 16) has a simpler trace: one step per
+// window with `Step.data` = [s] (window start) and
+// `highlight` = [textIndex, patternIndex] — the two cells
+// being compared, right to left. The step message carries
+// both shift proposals.
+//
+// Z-algorithm (Phase 16) has two phases in one list of steps.
+// Phase 1 builds the Z-array on S = pattern + '#' + text:
+// `Step.data` is the Z array built so far (uncomputed entries
+// 0) and `highlight` is [i, z[i]]. Phase 2 records matches:
+// `Step.data` is the full Z array and `highlight` is
+// [textIndex]. Line 2 is a Z[i] step, line 3 a match step.
 
 const PSEUDOCODE = {
   kmp: [
@@ -56,11 +69,39 @@ const PSEUDOCODE = {
     '  if the hashes match: verify the characters',
     '  // hash match alone is not a match — check the text',
   ],
+  // Boyer-Moore: the backend emits line 2 for mismatch steps
+  // (compare + shift) and line 3 for the found step, so line 2
+  // is the compare/shift line and line 3 the found line.
+  boyermoore: [
+    'BoyerMoore(text, pattern)',
+    '  compare from the right; on mismatch shift = max(bad-char, good-suffix, 1)',
+    '  all characters agree — pattern found at index s',
+    '  // shift by shift[0] and keep searching for more matches',
+  ],
+  // Z-algorithm: the backend emits line 2 for Z[i] steps and
+  // line 3 for match steps, so line 2 is the build line and
+  // line 3 the match line.
+  zalgorithm: [
+    'ZAlgorithm(text, pattern)',
+    "  S = pattern + '#' + text; build Z with the [l, r] window",
+    '  Z[i] == pattern length — match at text index i - m - 1',
+    '  // matches are the positions with Z = pattern length',
+  ],
 };
 
 const PROBLEM_LABELS = {
   kmp: 'KMP',
   rabinkarp: 'Rabin-Karp',
+  boyermoore: 'Boyer-Moore',
+  zalgorithm: 'Z-Algorithm',
+};
+
+// Canonical example per problem — used when the user switches
+// tabs (the SortingVisualizer ALGO_DEFAULT_INPUT precedent)
+// and as the lecture tryIt inputs.
+const PROBLEM_DEFAULTS = {
+  boyermoore: ['ABAAABCD', 'ABC'],
+  zalgorithm: ['aabcaabxaaaz', 'aab'],
 };
 
 const DEFAULT_TEXT = 'ABABDABACDABABCABAB';
@@ -86,7 +127,7 @@ function findSearchBoundary(steps) {
   return steps.length;
 }
 
-export default function StringMatchingVisualizer() {
+export default function StringMatchingVisualizer({ initialInput }) {
   // Share link params (Phase 13):
   // ?words=ABABDABACDABABCABAB,ABABCABAB&autorun=1.
   // Params that fail to parse are ignored (the defaults are used).
@@ -94,8 +135,17 @@ export default function StringMatchingVisualizer() {
   // pattern containing a comma still parses (only the text is
   // taken before it; a comma in the pattern would be lost, which
   // is acceptable for a share link — the user can retype it).
+  // A lecture "Try it live" input ('text,pattern') takes
+  // precedence over a share link's words (the DP precedent).
   const shareParams = parseShareParams();
   const initialWords = (() => {
+    if (initialInput && initialInput.indexOf(',') > 0) {
+      const comma = initialInput.indexOf(',');
+      return [
+        initialInput.slice(0, comma),
+        initialInput.slice(comma + 1),
+      ];
+    }
     if (!shareParams.words) return null;
     const comma = shareParams.words.indexOf(',');
     if (comma < 0) return null;
@@ -116,9 +166,15 @@ export default function StringMatchingVisualizer() {
   );
   // Problem selector (Phase 15): ?problem=kmp|rabinkarp. The
   // default is KMP; the tabs mirror DPVisualizer's problem tabs.
+  // A lecture "Try it live" click carries only an input string,
+  // so the BM / Z slides' canonical inputs select their tab
+  // (the Phase 15 DP pattern) — anything else keeps KMP.
   const initialProblem = (() => {
     const p = shareParams.problem;
-    return p && PROBLEM_LABELS[p] ? p : 'kmp';
+    if (p && PROBLEM_LABELS[p]) return p;
+    if (initialInput === 'ABAAABCD,ABC') return 'boyermoore';
+    if (initialInput === 'aabcaabxaaaz,aab') return 'zalgorithm';
+    return 'kmp';
   })();
   const [problem, setProblem] = useState(initialProblem);
   const [steps, setSteps] = useState([]);
@@ -207,6 +263,14 @@ export default function StringMatchingVisualizer() {
   function switchProblem(next) {
     if (next === problem) return;
     setProblem(next);
+    // Boyer-Moore and Z get their canonical examples so the
+    // visualizer shows the interesting case right away (the
+    // SortingVisualizer ALGO_DEFAULT_INPUT precedent); KMP /
+    // Rabin-Karp keep whatever input is already there.
+    if (PROBLEM_DEFAULTS[next]) {
+      setTextInput(PROBLEM_DEFAULTS[next][0]);
+      setPatternInput(PROBLEM_DEFAULTS[next][1]);
+    }
     setSteps([]);
     setError('');
     setSolved(null);
@@ -325,6 +389,73 @@ export default function StringMatchingVisualizer() {
       rkPatternHash === rkWindowHash
     ) {
       return 'kmp-cell kmp-current';
+    }
+    return 'kmp-cell';
+  }
+
+  // Boyer-Moore view (Phase 16): Step.data = [s] (window
+  // start); highlight = [textIndex, patternIndex]. The pattern
+  // row is aligned at the window start; the compared cells are
+  // highlighted, and a found match is green.
+  //
+  // The final step's data is the LAST window scanned, not a
+  // match (the backend emits highlight [] there), so the green
+  // windows are derived from the line-3 (found) steps at or
+  // before the current step — never from the final step's data.
+  const bmWindowStart =
+    problem === 'boyermoore' && step && Array.isArray(step.data)
+      ? step.data[0]
+      : null;
+  const bmTextIndex =
+    problem === 'boyermoore' && highlight.length >= 1 ? highlight[0] : null;
+  const bmPatternIndex =
+    problem === 'boyermoore' && highlight.length >= 2 ? highlight[1] : null;
+  const bmMatchedStarts =
+    problem === 'boyermoore'
+      ? steps
+          .slice(0, stepIndex + 1)
+          .filter((s) => s && s.line === 3 && Array.isArray(s.data))
+          .map((s) => s.data[0])
+          .filter((v) => Number.isFinite(v))
+      : [];
+  const bmStepFound =
+    problem === 'boyermoore' && step && step.line === 3;
+
+  function bmTextCellClass(i) {
+    if (
+      bmMatchedStarts.some(
+        (s) => i >= s && i < s + pattern.length,
+      )
+    ) {
+      return 'kmp-cell kmp-match';
+    }
+    if (bmTextIndex === i) return 'kmp-cell kmp-current';
+    return 'kmp-cell';
+  }
+
+  function bmPatternCellClass(j) {
+    if (bmStepFound) return 'kmp-cell kmp-match';
+    if (bmPatternIndex === j) return 'kmp-cell kmp-current';
+    return 'kmp-cell';
+  }
+
+  // Z-algorithm view (Phase 16): the S row is
+  // pattern + '#' + text; Step.data is the Z array built so
+  // far. Phase 1 steps (line 2) carry highlight = [i, z[i]]
+  // (an index into S); match steps (line 3) carry
+  // highlight = [textIndex], whose S index is m + 1 + t.
+  const zIsMatch =
+    problem === 'zalgorithm' && step && step.line === 3;
+  const zCurrentS =
+    problem === 'zalgorithm' && highlight.length >= 1
+      ? zIsMatch
+        ? pattern.length + 1 + highlight[0]
+        : highlight[0]
+      : null;
+
+  function zCellClass(i) {
+    if (zCurrentS === i) {
+      return zIsMatch ? 'kmp-cell kmp-match' : 'kmp-cell kmp-current';
     }
     return 'kmp-cell';
   }
@@ -454,6 +585,69 @@ export default function StringMatchingVisualizer() {
                   </div>
                   <p className="kmp-phase">
                     Rolling hash — the window slides one character at a time; a hash match is only a candidate, so the characters are verified before a match is reported (window 6 matches the hash but not the text).
+                  </p>
+                </>
+              ) : problem === 'boyermoore' ? (
+                <>
+                  {/* Boyer-Moore rows: text with the compared cell
+                      highlighted, pattern aligned at the window
+                      start (Step.data[0]). */}
+                  <div className="kmp-rows">
+                    <div className="kmp-row" aria-label="Text">
+                      <span className="kmp-row-label">text</span>
+                      {text.split('').map((ch, i) => (
+                        <span className={bmTextCellClass(i)} key={i}>
+                          <span className="kmp-index">{i}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="kmp-row" aria-label="Pattern">
+                      <span className="kmp-row-label">pattern</span>
+                      {Array.from({ length: Math.max(0, bmWindowStart ?? 0) }).map((_, i) => (
+                        <span className="kmp-cell kmp-spacer" key={`s-${i}`} aria-hidden="true" />
+                      ))}
+                      {pattern.split('').map((ch, j) => (
+                        <span className={bmPatternCellClass(j)} key={j}>
+                          <span className="kmp-index">{j}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="kmp-phase">
+                    Comparing from the right — on a mismatch the pattern jumps by the larger of the bad-character and good-suffix shifts, never by one (the bad-character rule can even propose a negative shift).
+                  </p>
+                </>
+              ) : problem === 'zalgorithm' ? (
+                <>
+                  {/* Z-algorithm rows: the S row (pattern + '#' +
+                      text) with the Z-array strip below it — the
+                      strip is Step.data, the array built so far. */}
+                  <div className="kmp-rows">
+                    <div className="kmp-row" aria-label="S = pattern + '#' + text">
+                      <span className="kmp-row-label">S</span>
+                      {(pattern + '#' + text).split('').map((ch, i) => (
+                        <span className={zCellClass(i)} key={i}>
+                          <span className="kmp-index">{i}</span>
+                          <span className="kmp-char">{ch}</span>
+                        </span>
+                      ))}
+                    </div>
+                    {lps.length > 0 && (
+                      <div className="kmp-row" aria-label="Z array">
+                        <span className="kmp-row-label">Z</span>
+                        {lps.map((value, i) => (
+                          <span className={zCellClass(i)} key={i}>
+                            <span className="kmp-index">{i}</span>
+                            <span className="kmp-char">{value}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="kmp-phase">
+                    Building the Z-array on pattern + '#' + text — Z[i] is the longest prefix match starting at i; a match is a position with Z equal to the pattern length.
                   </p>
                 </>
               ) : (

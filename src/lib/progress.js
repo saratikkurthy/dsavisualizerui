@@ -23,6 +23,7 @@ import {
   markSignedOut,
 } from './sync.js';
 import { BADGES, evaluateBadges } from './badges.js';
+import { QUIZ_DATA } from '../data/quizData.js';
 
 const STORAGE_KEY = 'dsa-visualizer-progress-v1';
 
@@ -56,6 +57,12 @@ export const PROGRESS_MODULES = [
   { key: 'string', label: 'String Matching', quizKey: 'String Matching', lectureKey: 'string' },
   { key: 'backtracking', label: 'Backtracking', quizKey: 'Backtracking', lectureKey: 'backtracking' },
   { key: 'complexity', label: 'Complexity', quizKey: 'Complexity', lectureKey: 'complexity' },
+  // Phase 16: Fenwick Tree — a row in My Progress, not a Learning
+  // Path step. quizKey is the quiz bank key (the display-name
+  // convention every other bank follows: 'Segment Tree',
+  // 'String Matching'); lectureKey is the lecture module key
+  // (lowercase id, like 'segmenttree').
+  { key: 'fenwick', quizKey: 'Fenwick Tree', lectureKey: 'fenwick', label: 'Fenwick Tree' },
 ];
 
 export function emptyProgress() {
@@ -76,8 +83,25 @@ export function emptyProgress() {
     badges: { earned: {} },
     // Missed questions (Phase 13): bankKey -> array of question
     // indices (into QUIZ_DATA[bankKey]) answered wrong. Review
-    // mode re-quizzes these; answering one correctly clears it.
+    // mode re-quizzes these on a spaced-repetition schedule
+    // (Phase 16) — see `srs` below.
     missed: {},
+    // Daily activity (Phase 16): YYYY-MM-DD -> { quiz, lectures }
+    // counts of quiz questions answered and lectures completed
+    // that day. Powers the daily goal, the streak calendar and
+    // the weekly summary. A day with no activity has no entry.
+    activity: {},
+    // Daily goal (Phase 16): target quiz questions per day.
+    goals: { dailyQuiz: 5 },
+    // Spaced repetition (Phase 16): bankKey -> index -> { due,
+    // step }. Intervals are SRS_INTERVALS below; a correct
+    // answer advances the step, a wrong one restarts at step 0,
+    // and a correct answer at the top step graduates the
+    // question — it leaves both `missed` and `srs`.
+    srs: {},
+    // Exam mode (Phase 16): best score /20, attempts, last
+    // score and the date of the last attempt.
+    exam: { best: 0, attempts: 0, lastScore: 0, lastDate: null },
     updatedAt: null,
   };
 }
@@ -97,6 +121,23 @@ export function todayString(date = new Date()) {
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+
+// Pure: the YYYY-MM-DD string `days` after `dateStr` (negative
+// days go backwards). Parsed at noon so a daylight-saving change
+// cannot move it by a day. Exported for the weekly summary and
+// the streak calendar.
+export function addDays(dateStr, days) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return todayString(d);
+}
+
+// Spaced-repetition intervals in days (Phase 16):
+// SRS_INTERVALS[step] is the gap until the next review after
+// reaching that step — step 0 is 1 day (a missed question is due
+// tomorrow), step 1 is 3 days, step 2 is 7 days, step 3 is 14
+// days. A correct answer at step 3 graduates the question.
+export const SRS_INTERVALS = [1, 3, 7, 14];
 
 // Pure: the next streak value for an activity on `today`.
 // Exported so the rule can be tested headlessly.
@@ -162,6 +203,26 @@ export function mergeStreak(a, b) {
 // returns it). Called by the record* functions below.
 function recordActivity(progress) {
   progress.streak = updateStreak(progress.streak, todayString());
+  return progress;
+}
+
+// Bump one day's activity counter on the progress object (mutates
+// and returns it). `kind` is 'quiz' (questions answered) or
+// 'lectures' (lectures completed). Powers the daily goal, the
+// streak calendar and the weekly summary (Phase 16).
+function bumpActivity(progress, kind, count) {
+  if (
+    !progress.activity ||
+    typeof progress.activity !== 'object' ||
+    Array.isArray(progress.activity)
+  ) {
+    progress.activity = {};
+  }
+  const today = todayString();
+  const day = progress.activity[today] || { quiz: 0, lectures: 0 };
+  const prev = Number.isInteger(day[kind]) && day[kind] >= 0 ? day[kind] : 0;
+  day[kind] = prev + count;
+  progress.activity[today] = day;
   return progress;
 }
 
@@ -313,6 +374,79 @@ function sanitize(parsed) {
       }
     }
   }
+  // Daily activity (Phase 16): YYYY-MM-DD -> { quiz, lectures }
+  // with non-negative integer counts. Bad dates and non-object
+  // values are dropped, and a day with no activity at all is
+  // dropped too.
+  if (parsed.activity && typeof parsed.activity === 'object') {
+    for (const [date, entry] of Object.entries(parsed.activity)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      if (!entry || typeof entry !== 'object') continue;
+      const quiz =
+        Number.isInteger(entry.quiz) && entry.quiz >= 0 ? entry.quiz : 0;
+      const lectures =
+        Number.isInteger(entry.lectures) && entry.lectures >= 0
+          ? entry.lectures
+          : 0;
+      if (quiz > 0 || lectures > 0) {
+        out.activity[date] = { quiz, lectures };
+      }
+    }
+  }
+  // Daily goal (Phase 16): default 5, clamped to 1..20.
+  if (parsed.goals && typeof parsed.goals === 'object') {
+    const g = parsed.goals.dailyQuiz;
+    if (Number.isFinite(g)) {
+      out.goals = { dailyQuiz: Math.max(1, Math.min(20, Math.floor(g))) };
+    }
+  }
+  // Spaced repetition (Phase 16): bankKey -> index -> { due, step }.
+  // Entries for unknown banks or out-of-range indices, bad dates
+  // and bad steps are dropped.
+  if (parsed.srs && typeof parsed.srs === 'object') {
+    for (const [bankKey, entries] of Object.entries(parsed.srs)) {
+      const bank = QUIZ_DATA[bankKey];
+      if (!bank || !entries || typeof entries !== 'object') continue;
+      for (const [index, entry] of Object.entries(entries)) {
+        const i = Number(index);
+        if (!Number.isInteger(i) || i < 0 || i >= bank.length) continue;
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          typeof entry.due === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(entry.due) &&
+          Number.isInteger(entry.step) &&
+          entry.step >= 0 &&
+          entry.step < SRS_INTERVALS.length
+        ) {
+          if (!out.srs[bankKey]) out.srs[bankKey] = {};
+          out.srs[bankKey][i] = { due: entry.due, step: entry.step };
+        }
+      }
+    }
+  }
+  // Exam (Phase 16): best and last score clamped to 0..20,
+  // attempts a non-negative integer, lastDate a YYYY-MM-DD
+  // string or null.
+  if (parsed.exam && typeof parsed.exam === 'object') {
+    const e = parsed.exam;
+    out.exam = {
+      best: Number.isFinite(e.best)
+        ? Math.max(0, Math.min(20, Math.floor(e.best)))
+        : 0,
+      attempts: Number.isFinite(e.attempts)
+        ? Math.max(0, Math.floor(e.attempts))
+        : 0,
+      lastScore: Number.isFinite(e.lastScore)
+        ? Math.max(0, Math.min(20, Math.floor(e.lastScore)))
+        : 0,
+      lastDate:
+        typeof e.lastDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(e.lastDate)
+          ? e.lastDate
+          : null,
+    };
+  }
   return out;
 }
 
@@ -445,6 +579,78 @@ export async function mergeCloudProgress(uid) {
     }
   }
   merged.badges = { earned: mergedBadges };
+  // Phase 16 fields. `cloud` is sanitized once here (the blocks
+  // above call sanitize(cloud) per field, as before).
+  const cloudClean = sanitize(cloud);
+  // Daily activity: sum per day per counter.
+  const localActivity = local.activity || {};
+  const cloudActivity = cloudClean.activity || {};
+  const mergedActivity = {};
+  for (const date of new Set([
+    ...Object.keys(localActivity),
+    ...Object.keys(cloudActivity),
+  ])) {
+    const l = localActivity[date] || { quiz: 0, lectures: 0 };
+    const c = cloudActivity[date] || { quiz: 0, lectures: 0 };
+    mergedActivity[date] = {
+      quiz: (l.quiz || 0) + (c.quiz || 0),
+      lectures: (l.lectures || 0) + (c.lectures || 0),
+    };
+  }
+  merged.activity = mergedActivity;
+  // Daily goal: keep the larger of the two (arbitrary but
+  // deterministic, per the design doc).
+  const localGoal = local.goals ? local.goals.dailyQuiz : undefined;
+  const cloudGoal = cloudClean.goals ? cloudClean.goals.dailyQuiz : undefined;
+  merged.goals = {
+    dailyQuiz: Math.max(
+      Number.isFinite(localGoal) ? localGoal : 5,
+      Number.isFinite(cloudGoal) ? cloudGoal : 5,
+    ),
+  };
+  // Spaced repetition: union; per question keep the earliest due
+  // date and the largest step.
+  const localSrs = local.srs || {};
+  const cloudSrs = cloudClean.srs || {};
+  const mergedSrs = {};
+  for (const bankKey of new Set([
+    ...Object.keys(localSrs),
+    ...Object.keys(cloudSrs),
+  ])) {
+    const mergedBank = { ...(localSrs[bankKey] || {}) };
+    for (const [index, entry] of Object.entries(cloudSrs[bankKey] || {})) {
+      const existing = mergedBank[index];
+      if (!existing) {
+        mergedBank[index] = { ...entry };
+      } else {
+        mergedBank[index] = {
+          due: existing.due <= entry.due ? existing.due : entry.due,
+          step: Math.max(existing.step, entry.step),
+        };
+      }
+    }
+    if (Object.keys(mergedBank).length > 0) mergedSrs[bankKey] = mergedBank;
+  }
+  merged.srs = mergedSrs;
+  // Exam: max best, sum attempts, latest lastDate wins (its
+  // lastScore comes with it; a tie prefers the local copy).
+  const localExam = local.exam || emptyProgress().exam;
+  const cloudExam = cloudClean.exam || emptyProgress().exam;
+  const localDate =
+    typeof localExam.lastDate === 'string' ? localExam.lastDate : '';
+  const cloudDate =
+    typeof cloudExam.lastDate === 'string' ? cloudExam.lastDate : '';
+  const latestIsLocal = localDate >= cloudDate;
+  merged.exam = {
+    best: Math.max(localExam.best || 0, cloudExam.best || 0),
+    attempts: (localExam.attempts || 0) + (cloudExam.attempts || 0),
+    lastScore: latestIsLocal
+      ? localExam.lastScore || 0
+      : cloudExam.lastScore || 0,
+    lastDate: latestIsLocal
+      ? localExam.lastDate || null
+      : cloudExam.lastDate || null,
+  };
   saveProgress(merged);
   return merged;
 }
@@ -464,6 +670,9 @@ export function recordQuizScore(moduleId, score, total) {
     best: Math.max(prev.best, clamped),
     attempts: prev.attempts + 1,
   };
+  // Daily activity (Phase 16): the round's question count
+  // (usually 5) adds to today's quiz total.
+  bumpActivity(progress, 'quiz', safeTotal);
   awardBadges(progress);
   recordActivity(progress);
   saveProgress(progress);
@@ -534,6 +743,24 @@ export function recordMissedQuestions(bankKey, indices) {
     if (!merged.includes(n)) merged.push(n);
   }
   progress.missed[bankKey] = merged;
+  // Spaced repetition (Phase 16): every missed question also
+  // gets an SRS entry, due tomorrow at step 0. A question
+  // missed again after already being scheduled restarts at
+  // step 0 — it was answered wrong again.
+  if (
+    !progress.srs ||
+    typeof progress.srs !== 'object' ||
+    Array.isArray(progress.srs)
+  ) {
+    progress.srs = {};
+  }
+  if (!progress.srs[bankKey] || typeof progress.srs[bankKey] !== 'object') {
+    progress.srs[bankKey] = {};
+  }
+  const tomorrow = addDays(todayString(), SRS_INTERVALS[0]);
+  for (const n of clean) {
+    progress.srs[bankKey][n] = { due: tomorrow, step: 0 };
+  }
   saveProgress(progress);
   return progress;
 }
@@ -543,6 +770,12 @@ export function recordMissedQuestions(bankKey, indices) {
 // drops the bank key. A review session counts as a day of activity
 // for the streak (a quiz attempt by any other name). Returns the
 // updated progress.
+//
+// Phase 16: Review mode no longer calls this — answers go through
+// recordReviewAnswer below (spaced repetition), which graduates a
+// question only after a correct answer at the top step. This
+// function stays exported: it is the plain "drop one missed
+// question" primitive and nothing else uses it yet.
 export function clearMissedQuestion(bankKey, index) {
   const progress = loadProgress();
   const list = progress.missed[bankKey];
@@ -554,6 +787,123 @@ export function clearMissedQuestion(bankKey, index) {
     progress.missed[bankKey] = next;
   }
   recordActivity(progress);
+  saveProgress(progress);
+  return progress;
+}
+
+// Remove one entry from `missed` on an in-memory progress object
+// (and drop the bank key when its list empties). Shared by the
+// graduation path of recordReviewAnswer below.
+function removeMissedEntry(progress, bankKey, index) {
+  const list = progress.missed?.[bankKey];
+  if (!Array.isArray(list)) return;
+  const next = list.filter((n) => n !== index);
+  if (next.length === 0) {
+    delete progress.missed[bankKey];
+  } else {
+    progress.missed[bankKey] = next;
+  }
+}
+
+// Remove one entry from `srs` on an in-memory progress object
+// (and drop the bank key when it empties).
+function removeSrsEntry(progress, bankKey, index) {
+  const bank = progress.srs?.[bankKey];
+  if (!bank || typeof bank !== 'object') return;
+  delete bank[index];
+  if (Object.keys(bank).length === 0) {
+    delete progress.srs[bankKey];
+  }
+}
+
+// Record one Review answer under spaced repetition (Phase 16).
+// A correct answer advances the question's SRS step; a wrong
+// answer restarts it at step 0, due tomorrow. A correct answer
+// at the top step (3, the 14-day interval) graduates the
+// question — it leaves BOTH `missed` and `srs`. A review session
+// counts as a day of activity for the streak (a quiz attempt by
+// any other name). Returns { progress, graduated, nextDue,
+// intervalDays } so the UI can tell the user when the next review
+// is due; `nextDue` is a YYYY-MM-DD string, null when graduated.
+export function recordReviewAnswer(bankKey, index, correct) {
+  const progress = loadProgress();
+  const today = todayString();
+  if (
+    !progress.srs ||
+    typeof progress.srs !== 'object' ||
+    Array.isArray(progress.srs)
+  ) {
+    progress.srs = {};
+  }
+  const bank = progress.srs[bankKey];
+  const entry = bank && typeof bank === 'object' ? bank[index] : null;
+  const step =
+    entry && Number.isInteger(entry.step)
+      ? Math.max(0, Math.min(entry.step, SRS_INTERVALS.length - 1))
+      : 0;
+  let graduated = false;
+  let nextDue = null;
+  let intervalDays = null;
+  if (correct && step >= SRS_INTERVALS.length - 1) {
+    graduated = true;
+    removeMissedEntry(progress, bankKey, index);
+    removeSrsEntry(progress, bankKey, index);
+  } else if (correct) {
+    const nextStep = step + 1;
+    intervalDays = SRS_INTERVALS[nextStep];
+    nextDue = addDays(today, intervalDays);
+    if (!progress.srs[bankKey] || typeof progress.srs[bankKey] !== 'object') {
+      progress.srs[bankKey] = {};
+    }
+    progress.srs[bankKey][index] = { due: nextDue, step: nextStep };
+  } else {
+    intervalDays = SRS_INTERVALS[0];
+    nextDue = addDays(today, intervalDays);
+    if (!progress.srs[bankKey] || typeof progress.srs[bankKey] !== 'object') {
+      progress.srs[bankKey] = {};
+    }
+    progress.srs[bankKey][index] = { due: nextDue, step: 0 };
+  }
+  recordActivity(progress);
+  saveProgress(progress);
+  return { progress, graduated, nextDue, intervalDays };
+}
+
+// Set the daily quiz goal (Phase 16): target quiz questions per
+// day, clamped to 1..20. Persists (and syncs) through the same
+// save path as the rest of progress. A non-numeric value leaves
+// the goal unchanged. Returns the updated progress.
+export function setDailyGoal(n) {
+  const progress = loadProgress();
+  const parsed = Math.floor(Number(n));
+  if (!Number.isFinite(parsed)) return progress;
+  progress.goals = { dailyQuiz: Math.max(1, Math.min(20, parsed)) };
+  saveProgress(progress);
+  return progress;
+}
+
+// Record a finished exam (Phase 16). Keeps the BEST score (/20),
+// counts attempts, and stamps the last score + date. An exam does
+// not add to the daily activity counts (the design counts quiz
+// rounds and completed lectures only). Returns the updated
+// progress.
+export function recordExamResult(score) {
+  const progress = loadProgress();
+  const safe = Number.isFinite(score)
+    ? Math.max(0, Math.min(20, Math.floor(score)))
+    : 0;
+  const exam = progress.exam || {
+    best: 0,
+    attempts: 0,
+    lastScore: 0,
+    lastDate: null,
+  };
+  progress.exam = {
+    best: Math.max(exam.best || 0, safe),
+    attempts: (exam.attempts || 0) + 1,
+    lastScore: safe,
+    lastDate: todayString(),
+  };
   saveProgress(progress);
   return progress;
 }
@@ -582,6 +932,11 @@ export function recordLectureSlide(moduleId, slideIndex, totalSlides) {
     total: safeTotal,
     completed: seen >= safeTotal,
   };
+  // Daily activity (Phase 16): one lecture completed today —
+  // only when the module flips to completed, not per slide.
+  if (!prev.completed && progress.lectures[moduleId].completed) {
+    bumpActivity(progress, 'lectures', 1);
+  }
   awardBadges(progress);
   recordActivity(progress);
   saveProgress(progress);

@@ -81,6 +81,14 @@ export const QUIZ_DATA = {
       explanation:
         'The bucket index is value // 10, so 37 // 10 = 3. Bucket 2 holds [29, 25, 21] and bucket 3 holds [37].',
     },
+    {
+      question:
+        'QuickSelect on [7, 10, 4, 3, 20, 15] with k = 3. What is the 3rd smallest element?',
+      options: ['4', '7', '10', '20'],
+      answer: 1,
+      explanation:
+        'The first partition (pivot 15) lands at index 4, so k is to the left. The second (pivot 3) lands at index 0, so k is to the right. The third partition (pivot 7) lands on index 2 — found: the 3rd smallest is 7.',
+    },
   ],
   Stack: [
     {
@@ -366,6 +374,72 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Position 2 changes from 5 to 10, adding 5, and every ancestor is recomputed up to the root: 36 + 5 = 41. Only O(log n) nodes change — the rest of the tree is untouched.',
+    },
+  ],
+  // Fenwick Tree (Phase 16) — bank key is the display label
+  // 'Fenwick Tree', the convention every other bank follows
+  // ('Segment Tree', 'String Matching'); the PROGRESS_MODULES
+  // quizKey in progress.js matches it.
+  'Fenwick Tree': [
+    {
+      question: 'Build the Fenwick tree (BIT) for [1, 3, 5, 7, 9, 11]. What is the BIT array?',
+      options: [
+        '[0, 1, 4, 5, 16, 9, 20]',
+        '[0, 1, 3, 5, 7, 9, 11]',
+        '[0, 1, 4, 8, 16, 25, 36]',
+        '[1, 4, 5, 16, 9, 20, 0]',
+      ],
+      answer: 0,
+      explanation:
+        'BIT is 1-based and BIT[0] stays 0. BIT[2] = 1 + 3 = 4, BIT[4] = 1 + 3 + 5 + 7 = 16, BIT[6] = 9 + 11 = 20, giving [0, 1, 4, 5, 16, 9, 20].',
+    },
+    {
+      question: 'For [1, 3, 5, 7, 9, 11], what is prefix(4), and which BIT indices does it visit?',
+      options: [
+        '16 — visits only index 4',
+        '9 — visits indices 3 and 2',
+        '36 — visits every index',
+        '20 — visits indices 4 and 2',
+      ],
+      answer: 0,
+      explanation:
+        'prefix(4) adds BIT[4] = 16, then 4 − lowbit(4) = 0, so it stops. It visits only index 4.',
+    },
+    {
+      question: 'For [1, 3, 5, 7, 9, 11], what is prefix(3)?',
+      options: [
+        '9 — visits index 3, then index 2 (5 + 4)',
+        '16 — visits only index 4',
+        '5 — visits only index 3',
+        '12 — visits indices 3, 2 and 1',
+      ],
+      answer: 0,
+      explanation:
+        'prefix(3) adds BIT[3] = 5, then 3 − 1 = 2, adds BIT[2] = 4, then 2 − 2 = 0. Total 5 + 4 = 9.',
+    },
+    {
+      question: 'Update [1, 3, 5, 7, 9, 11] at index 2 by +2. Which BIT indices are touched, and what is the new BIT?',
+      options: [
+        '[2, 4] — BIT becomes [0, 1, 6, 5, 18, 9, 20]',
+        '[2, 4, 6] — BIT becomes [0, 1, 6, 5, 18, 11, 22]',
+        '[2] — BIT becomes [0, 1, 6, 5, 16, 9, 20]',
+        '[1, 2, 4] — BIT becomes [0, 3, 6, 5, 18, 9, 20]',
+      ],
+      answer: 0,
+      explanation:
+        'The update walk adds lowbit each time: 2 → 4, then 4 + 4 = 8 is past the end, so it touches [2, 4]. BIT[2] becomes 6 and BIT[4] becomes 18, giving [0, 1, 6, 5, 18, 9, 20].',
+    },
+    {
+      question: 'For [1, 3, 5, 7, 9, 11], what is the range sum of positions 2..4?',
+      options: [
+        '15 — prefix(4) − prefix(1) = 16 − 1',
+        '16 — prefix(4)',
+        '9 — prefix(3)',
+        '24 — the sum of the whole array',
+      ],
+      answer: 0,
+      explanation:
+        'A range sum is the difference of two prefix sums: prefix(4) = 16 and prefix(1) = 1, so the sum of positions 2..4 (values 3 + 5 + 7) is 16 − 1 = 15.',
     },
   ],
   'Hash Table': [
@@ -912,6 +986,32 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         "A hash match is only a candidate: window 6 has hash 88, the same as the pattern, but the text there is 'ABACDABAC', not the pattern — so Rabin-Karp checks the characters, rejects the spurious hit, and keeps scanning.",
+    },
+    {
+      question:
+        "Boyer-Moore, text 'AAABBBBBAA', pattern 'BAB'. At window s = 1 the mismatch is at j = 0 (text 'A' vs pattern 'B'). The bad-character rule proposes −1 — what shift is taken?",
+      options: [
+        '2, the good-suffix rule',
+        '1, the bad-character rule',
+        '−1, backwards',
+        '0, stay put',
+      ],
+      answer: 0,
+      explanation:
+        "The last 'A' in the pattern sits right of the mismatch, so the bad-character rule gives j − last['A'] = 0 − 1 = −1 — it would move backwards. The good-suffix rule proposes 2, and the shift is max(−1, 2, 1) = 2.",
+    },
+    {
+      question:
+        "Pattern 'aab', text 'aabcaabxaaaz'. What is Z[4], and at which text indices does the pattern occur?",
+      options: [
+        'Z[4] = 3; matches at 0 and 4',
+        'Z[4] = 2; matches at 0 and 4',
+        'Z[4] = 3; matches at 0 only',
+        'Z[4] = 0; no matches',
+      ],
+      answer: 0,
+      explanation:
+        "S = 'aab#aabcaabxaaaz'. Z[4] = 3 because S[4..6] = 'aab' matches the prefix. The positions with Z = 3 (the pattern length) are S indices 4 and 8, which are text indices 0 and 4.",
     },
   ],
   DP: [

@@ -1,40 +1,69 @@
 import { useEffect, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
-import { loadProgress, clearMissedQuestion } from '../lib/progress.js';
+import {
+  loadProgress,
+  recordReviewAnswer,
+  todayString,
+} from '../lib/progress.js';
 
-// Review mode (Phase 13) — re-quiz only the questions answered
-// wrong in earlier Quiz rounds. The missed list lives in saved
-// progress (progress.js, `missed: { [bankKey]: number[] }`), so it
-// survives reloads and syncs with the account like the rest of
-// progress.
+// Review mode (Phase 16, spaced repetition) — re-quiz the
+// questions answered wrong in earlier Quiz rounds, on a schedule.
+// The missed list lives in saved progress (progress.js,
+// `missed: { [bankKey]: number[] }`); the schedule lives in
+// `srs: { [bankKey]: { [index]: { due, step } } }` with intervals
+// [1, 3, 7, 14] days.
 //
-// Flow: up to 10 missed questions sampled across banks (banks in
-// quizData order, missed indices in stored order), 30 seconds per
-// question, same question card as the Quiz module. Answering one
-// correctly clears it from the missed list immediately. End screen:
-// "X cleared, Y still to review" + a button back to Quiz. Empty
-// state (no missed questions): "Nothing to review — nice work."
+// Flow: the idle screen lists Due today first (missed questions
+// with due <= today, sorted by due date), then Not yet due (the
+// rest, each with its due date). A round takes up to 10 due
+// questions, 30 seconds each, same question card as the Quiz
+// module. Answering correctly advances the step (1 → 3 → 7 →
+// 14 days); a correct answer at the top step graduates the
+// question — it leaves the missed list AND the schedule.
+// Answering wrong (or timing out) restarts the step at 0, due
+// tomorrow. This REPLACES the Phase 13 rule "a correct answer
+// clears the missed question immediately".
 //
 // Review is NOT in PROGRESS_MODULES (it has no bank of its own)
 // and is NOT a Learning Path step.
 
 const REVIEW_COUNT = 10;
 const REVIEW_SECONDS = 30;
+const LIST_LIMIT = 10;
 
-// Sample up to REVIEW_COUNT missed questions. Banks in quizData
-// order, missed indices in stored order. A stored index that no
-// longer exists in its bank (content changed) is skipped.
-function sampleMissed(missed) {
-  const out = [];
+// A missed question's SRS entry. A question with no entry yet
+// (missed before Phase 16) is due today at step 0.
+function srsEntry(srs, bankKey, index) {
+  const entry = srs?.[bankKey]?.[index];
+  if (entry && typeof entry.due === 'string') {
+    return { due: entry.due, step: entry.step || 0 };
+  }
+  return { due: todayString(), step: 0 };
+}
+
+// All missed questions, split into due-today (due <= today,
+// sorted by due date) and not-yet-due (sorted by due date). A
+// stored index that no longer exists in its bank (content
+// changed) is skipped.
+function splitMissed(missed, srs) {
+  const due = [];
+  const later = [];
+  const today = todayString();
   for (const bankKey of Object.keys(QUIZ_DATA)) {
     const indices = missed[bankKey] || [];
     for (const i of indices) {
       const q = (QUIZ_DATA[bankKey] || [])[i];
-      if (q) out.push({ ...q, bankKey, index: i });
-      if (out.length >= REVIEW_COUNT) return out;
+      if (!q) continue;
+      const entry = srsEntry(srs, bankKey, i);
+      const item = { ...q, bankKey, index: i, due: entry.due, step: entry.step };
+      if (entry.due <= today) due.push(item);
+      else later.push(item);
     }
   }
-  return out;
+  const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  due.sort(byDue);
+  later.sort(byDue);
+  return { due, later };
 }
 
 function totalMissed(missed) {
@@ -44,13 +73,30 @@ function totalMissed(missed) {
   );
 }
 
+// "2026-11-19" -> "19 Nov 2026". Parsed at noon so the local
+// timezone cannot shift it by a day.
+function formatDueDate(dateStr) {
+  try {
+    return new Date(`${dateStr}T12:00:00`).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
 export default function ReviewVisualizer({ onGoToModule }) {
   const [missed, setMissed] = useState(() => loadProgress().missed || {});
+  const [srs, setSrs] = useState(() => loadProgress().srs || {});
   const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
   const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null); // option index, null = unanswered
-  const [cleared, setCleared] = useState(0);
+  const [answerNote, setAnswerNote] = useState('');
+  const [cleared, setCleared] = useState(0); // graduated this round
+  const [advanced, setAdvanced] = useState(0); // correct, next review later
   const [remaining, setRemaining] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -58,6 +104,7 @@ export default function ReviewVisualizer({ onGoToModule }) {
   const answered = picked !== null;
   const isLast = phase === 'playing' && index >= questions.length - 1;
   const missedTotal = totalMissed(missed);
+  const { due: dueList, later: laterList } = splitMissed(missed, srs);
 
   // Countdown: one interval per question, created only while the
   // question is unanswered (same pattern as ChallengeVisualizer).
@@ -71,7 +118,8 @@ export default function ReviewVisualizer({ onGoToModule }) {
   }, [phase, index, picked]);
 
   // Time out: when the countdown reaches 0 on an unanswered
-  // question, mark it wrong and advance immediately.
+  // question, mark it wrong (step 0, due tomorrow) and advance
+  // immediately.
   useEffect(() => {
     if (phase === 'playing' && picked === null && timeLeft === 0 && questions.length > 0) {
       handleTimeout();
@@ -82,13 +130,18 @@ export default function ReviewVisualizer({ onGoToModule }) {
   }, [timeLeft, phase, picked, questions]);
 
   function startReview() {
-    const sampled = sampleMissed(loadProgress().missed || {});
+    const fresh = loadProgress();
+    const { due } = splitMissed(fresh.missed || {}, fresh.srs || {});
+    const sampled = due.slice(0, REVIEW_COUNT);
     if (sampled.length === 0) return;
-    setMissed(loadProgress().missed || {});
+    setMissed(fresh.missed || {});
+    setSrs(fresh.srs || {});
     setQuestions(sampled);
     setIndex(0);
     setPicked(null);
+    setAnswerNote('');
     setCleared(0);
+    setAdvanced(0);
     setRemaining(0);
     setTimeLeft(REVIEW_SECONDS);
     setPhase('playing');
@@ -97,8 +150,10 @@ export default function ReviewVisualizer({ onGoToModule }) {
   function finishReview() {
     // Re-read the missed list: what is left now (including any
     // questions not sampled this round) is "still to review".
-    setMissed(loadProgress().missed || {});
-    setRemaining(totalMissed(loadProgress().missed || {}));
+    const fresh = loadProgress();
+    setMissed(fresh.missed || {});
+    setSrs(fresh.srs || {});
+    setRemaining(totalMissed(fresh.missed || {}));
     setPhase('done');
   }
 
@@ -106,11 +161,25 @@ export default function ReviewVisualizer({ onGoToModule }) {
     if (answered || !question) return;
     const correct = optionIndex === question.answer;
     setPicked(optionIndex);
+    const result = recordReviewAnswer(
+      question.bankKey,
+      question.index,
+      correct,
+    );
     if (correct) {
-      // Cleared immediately — the question leaves the missed list
-      // the moment it is answered right.
-      clearMissedQuestion(question.bankKey, question.index);
-      setCleared((c) => c + 1);
+      if (result.graduated) {
+        setCleared((c) => c + 1);
+        setAnswerNote(
+          'Correct — graduated! This question leaves your review list.',
+        );
+      } else {
+        setAdvanced((a) => a + 1);
+        setAnswerNote(
+          `Correct — next review in ${result.intervalDays} day${result.intervalDays === 1 ? '' : 's'}.`,
+        );
+      }
+    } else {
+      setAnswerNote('Not quite — it is due again tomorrow.');
     }
   }
 
@@ -120,10 +189,13 @@ export default function ReviewVisualizer({ onGoToModule }) {
     } else {
       setIndex((i) => i + 1);
       setPicked(null);
+      setAnswerNote('');
     }
   }
 
   function handleTimeout() {
+    // A time-out counts as a wrong answer: step 0, due tomorrow.
+    recordReviewAnswer(question.bankKey, question.index, false);
     if (isLast) {
       finishReview();
     } else {
@@ -149,8 +221,10 @@ export default function ReviewVisualizer({ onGoToModule }) {
       <h2>Review</h2>
 
       <p className="note">
-        The questions you got wrong in the Quiz, one more time — 30
-        seconds each. Answer one correctly and it leaves this list.
+        The questions you got wrong in the Quiz, on a schedule — 1
+        day, then 3, 7, then 14 days. Answer one correctly four
+        times and it graduates out of review; get one wrong and it
+        comes back tomorrow. 30 seconds per question.
       </p>
 
       {missedTotal === 0 && phase !== 'playing' && phase !== 'done' && (
@@ -164,17 +238,51 @@ export default function ReviewVisualizer({ onGoToModule }) {
 
       {missedTotal > 0 && phase === 'idle' && (
         <div className="quiz-start">
-          <p>
-            <strong>{missedTotal}</strong> question
-            {missedTotal === 1 ? '' : 's'} to review
-            {missedTotal > REVIEW_COUNT
-              ? ` — this round takes the first ${REVIEW_COUNT}`
-              : ''}
-            .
-          </p>
-          <button type="button" className="primary" onClick={startReview}>
-            Start review
-          </button>
+          <h3>Due today ({dueList.length})</h3>
+          {dueList.length > 0 ? (
+            <>
+              <ul className="challenge-breakdown">
+                {dueList.slice(0, LIST_LIMIT).map((q) => (
+                  <li key={`${q.bankKey}:${q.index}`}>
+                    {q.bankKey}: {q.question}
+                  </li>
+                ))}
+              </ul>
+              {dueList.length > LIST_LIMIT && (
+                <p className="note">
+                  …and {dueList.length - LIST_LIMIT} more due today.
+                </p>
+              )}
+              <p>
+                This round takes the first {Math.min(dueList.length, REVIEW_COUNT)}{' '}
+                due {dueList.length === 1 ? 'question' : 'questions'}.
+              </p>
+              <button type="button" className="primary" onClick={startReview}>
+                Start review
+              </button>
+            </>
+          ) : (
+            <p>
+              Nothing due today — the rest is scheduled for later.
+            </p>
+          )}
+          {laterList.length > 0 && (
+            <>
+              <h3>Not yet due ({laterList.length})</h3>
+              <ul className="challenge-breakdown">
+                {laterList.slice(0, LIST_LIMIT).map((q) => (
+                  <li key={`${q.bankKey}:${q.index}`}>
+                    {q.bankKey}: {q.question} — due {formatDueDate(q.due)}
+                  </li>
+                ))}
+              </ul>
+              {laterList.length > LIST_LIMIT && (
+                <p className="note">
+                  …and {laterList.length - LIST_LIMIT} more scheduled.
+                </p>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -207,11 +315,15 @@ export default function ReviewVisualizer({ onGoToModule }) {
           </div>
           {answered && (
             <div className="quiz-feedback">
-              <p className="quiz-result">
-                {picked === question.answer
-                  ? 'Correct — cleared from your review list.'
-                  : `Not quite — the correct answer is: ${question.options[question.answer]}`}
-              </p>
+              <p className="quiz-result">{answerNote}</p>
+              {!(
+                picked === question.answer
+              ) && (
+                <p className="quiz-result">
+                  The correct answer is:{' '}
+                  {question.options[question.answer]}
+                </p>
+              )}
               <p className="quiz-explanation">{question.explanation}</p>
               <button type="button" className="primary" onClick={nextQuestion}>
                 {isLast ? 'See results' : 'Next question'}
@@ -224,7 +336,12 @@ export default function ReviewVisualizer({ onGoToModule }) {
       {phase === 'done' && (
         <div className="quiz-score">
           <p>
-            <strong>{cleared}</strong> cleared
+            <strong>{cleared}</strong> graduated
+            {advanced > 0 && (
+              <>
+                , <strong>{advanced}</strong> scheduled for a later review
+              </>
+            )}
             {remaining > 0 ? (
               <>
                 , <strong>{remaining}</strong> still to review.
@@ -236,7 +353,10 @@ export default function ReviewVisualizer({ onGoToModule }) {
           <button type="button" className="primary" onClick={goToQuiz}>
             Back to Quiz
           </button>{' '}
-          {remaining > 0 && (
+          {/* Only when more questions are still due today: wrong
+              answers come back tomorrow, so a second round right
+              away would find nothing to ask. */}
+          {remaining > 0 && dueList.length > 0 && (
             <button type="button" onClick={startReview}>
               Review again
             </button>

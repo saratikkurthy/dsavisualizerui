@@ -31,6 +31,7 @@ export const COMPLEXITY_DATA = {
     radix:      { label: 'Radix Sort',      time: 'O(d·(n + b))', space: 'O(n + b)', note: 'd = digits, b = base (10 here).' },
     shell:      { label: 'Shell Sort',      time: { best: 'O(n log n)', worst: 'O(n²)' }, space: 'O(1)', note: 'Depends on the gap sequence; this build uses n/2, n/4, …, 1.' },
     bucket:     { label: 'Bucket Sort',     time: 'O(n + k) average · O(n²) worst', space: 'O(n + k)', note: 'Fast when values spread evenly across buckets; they all land in one and it degrades to insertion sort.' },
+    quickselect: { label: 'QuickSelect',    time: 'O(n) average · O(n²) worst', space: 'O(1)', note: 'Same partitions as QuickSort, but only one side is recursed into.' },
   },
   search: {
     linear: { label: 'Linear Search', time: 'O(n)', space: 'O(1)' },
@@ -76,10 +77,13 @@ export const COMPLEXITY_DATA = {
     build:  { label: 'Segment Tree — Build',  time: 'O(n)', space: 'O(n)' },
     query:  { label: 'Segment Tree — Range Sum', time: 'O(log n)', space: 'O(n)', note: 'Space is the tree itself (2n array).' },
     update: { label: 'Segment Tree — Point Update', time: 'O(log n)', space: 'O(n)' },
+    fenwick: { label: 'Fenwick Tree', time: 'O(log n)', space: 'O(n)', note: 'Each step strips the lowest set bit (prefix) or adds it (update); 1-based by convention.' },
   },
   string: {
     kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
     rabinkarp: { label: 'Rabin-Karp', time: 'O(n + m) average · O(n·m) worst', space: 'O(1)', note: 'A hash match still needs a character check — window 6 in the demo matches the hash but not the text.' },
+    boyermoore: { label: 'Boyer-Moore', time: 'O(n/m) best · O(n·m) worst', space: 'O(m)', note: 'Compares from the right; the shift is the larger of the bad-character and good-suffix rules.' },
+    zalgorithm: { label: 'Z-Algorithm', time: 'O(n + m)', space: 'O(n + m)', note: "One linear pass builds Z on pattern + '#' + text; matches are the positions with Z = pattern length." },
   },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
 };

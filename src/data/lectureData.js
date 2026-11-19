@@ -119,6 +119,17 @@ export const LECTURE_DATA = {
         tryIt: { module: 'sorting', input: '29,25,3,49,9,37,21,43' },
       },
       {
+        title: 'QuickSelect: find the k-th smallest',
+        body: 'QuickSelect finds the k-th smallest element without sorting the whole array. It partitions exactly like QuickSort — last element as pivot, everything smaller to the left — then looks at where the pivot landed. If the pivot is at index k − 1 (k is 1-based), that is the answer. If it landed further right, the answer is to the left; if further left, to the right — and only that side is searched. On [7, 10, 4, 3, 20, 15] with k = 3: partition with pivot 15 lands at index 4 (k is to the left); partition [0..3] with pivot 3 lands at index 0 (k is to the right); partition [1..3] with pivot 7 lands at index 2 — found: the 3rd smallest is 7.',
+        bullets: [
+          'Same partitions as QuickSort, but only one side is recursed into.',
+          'Average O(n), worst O(n^2) — same as QuickSort.',
+          'k is 1-based: k = 1 is the minimum.',
+          'The found element renders green in the visualizer.',
+        ],
+        tryIt: { module: 'sorting', input: '7,10,4,3,20,15' },
+      },
+      {
         title: 'Complexity & when to use which',
         body: 'Comparison sorts cannot beat O(n log n) in the worst case — that is a proven lower bound. Merge sort guarantees it; quick sort usually beats it in practice. When the values are small integers, counting and radix sort break the bound by not comparing at all.',
         bullets: [
@@ -455,6 +466,72 @@ export const LECTURE_DATA = {
           'Prefix sums: O(1) query but O(n) update — only for static data.',
           'Use a segment tree when values change and range questions keep coming.',
           'The same shape works for min, max, or any associative operation.',
+        ],
+      },
+    ],
+  },
+
+  // Fenwick Tree (Phase 16) — a tab of the Segment Tree module,
+  // not a nav module. The tryIt input is '5,12,7,19,3', NOT
+  // '1,3,5,7,9,11': the design doc's '1,3,5,7,9,11' collides
+  // with the segment-tree build/query slides' tryIt inputs, so
+  // the visualizer could not tell them apart. '5,12,7,19,3' is
+  // the other verified §A3 example (prefix(5) = 46) and is the
+  // canonical Fenwick input the visualizer detects.
+  fenwick: {
+    title: 'Fenwick Tree',
+    slides: [
+      {
+        title: 'What a Fenwick tree is',
+        body: 'A Fenwick tree — also called a Binary Indexed Tree, or BIT — answers prefix sums and point updates in O(log n) each, with just one array of n + 1 numbers. It is the lightest structure that does both: a segment tree needs 2n cells, a prefix-sum array answers in O(1) but pays O(n) per update. The trick is that BIT[i] does not hold one value — it holds the sum of a block of values, and the block sizes follow the binary pattern of the index. One rule to remember first: the tree is 1-based. BIT[0] is unused and stays 0; positions 1..n hold the values. The rest of the app is 0-based, so say the index out loud as 1-based whenever you work with a BIT.',
+        bullets: [
+          'Prefix sums and point updates both in O(log n).',
+          'One array of n + 1 numbers — lighter than a segment tree.',
+          '1-based: BIT[0] is unused and stays 0; positions are 1..n.',
+          'Use it for running totals, frequency tables, and inversion counts.',
+        ],
+      },
+      {
+        title: 'How build works',
+        body: 'Building a BIT adds each value once with the update walk: to add a value at position i, add it to BIT[i], then jump to i + lowbit(i) — add the lowest set bit — and repeat until past the end. lowbit(i) is i & −i: the largest power of two dividing i. For [1, 3, 5, 7, 9, 11]: adding 1 touches BIT[1], BIT[2], BIT[4]; adding 3 touches BIT[2], BIT[4]; adding 5 touches BIT[3], BIT[4]; adding 7 touches BIT[4]; adding 9 touches BIT[5], BIT[6]; adding 11 touches BIT[6]. The result is BIT [0, 1, 4, 5, 16, 9, 20]: BIT[2] = 1 + 3 = 4, BIT[4] = 1 + 3 + 5 + 7 = 16, BIT[6] = 9 + 11 = 20.',
+        bullets: [
+          'Add each value with the update walk: i += i & −i.',
+          'lowbit(i) = i & −i — the largest power of two dividing i.',
+          '[1,3,5,7,9,11] → BIT [0, 1, 4, 5, 16, 9, 20].',
+          'Build is O(n log n) by repeated updates (an O(n) build exists too).',
+        ],
+        tryIt: { module: 'segmenttree', input: '5,12,7,19,3' },
+      },
+      {
+        title: 'Prefix sums',
+        body: 'A prefix sum walks the other way: to sum positions 1..i, add BIT[i], then strip the lowest set bit (i −= i & −i) and repeat until i reaches 0. Each step jumps to the next block boundary, so at most O(log n) cells are read. For [1, 3, 5, 7, 9, 11], prefix(4) adds BIT[4] = 16 and stops — 4 − lowbit(4) = 0 — so it visits only index 4. prefix(3) adds BIT[3] = 5, then 3 − 1 = 2, adds BIT[2] = 4, then 2 − 2 = 0: 5 + 4 = 9. A range sum is two prefix sums: positions 2..4 are prefix(4) − prefix(1) = 16 − 1 = 15.',
+        bullets: [
+          'prefix(i): add BIT[i], then i −= i & −i until 0.',
+          'prefix(4) = 16 — visits only index 4.',
+          'prefix(3) = 9 — visits 3, then 2 (5 + 4).',
+          'Range sum [l..r] = prefix(r) − prefix(l − 1).',
+        ],
+        tryIt: { module: 'segmenttree', input: '5,12,7,19,3' },
+      },
+      {
+        title: 'Point update',
+        body: 'To add a delta to one position, walk up the same way build does: add the delta to BIT[i], then i += i & −i until past the end. Only O(log n) cells change — the blocks that contain the position. For [1, 3, 5, 7, 9, 11], adding +2 at index 2 touches BIT[2] (4 → 6) and BIT[4] (16 → 18), then 4 + 4 = 8 is past the end — the new BIT is [0, 1, 6, 5, 18, 9, 20]. prefix(4) afterwards is 18, which is right: the values are now [1, 5, 5, 7, 9, 11] and 1 + 5 + 5 + 7 = 18. A delta of 0 is rejected — it would change nothing and the walk would still run.',
+        bullets: [
+          'Add the delta to BIT[i], then i += i & −i.',
+          'Only the blocks containing the position change — O(log n).',
+          'Index 2, delta +2 → touches [2, 4]; BIT [0, 1, 6, 5, 18, 9, 20].',
+          'Delta 0 is rejected; a point set is an update by the difference.',
+        ],
+        tryIt: { module: 'segmenttree', input: '5,12,7,19,3' },
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'A Fenwick tree answers prefix sums and point updates in O(log n) each, stores n + 1 numbers, and is a few lines of code — the smallest structure that does both. A segment tree does the same plus arbitrary range queries (min, max, sum over any interval) but needs 2n cells and more code; a plain prefix-sum array answers in O(1) but pays O(n) per update. Reach for a Fenwick tree when you need running totals that change: frequency tables, inversion counting, and order statistics (find the k-th element by walking the BIT). When you need range minimums or maximums, or sums over arbitrary intervals, take the segment tree instead.',
+        bullets: [
+          'Prefix sum and point update: O(log n). Memory: O(n).',
+          'Simpler and smaller than a segment tree; less general.',
+          'Prefix sums: O(1) query but O(n) update — only for static data.',
+          'Classic uses: running totals, inversion counts, order statistics.',
         ],
       },
     ],
@@ -968,6 +1045,28 @@ export const LECTURE_DATA = {
           'Match at window 10: hash and characters both agree.',
           'Time: O(n + m) average, O(n · m) worst (many spurious hits). Space: O(1).',
         ],
+      },
+      {
+        title: 'Boyer-Moore: skip from the right',
+        body: 'Boyer-Moore compares the pattern from the right, not the left — and when it mismatches, it jumps instead of sliding by one. Two rules propose a shift: the bad-character rule looks at the mismatching text character and jumps past its last occurrence in the pattern (j − last[x]); the good-suffix rule uses the suffix that already matched. The shift taken is the larger of the two (and at least 1). On text "ABAAABCD" and pattern "ABC": at window 0 the mismatch at j = 2 proposes bad-character 2 and good-suffix 1, so the pattern jumps 2; at window 2 the same, and at window 4 the pattern matches. The bad-character rule can even propose a negative shift — on "AAABBBBBAA" with pattern "BAB", at window 1 it proposes −1, because the last "A" sits right of the mismatch — and the good-suffix rule (2) saves the day.',
+        bullets: [
+          'Compare from the right; jump, never slide by one.',
+          'Shift = max(bad-character, good-suffix, 1).',
+          'Best case O(n/m) — sublinear: it skips characters without reading them.',
+          'Worst case O(n·m) when the text is highly repetitive.',
+        ],
+        tryIt: { module: 'string', input: 'ABAAABCD,ABC' },
+      },
+      {
+        title: 'The Z-algorithm: one array, all matches',
+        body: 'The Z-algorithm builds one array, Z, on the string S = pattern + "#" + text. Z[i] is the length of the longest prefix of S that starts at i — how much of the pattern matches there. It is built in one linear pass: the [l, r] window remembers the rightmost match so far, and inside the window Z[i] starts from Z[i − l] instead of from scratch. A match is any position with Z[i] equal to the pattern length. For pattern "aab" and text "aabcaabxaaaz", S is "aab#aabcaabxaaaz" and Z is [16, 1, 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 2, 2, 1, 0] — Z[4] = 3 and Z[8] = 3, so the pattern occurs at text indices 0 and 4.',
+        bullets: [
+          'Z[i] = longest prefix match starting at i.',
+          'One linear pass — O(n + m) time, O(n + m) space.',
+          'Match = Z[i] equals the pattern length.',
+          'The "#" separator keeps the pattern from matching itself across the boundary.',
+        ],
+        tryIt: { module: 'string', input: 'aabcaabxaaaz,aab' },
       },
       {
         title: 'Complexity & when to use it',

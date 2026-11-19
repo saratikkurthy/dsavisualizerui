@@ -6,9 +6,12 @@ import {
   getName,
   resetProgress,
   todayString,
+  setDailyGoal,
+  addDays,
 } from '../lib/progress.js';
 import { BADGES } from '../lib/badges.js';
 import ShareButton from './ShareButton.jsx';
+import StreakCalendar from './StreakCalendar.jsx';
 import {
   buildSharedStats,
   encodeSharedProgress,
@@ -119,6 +122,8 @@ export default function ProgressVisualizer({ sharedProgress }) {
   const [nameDraft, setNameDraft] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimer = useRef(null);
+  // Daily goal (Phase 16): the draft for the goal input.
+  const [goalDraft, setGoalDraft] = useState('');
 
   // Account state (Phase 8, Firebase). The user starts from the
   // restored session (if any) so a returning signed-in user sees
@@ -204,6 +209,16 @@ export default function ProgressVisualizer({ sharedProgress }) {
     const updated = setName(nameDraft.trim());
     setProgress(updated);
     setEditingName(false);
+  }
+
+  // Daily goal (Phase 16): save the goal from the input; a
+  // non-numeric value leaves the goal unchanged.
+  function saveGoal() {
+    const n = parseInt(goalDraft, 10);
+    if (Number.isFinite(n)) {
+      setProgress(setDailyGoal(n));
+    }
+    setGoalDraft('');
   }
 
   function handleResetClick() {
@@ -526,6 +541,49 @@ export default function ProgressVisualizer({ sharedProgress }) {
         lastDate: sharedStreak.d || null,
       }
     : streak;
+
+  // Daily goal + weekly summary (Phase 16): read `activity` only.
+  const today = todayString();
+  const todayActivity = progress.activity?.[today] || {
+    quiz: 0,
+    lectures: 0,
+  };
+  const todayQuiz = todayActivity.quiz || 0;
+  const goalTarget = progress.goals?.dailyQuiz ?? 5;
+  const goalFraction =
+    goalTarget > 0 ? Math.min(1, todayQuiz / goalTarget) : 0;
+  const goalRingC = 2 * Math.PI * 26;
+  // This week: last 7 days (today + previous 6); previous week:
+  // the 7 days before that. Best day = highest total in the week.
+  let weekQuiz = 0;
+  let weekLectures = 0;
+  let bestDay = null;
+  let bestDayCount = -1;
+  for (let d = 6; d >= 0; d -= 1) {
+    const date = addDays(today, -d);
+    const entry = progress.activity?.[date];
+    const q = entry?.quiz || 0;
+    const l = entry?.lectures || 0;
+    weekQuiz += q;
+    weekLectures += l;
+    if (q + l > bestDayCount) {
+      bestDayCount = q + l;
+      bestDay = date;
+    }
+  }
+  let prevWeekTotal = 0;
+  for (let d = 13; d >= 7; d -= 1) {
+    const entry = progress.activity?.[addDays(today, -d)];
+    prevWeekTotal += (entry?.quiz || 0) + (entry?.lectures || 0);
+  }
+  const weekTotal = weekQuiz + weekLectures;
+  const weekDelta = weekTotal - prevWeekTotal;
+  const weekCompare =
+    weekDelta > 0
+      ? `+${weekDelta} vs last week`
+      : weekDelta < 0
+        ? `${weekDelta} vs last week`
+        : 'same as last week';
 
   return (
     <section className="visualizer progress-view">
@@ -896,6 +954,17 @@ export default function ProgressVisualizer({ sharedProgress }) {
             </span>
           </div>
         )}
+        {/* Best exam (Phase 16) — only when an exam has been
+            attempted. The shared payload carries no exam stats, so
+            this never renders in the shared view. */}
+        {!shared && progress.exam && progress.exam.attempts > 0 && (
+          <div className="progress-stat">
+            <span className="progress-stat-value">
+              {progress.exam.best} / 20
+            </span>
+            <span className="progress-stat-label">best exam</span>
+          </div>
+        )}
       </div>
 
       {/* Daily streak (Phase 12) */}
@@ -919,6 +988,119 @@ export default function ProgressVisualizer({ sharedProgress }) {
           <span className="progress-stat-label">last practiced</span>
         </div>
       </div>
+
+      {/* Today's goal (Phase 16) — a ring showing today's quiz
+          count vs the daily goal, with an inline input to change
+          the goal (1..20). Never in the shared view. */}
+      {!shared && (
+        <div className="quiz-card goal-card">
+          <h3>Today&apos;s goal</h3>
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: '16px' }}
+          >
+            <svg
+              width="64"
+              height="64"
+              viewBox="0 0 64 64"
+              role="img"
+              aria-label={`${todayQuiz} of ${goalTarget} quiz questions today`}
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                strokeWidth="6"
+                style={{ stroke: 'var(--surface-2)' }}
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={goalRingC.toFixed(1)}
+                strokeDashoffset={(goalRingC * (1 - goalFraction)).toFixed(1)}
+                transform="rotate(-90 32 32)"
+                style={{ stroke: 'var(--accent)' }}
+              />
+              <text
+                x="32"
+                y="37"
+                textAnchor="middle"
+                style={{ fill: 'var(--text)', fontSize: 13, fontWeight: 700 }}
+              >
+                {todayQuiz}/{goalTarget}
+              </text>
+            </svg>
+            <div>
+              <p>
+                {todayQuiz} / {goalTarget} quiz questions today
+                {todayQuiz >= goalTarget && goalTarget > 0
+                  ? ' — goal reached, nice work!'
+                  : '.'}
+              </p>
+              <div className="input-row">
+                <label>
+                  Daily goal:
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={goalDraft}
+                    onChange={(e) => setGoalDraft(e.target.value)}
+                    placeholder={String(goalTarget)}
+                    aria-label="Daily quiz goal"
+                  />
+                </label>
+                <button type="button" className="primary" onClick={saveGoal}>
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* This week (Phase 16) — totals for the last 7 days and a
+          comparison with the previous 7. Reads `activity` only.
+          Never in the shared view. */}
+      {!shared && (
+        <div className="quiz-card">
+          <h3>This week</h3>
+          <div className="progress-stats" role="group" aria-label="This week">
+            <div className="progress-stat">
+              <span className="progress-stat-value">{weekQuiz}</span>
+              <span className="progress-stat-label">
+                quiz questions this week
+              </span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">{weekLectures}</span>
+              <span className="progress-stat-label">lectures this week</span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">
+                {bestDayCount > 0 ? formatEarnedDate(bestDay) : '—'}
+              </span>
+              <span className="progress-stat-label">
+                best day
+                {bestDayCount > 0 ? ` (${bestDayCount} activities)` : ''}
+              </span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">{weekCompare}</span>
+              <span className="progress-stat-label">vs last week</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Streak calendar (Phase 16) — 12-week activity grid.
+          Never in the shared view (the shared payload carries no
+          daily activity). */}
+      {!shared && <StreakCalendar activity={progress.activity || {}} />}
 
       {/* Achievements (Phase 15) — earned badges highlighted with
           their date and a NEW tag when earned today; locked ones
@@ -1049,7 +1231,8 @@ export default function ProgressVisualizer({ sharedProgress }) {
           {resetArmed && (
             <span className="progress-reset-hint">
               This clears your name, quiz scores, lecture progress,
-              challenge results, achievements and your streak.
+              challenge results, achievements, your streak, daily
+              activity, goals and exam results.
             </span>
           )}
         </div>

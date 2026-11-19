@@ -18,6 +18,7 @@ import BacktrackingVisualizer from './components/BacktrackingVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
+import ExamVisualizer from './components/ExamVisualizer.jsx';
 import ReviewVisualizer from './components/ReviewVisualizer.jsx';
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
@@ -47,6 +48,7 @@ const MODULES = [
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
+  { key: 'exam', label: 'Exam', Component: ExamVisualizer },
   { key: 'review', label: 'Review', Component: ReviewVisualizer },
   { key: 'learningpath', label: 'Learning Path', Component: LearningPathVisualizer },
   { key: 'analytics', label: 'Analytics', Component: AnalyticsVisualizer },

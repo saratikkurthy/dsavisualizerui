@@ -121,6 +121,18 @@ const PSEUDOCODE = {
     '  sort each bucket (insertion sort), then collect in order',
     '  // the array is now sorted',
   ],
+  // QuickSelect: the backend emits line 2 for partition steps
+  // and line 3 for the finding step (the pivot lands on the
+  // target index), so line 2 is the partition line and line 3
+  // the found line. The final step also sets sorted =
+  // [targetIndex], so the found element renders green.
+  quickselect: [
+    'quickSelect(a, lo, hi, k) — k is 1-based',
+    '  partition [lo..hi] with the last element as pivot',
+    '  if the pivot lands on index k - 1: found',
+    '  else recurse into the side holding k',
+    '  // same partitions as QuickSort, one side only',
+  ],
 };
 
 const ALGORITHMS = [
@@ -134,7 +146,14 @@ const ALGORITHMS = [
   { key: 'heapsort', chip: 'HPS', label: 'Heap Sort' },
   { key: 'shell', chip: 'SHL', label: 'Shell Sort' },
   { key: 'bucket', chip: 'BKT', label: 'Bucket Sort' },
+  { key: 'quickselect', chip: 'QSL', label: 'QuickSelect' },
 ];
+
+// Compare mode does not include QuickSelect (it is not a sort):
+// the second run only ever picks from this list.
+const COMPARE_ALGORITHMS = ALGORITHMS.filter(
+  (a) => a.key !== 'quickselect',
+);
 
 const DEFAULT_INPUT = '5,2,8,1,6,3';
 // Canonical examples for the two non-comparison sorts — used when
@@ -145,15 +164,19 @@ const ALGO_DEFAULT_INPUT = {
   heapsort: '4,10,3,5,1',
   shell: '5,2,8,1,6,3',
   bucket: '29,25,3,49,9,37,21,43',
+  quickselect: '7,10,4,3,20,15',
 };
 // Frontend mirror of the backend validation rules (Phase 4 design):
 // counting needs non-negative values with max <= 100; radix needs
 // non-negative values with max <= 999999; bucket needs non-negative
-// values with max <= 99 and at most 10 values.
+// values with max <= 99 and at most 10 values; QuickSelect needs
+// 2..10 values with |value| <= 999 (negatives allowed) and k 1..n
+// (k is checked separately in handleVisualize).
 const ALGO_LIMITS = {
   counting: { max: 100, message: 'Counting sort needs non-negative values with max <= 100.' },
   radix: { max: 999999, message: 'Radix sort needs non-negative values with max <= 999999.' },
   bucket: { max: 99, maxCount: 10, message: 'Bucket sort needs non-negative values with max <= 99 and at most 10 values.' },
+  quickselect: { max: 999, maxCount: 10, allowNegative: true, message: 'QuickSelect needs 2–10 values with |value| <= 999.' },
 };
 const MAX_VALUES = 20;
 
@@ -300,22 +323,28 @@ export default function SortingVisualizer({ initialInput }) {
   const shareParams = parseShareParams();
   const initialAlgorithm = (() => {
     const algo = shareParams.algo;
-    return ALGORITHMS.some((a) => a.key === algo) ? algo : 'bubble';
+    if (ALGORITHMS.some((a) => a.key === algo)) return algo;
+    // A lecture "Try it live" click carries only an input
+    // string, so the QuickSelect slide's canonical input
+    // selects the QuickSelect chip (the Phase 15 DP pattern).
+    if (initialInput === '7,10,4,3,20,15') return 'quickselect';
+    return 'bubble';
   })();
   const [algorithm, setAlgorithm] = useState(initialAlgorithm);
   const [compareOn, setCompareOn] = useState(() => {
     const c = shareParams.compare;
     return (
       !!c &&
-      ALGORITHMS.some((a) => a.key === c) &&
-      c !== initialAlgorithm
+      COMPARE_ALGORITHMS.some((a) => a.key === c) &&
+      c !== initialAlgorithm &&
+      initialAlgorithm !== 'quickselect'
     );
   });
   const [compareAlgorithm, setCompareAlgorithm] = useState(() => {
     const c = shareParams.compare;
     if (
       c &&
-      ALGORITHMS.some((a) => a.key === c) &&
+      COMPARE_ALGORITHMS.some((a) => a.key === c) &&
       c !== initialAlgorithm
     ) {
       return c;
@@ -324,6 +353,13 @@ export default function SortingVisualizer({ initialInput }) {
   });
   const [input, setInput] = useState(
     initialInput ?? (shareParams.values || DEFAULT_INPUT),
+  );
+  // QuickSelect k (1-based): the input next to the Run button.
+  // A share link may carry it (?k=3); otherwise the default 3.
+  const [kInput, setKInput] = useState(
+    initialAlgorithm === 'quickselect' && /^\d+$/.test(shareParams.k || '')
+      ? shareParams.k
+      : '3',
   );
   const [steps, setSteps] = useState([]);
   const [compareSteps, setCompareSteps] = useState([]);
@@ -368,8 +404,11 @@ export default function SortingVisualizer({ initialInput }) {
   const compareAlgo =
     ALGORITHMS.find((a) => a.key === compareAlgorithm) ?? ALGORITHMS[1];
 
-  async function fetchTrace(algoKey, values) {
-    const data = await postTrace(`/api/sort/${algoKey}`, { values });
+  async function fetchTrace(algoKey, values, k) {
+    const data = await postTrace(
+      `/api/sort/${algoKey}`,
+      algoKey === 'quickselect' ? { values, value: k } : { values },
+    );
     const list = Array.isArray(data.steps) ? data.steps : [];
     if (list.length === 0) {
       throw new Error('The backend returned no steps for this input.');
@@ -384,8 +423,10 @@ export default function SortingVisualizer({ initialInput }) {
     const limits = ALGO_LIMITS[algoKey];
     if (!limits) return '';
     const hasNegative = values.some((v) => v < 0);
-    const max = Math.max(...values);
-    if (hasNegative || max > limits.max) return limits.message;
+    const maxAbs = Math.max(...values.map((v) => Math.abs(v)));
+    if ((!limits.allowNegative && hasNegative) || maxAbs > limits.max) {
+      return limits.message;
+    }
     if (limits.maxCount && values.length > limits.maxCount) {
       return limits.message;
     }
@@ -406,6 +447,15 @@ export default function SortingVisualizer({ initialInput }) {
       setError(primaryProblem);
       return;
     }
+    // QuickSelect k is 1-based and must land inside the array.
+    let k = null;
+    if (algorithm === 'quickselect') {
+      k = Number(kInput.trim());
+      if (!Number.isInteger(k) || k < 1 || k > values.length) {
+        setError(`k must be a whole number between 1 and ${values.length}.`);
+        return;
+      }
+    }
     if (compareOn) {
       const compareProblem = checkLimits(compareAlgorithm, values);
       if (compareProblem) {
@@ -419,7 +469,7 @@ export default function SortingVisualizer({ initialInput }) {
     playback.pause();
     comparePlayback.pause();
     try {
-      const list = await fetchTrace(algorithm, values);
+      const list = await fetchTrace(algorithm, values, k);
       setSteps(list);
       playback.reset();
       if (compareOn) {
@@ -462,10 +512,17 @@ export default function SortingVisualizer({ initialInput }) {
     if (ALGO_DEFAULT_INPUT[key]) {
       setInput(ALGO_DEFAULT_INPUT[key]);
     }
+    // QuickSelect is not a sort, so it cannot be compared —
+    // switching to it turns Compare mode off.
+    if (key === 'quickselect' && compareOn) {
+      setCompareOn(false);
+      setCompareSteps([]);
+      comparePlayback.reset();
+    }
     // The second run cannot compare an algorithm with itself —
     // move it to the first different one.
     if (compareOn && compareAlgorithm === key) {
-      const other = ALGORITHMS.find((a) => a.key !== key);
+      const other = COMPARE_ALGORITHMS.find((a) => a.key !== key);
       if (other) setCompareAlgorithm(other.key);
     }
     setSteps([]);
@@ -482,7 +539,7 @@ export default function SortingVisualizer({ initialInput }) {
     setCompareError('');
     comparePlayback.reset();
     if (on && compareAlgorithm === algorithm) {
-      const other = ALGORITHMS.find((a) => a.key !== algorithm);
+      const other = COMPARE_ALGORITHMS.find((a) => a.key !== algorithm);
       if (other) setCompareAlgorithm(other.key);
     }
   }
@@ -517,6 +574,19 @@ export default function SortingVisualizer({ initialInput }) {
             placeholder="e.g. 5,2,8,1,6,3"
           />
         </label>
+        {algorithm === 'quickselect' && (
+          <label>
+            k (1-based):
+            <input
+              type="text"
+              className="target-input"
+              value={kInput}
+              onChange={(e) => setKInput(e.target.value)}
+              placeholder="3"
+              aria-label="k, the rank to find (1-based)"
+            />
+          </label>
+        )}
         <button type="button" onClick={handleRandom}>
           Random
         </button>
@@ -528,14 +598,16 @@ export default function SortingVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Visualize'}
         </button>
-        <label className="compare-toggle">
-          <input
-            type="checkbox"
-            checked={compareOn}
-            onChange={(e) => handleCompareToggle(e.target.checked)}
-          />
-          Compare
-        </label>
+        {algorithm !== 'quickselect' && (
+          <label className="compare-toggle">
+            <input
+              type="checkbox"
+              checked={compareOn}
+              onChange={(e) => handleCompareToggle(e.target.checked)}
+            />
+            Compare
+          </label>
+        )}
         {compareOn && (
           <label>
             Compare with:
@@ -548,7 +620,7 @@ export default function SortingVisualizer({ initialInput }) {
               }}
               aria-label="Second algorithm to compare with"
             >
-              {ALGORITHMS.filter((a) => a.key !== algorithm).map((a) => (
+              {COMPARE_ALGORITHMS.filter((a) => a.key !== algorithm).map((a) => (
                 <option key={a.key} value={a.key}>
                   {a.label}
                 </option>
@@ -561,6 +633,7 @@ export default function SortingVisualizer({ initialInput }) {
             module: 'sorting',
             algo: algorithm,
             values: input,
+            ...(algorithm === 'quickselect' ? { k: kInput } : {}),
             ...(compareOn ? { compare: compareAlgorithm } : {}),
           })}
         />
