@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 import Confetti from './Confetti.jsx';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
 
 // Array search visualizer (Linear / Binary) — Visualgo layout:
 // canvas (boxes) + pseudocode side by side, status line, then the
@@ -43,15 +45,44 @@ function parseValues(text) {
 }
 
 export default function ArrayVisualizer({ initialInput }) {
-  const [mode, setMode] = useState('linear'); // 'linear' | 'binary'
-  const [input, setInput] = useState(initialInput ?? DEFAULT_VALUES);
-  const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);
+  // Share link params (Phase 11):
+  // ?algo=binary&values=1,2,5,8,11,14&target=8&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  const shareParams = parseShareParams();
+  const [mode, setMode] = useState(() => {
+    const algo = shareParams.algo;
+    return algo === 'linear' || algo === 'binary' ? algo : 'linear';
+  }); // 'linear' | 'binary'
+  const [input, setInput] = useState(
+    initialInput ?? (shareParams.values || DEFAULT_VALUES),
+  );
+  const [targetInput, setTargetInput] = useState(
+    /^-?\d+(\.\d+)?$/.test(shareParams.target || '')
+      ? shareParams.target
+      : DEFAULT_TARGET,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 runs the visualizer once on load. The ref guards
+  // against a second run (StrictMode double-invokes effects in
+  // development). handleRun is a hoisted function declaration, so
+  // it is defined by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      handleRun();
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -180,6 +211,14 @@ export default function ArrayVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Run'}
         </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'search',
+            algo: mode,
+            values: input,
+            target: targetInput,
+          })}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}

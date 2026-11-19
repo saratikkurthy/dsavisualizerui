@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
 
 // Trie (prefix tree) visualizer — Visualgo layout: canvas (SVG tree)
 // + pseudocode side by side, status line, then the media controls at
@@ -56,8 +58,17 @@ function isLettersOnly(s) {
 }
 
 export default function TrieVisualizer({ initialInput }) {
-  const [input, setInput] = useState(initialInput ?? DEFAULT_WORDS);
-  const [valueInput, setValueInput] = useState(DEFAULT_WORD);
+  // Share link params (Phase 11): ?words=cat,car,cap&word=dog&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  const shareParams = parseShareParams();
+  const [input, setInput] = useState(
+    initialInput ?? (shareParams.words || DEFAULT_WORDS),
+  );
+  const [valueInput, setValueInput] = useState(
+    /^[a-zA-Z]+$/.test(shareParams.word || '')
+      ? shareParams.word
+      : DEFAULT_WORD,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -65,6 +76,22 @@ export default function TrieVisualizer({ initialInput }) {
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 runs the default operation once on load. The ref
+  // guards against a second run (StrictMode double-invokes effects
+  // in development). runOperation is a hoisted function
+  // declaration, so it is defined by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      runOperation('insert');
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -200,6 +227,13 @@ export default function TrieVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Search'}
         </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'trie',
+            words: input,
+            word: valueInput,
+          })}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}

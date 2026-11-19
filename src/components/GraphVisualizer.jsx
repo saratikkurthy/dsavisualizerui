@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
 
 // Graph visualizer (BFS / DFS / Dijkstra / Prim's / Kruskal's /
 // Bellman-Ford / Topo Sort) — Visualgo layout: canvas (SVG graph)
@@ -111,15 +113,46 @@ function parseEdges(text) {
 }
 
 export default function GraphVisualizer({ initialInput }) {
-  const [input, setInput] = useState(initialInput ?? DEFAULT_EDGES);
-  const [startInput, setStartInput] = useState(DEFAULT_START);
+  // Share link params (Phase 11):
+  // ?algo=dijkstra&edges=0-1:4,0-2:2&start=0&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  const shareParams = parseShareParams();
+  // The shared algo is also the initial action (validated against
+  // the pseudocode keys, which are exactly the supported actions).
+  const shareAction = Object.keys(PSEUDOCODE).includes(shareParams.algo)
+    ? shareParams.algo
+    : 'bfs';
+  const [input, setInput] = useState(
+    initialInput ?? (shareParams.edges || DEFAULT_EDGES),
+  );
+  const [startInput, setStartInput] = useState(
+    /^-?\d+$/.test(shareParams.start || '')
+      ? shareParams.start
+      : DEFAULT_START,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [action, setAction] = useState('bfs'); // 'bfs' | 'dfs' | 'dijkstra' | 'prim' | 'kruskal'
+  const [action, setAction] = useState(shareAction); // 'bfs' | 'dfs' | 'dijkstra' | 'prim' | 'kruskal' | 'bellmanford' | 'toposort'
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 runs the shared algorithm once on load. The ref
+  // guards against a second run (StrictMode double-invokes effects
+  // in development). runOperation is a hoisted function
+  // declaration, so it is defined by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      runOperation(shareAction);
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -308,6 +341,14 @@ export default function GraphVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Topo Sort'}
         </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'graph',
+            algo: action,
+            edges: input,
+            start: startInput,
+          })}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}

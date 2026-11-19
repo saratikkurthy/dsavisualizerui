@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SortingVisualizer from './components/SortingVisualizer.jsx';
 import StackVisualizer from './components/StackVisualizer.jsx';
 import QueueVisualizer from './components/QueueVisualizer.jsx';
@@ -7,14 +7,18 @@ import BstVisualizer from './components/BstVisualizer.jsx';
 import HeapVisualizer from './components/HeapVisualizer.jsx';
 import HashTableVisualizer from './components/HashTableVisualizer.jsx';
 import GraphVisualizer from './components/GraphVisualizer.jsx';
+import PathfindingVisualizer from './components/PathfindingVisualizer.jsx';
 import AvlVisualizer from './components/AvlVisualizer.jsx';
+import RedBlackVisualizer from './components/RedBlackVisualizer.jsx';
 import TrieVisualizer from './components/TrieVisualizer.jsx';
 import DPVisualizer from './components/DPVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
+import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
 import LectureVisualizer from './components/LectureVisualizer.jsx';
 import ProgressVisualizer from './components/ProgressVisualizer.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
+import { parseShareParams } from './lib/shareLink.js';
 
 const MODULES = [
   { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
@@ -25,11 +29,14 @@ const MODULES = [
   { key: 'heap', label: 'Heap', Component: HeapVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
+  { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
+  { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
+  { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
@@ -45,16 +52,41 @@ const INPUT_MODULES = new Set([
   'heap',
   'hash',
   'graph',
+  'pathfinding',
   'avl',
+  'rbt',
   'trie',
   'dp',
   'search',
 ]);
 
 export default function App() {
-  // Reopen the last-visited module (saved progress); fall back to
+  // Theme (Phase 11): stored in localStorage ('dsa-theme'), defaults
+  // to dark, applied via a data-theme attribute on the root element.
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dsa-theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('dsa-theme', theme);
+    } catch {
+      // Storage unavailable — the theme just does not persist.
+    }
+  }, [theme]);
+
+  // A share link (?module=graph&...) opens that module; otherwise
+  // reopen the last-visited module (saved progress); fall back to
   // Sorting when nothing was saved or the saved key is not a module.
   const [module, setModule] = useState(() => {
+    const shared = parseShareParams().module;
+    if (shared && MODULES.some((m) => m.key === shared)) return shared;
     const last = getLastModule();
     return MODULES.some((m) => m.key === last) ? last : 'sorting';
   });
@@ -88,7 +120,31 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>DSA Visualizer</h1>
+        <div className="app-header-top">
+          <h1>DSA Visualizer</h1>
+          {/* Theme toggle (Phase 11): shows the theme it switches
+              TO — "Light" with a sun while dark, "Dark" with a moon
+              while light. */}
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
+              </svg>
+            )}
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+        </div>
         <nav className="tabs" aria-label="Topics">
           {MODULES.map((m) => (
             <button

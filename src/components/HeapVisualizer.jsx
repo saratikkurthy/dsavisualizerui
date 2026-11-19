@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
 
 // Min-Heap visualizer — Visualgo layout: canvas (SVG tree + array
 // form) + pseudocode side by side, status line, then the media
@@ -45,8 +47,17 @@ function parseValues(text) {
 }
 
 export default function HeapVisualizer({ initialInput }) {
-  const [input, setInput] = useState(initialInput ?? DEFAULT_HEAP);
-  const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
+  // Share link params (Phase 11): ?values=1,3,8,5,4&value=2&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  const shareParams = parseShareParams();
+  const [input, setInput] = useState(
+    initialInput ?? (shareParams.values || DEFAULT_HEAP),
+  );
+  const [valueInput, setValueInput] = useState(
+    /^-?\d+(\.\d+)?$/.test(shareParams.value || '')
+      ? shareParams.value
+      : DEFAULT_VALUE,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,6 +65,22 @@ export default function HeapVisualizer({ initialInput }) {
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 runs the default operation once on load. The ref
+  // guards against a second run (StrictMode double-invokes effects
+  // in development). runOperation is a hoisted function
+  // declaration, so it is defined by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      runOperation('insert');
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -160,6 +187,13 @@ export default function HeapVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Extract-Min'}
         </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'heap',
+            values: input,
+            value: valueInput,
+          })}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}

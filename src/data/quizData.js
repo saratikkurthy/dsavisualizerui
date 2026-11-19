@@ -456,6 +456,81 @@ export const QUIZ_DATA = {
       explanation:
         "Topological sort orders the nodes so every directed edge u → v has u before v — the order tasks must be done in. It only exists for a directed acyclic graph; a cycle means no valid order. Kahn's algorithm repeatedly outputs a node with in-degree 0 and lowers its neighbours, in O(V + E).",
     },
+    {
+      question:
+        'A* search picks the next cell by f = g + h. What are g and h, and why does Manhattan distance work as h on a 4-directional grid?',
+      options: [
+        'g is the cost from the start, h is the estimated cost to the goal; Manhattan distance never overestimates, so A* finds the shortest path',
+        'g is the goal distance, h is the heuristic cost so far; Manhattan distance is exact on every grid',
+        'g and h are both the number of walls seen; Manhattan distance ignores walls, so A* is approximate',
+        'g is the grid size, h is the number of open cells; Manhattan distance is only valid on weighted grids',
+      ],
+      answer: 0,
+      explanation:
+        'g is the cost paid so far from the start, h is the heuristic estimate of the cost left to the goal, and f = g + h orders the open set. A* finds the shortest path when h never overestimates (admissible). Manhattan distance counts the minimum steps ignoring walls, so on a 4-directional grid it can never overestimate — with h = 0, A* is just Dijkstra.',
+    },
+  ],
+  Pathfinding: [
+    {
+      question: 'What is A* search?',
+      options: [
+        'A best-first search that picks the next cell by f = g + h, the cost so far plus a heuristic estimate to the goal',
+        'A depth-first search that follows the first path to the goal',
+        'A breadth-first search that ignores the goal until it is found',
+        'A sorting algorithm for grid rows',
+      ],
+      answer: 0,
+      explanation:
+        'A* keeps an open set ordered by f = g + h: g is the cost from the start, h estimates the cost left. It expands the most promising cell first, so it heads for the goal instead of spreading in all directions like Dijkstra.',
+    },
+    {
+      question: 'In A*, what is the difference between the open set and the closed set?',
+      options: [
+        'Open = discovered but not yet expanded; closed = already expanded and settled',
+        'Open = walls; closed = free cells',
+        'Open = the path; closed = the cells off the path',
+        'Open = the start row; closed = the goal row',
+      ],
+      answer: 0,
+      explanation:
+        'A cell enters the open set when a neighbour discovers it. When A* pops it (smallest f) and examines its neighbours, it moves to the closed set and is never expanded again.',
+    },
+    {
+      question: 'What makes a heuristic admissible, and why does it matter?',
+      options: [
+        'It never overestimates the true cost to the goal; then A* is guaranteed to find the shortest path',
+        'It is always exactly the true cost; then A* runs in O(1)',
+        'It ignores the goal; then A* explores the whole grid',
+        'It counts walls; then A* avoids them entirely',
+      ],
+      answer: 0,
+      explanation:
+        'An admissible heuristic never overestimates: Manhattan distance on a 4-directional grid is admissible because walls can only add steps, never remove them. If h overestimates, A* can settle for a longer path.',
+    },
+    {
+      question: 'When does A* beat Dijkstra, and when is it the same as Dijkstra?',
+      options: [
+        'With a good heuristic it explores far fewer cells; with h = 0 it expands exactly like Dijkstra',
+        'A* is always faster; Dijkstra never finds the shortest path',
+        'A* beats Dijkstra only on weighted grids; on uniform grids they are identical',
+        'A* beats Dijkstra only when there are no walls',
+      ],
+      answer: 0,
+      explanation:
+        'The heuristic steers A* toward the goal, so most of the grid is never visited. With h = 0, f = g and the open set orders by cost so far — that is Dijkstra exactly. On the 5×5 default grid A* visits far fewer cells than Dijkstra would.',
+    },
+    {
+      question: 'What happens when A* empties the open set without reaching the goal?',
+      options: [
+        'No path exists — every reachable cell was expanded and none was the goal',
+        'A* picks a random cell and tries again',
+        'The grid is redrawn with fewer walls',
+        'A* falls back to depth-first search',
+      ],
+      answer: 0,
+      explanation:
+        'The open set holds every cell that could still lead somewhere. When it is empty, there is nothing left to try: the goal is cut off by walls (for example, a full row of walls across the grid) and the answer is "No path found."',
+    },
   ],
   AVL: [
     {
@@ -523,6 +598,63 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'An insert unbalances at most one node, but a delete can unbalance several ancestors, so rotations may happen at multiple levels on the way back up.',
+    },
+  ],
+  RBT: [
+    {
+      question: 'What is a red-black tree?',
+      options: [
+        'A self-balancing binary search tree where every node is red or black and five rules keep the height O(log n)',
+        'A binary search tree where every node is red',
+        'A perfectly balanced tree where every leaf is at the same depth',
+        'A binary tree that stores colours instead of keys',
+      ],
+      answer: 0,
+      explanation:
+        'A red-black tree is a BST with one extra bit of data per node — its colour — and five rules about the colours. The rules guarantee no root-to-leaf path is more than twice as long as any other, so the height stays O(log n).',
+    },
+    {
+      question: 'Which of these is one of the five red-black properties?',
+      options: [
+        'Every root-to-leaf path has the same number of black nodes',
+        'Every node has exactly two children',
+        'Red nodes are always leaves',
+        'The tree is always perfectly balanced',
+      ],
+      answer: 0,
+      explanation:
+        'The five properties are: every node is red or black; the root is black; every leaf (null) is black; a red node has black children; and every root-to-leaf path has the same number of black nodes. Together they bound the height at 2 · log(n + 1).',
+    },
+    {
+      question: 'Why is a new node inserted red instead of black?',
+      options: [
+        'Inserting red can only break the red-red rule, which is fixed locally; inserting black would break the black-height on one path',
+        'Red nodes are faster to search for',
+        'Black nodes cannot have children',
+        'The root must stay black, so new nodes must be red',
+      ],
+      answer: 0,
+      explanation:
+        'A new red node keeps every root-to-leaf black count unchanged, so the only rule it can break is "no red node has a red child" — and that is fixed by recolouring or one rotation near the node. A new black node would make one path one black deeper than the rest, breaking the equal-black-height rule everywhere above it.',
+    },
+    {
+      question: 'How does a red-black tree differ from an AVL tree?',
+      options: [
+        'Red-black is less strictly balanced, so inserts are faster and searches slightly slower; AVL is more strictly balanced',
+        'Red-black is perfectly balanced and AVL is not',
+        'Red-black never rotates; AVL rotates on every insert',
+        'AVL allows red nodes and red-black does not',
+      ],
+      answer: 0,
+      explanation:
+        'AVL keeps the height difference at most 1, so searches are a touch faster but inserts rotate more often. Red-black allows a height up to about 2 · log n, so it rotates less on inserts — that is why it is the default ordered map in many standard libraries (Java TreeMap, C++ std::map).',
+    },
+    {
+      question: 'What is the time complexity of insert and search in a red-black tree with n nodes?',
+      options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
+      answer: 1,
+      explanation:
+        'The colour rules bound the height at 2 · log(n + 1), so walking down the tree — and fixing it up with recolouring and at most two rotations — is O(log n).',
     },
   ],
   Trie: [
@@ -638,6 +770,32 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Greedy takes the best-looking item at each step and never looks back, which can block a better combination. DP compares taking vs skipping every item, so it never misses the optimum — at the cost of filling the table.',
+    },
+    {
+      question:
+        'In the longest common subsequence table, what does dp[i][j] mean, and what is the recurrence?',
+      options: [
+        'LCS length of the first i chars of s1 and first j of s2; match → dp[i-1][j-1] + 1, else max(dp[i-1][j], dp[i][j-1])',
+        'The number of matching characters in the whole strings; dp[i][j] = dp[i-1][j-1] + 1 always',
+        'The length of the longer string; dp[i][j] = max(i, j)',
+        'Whether the two strings are equal; dp[i][j] = 1 if s1[i] == s2[j], else 0',
+      ],
+      answer: 0,
+      explanation:
+        'dp[i][j] is the LCS length of the prefixes s1[..i] and s2[..j]. If the last characters match they must both be in the LCS, so add 1 to the cell diagonally up-left; otherwise the best answer skips a character from one side. For "ABCBDAB" and "BDCABA" the answer is 4 ("BCBA").',
+    },
+    {
+      question:
+        'Coins [1,3,4], amount 6. Greedy takes 4, then 1, then 1 — 3 coins. What is the minimum, and why does greedy fail?',
+      options: [
+        '2 coins (3 + 3); greedy takes the biggest coin first and never reconsiders',
+        '3 coins; greedy is always optimal for coin change',
+        '1 coin; a 6 coin exists',
+        '6 coins; only 1s can be used',
+      ],
+      answer: 0,
+      explanation:
+        'Greedy grabs the 4 and is stuck with two 1s. The optimum is 3 + 3 = 2 coins. The DP array fixes it: dp[a] = min over coins c of 1 + dp[a − c], so dp[6] = 1 + dp[3] = 2. Greedy works for US coins [1,5,10,25] but not in general — that is why coin change needs DP.',
     },
   ],
   Search: [

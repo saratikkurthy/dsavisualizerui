@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { postTrace } from '../services/api.js';
 import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import ShareButton from './ShareButton.jsx';
+import { parseShareParams } from '../lib/shareLink.js';
 
 // Linked list visualizer — Visualgo layout: canvas (nodes as boxes
 // with → arrows, "null" at the end) + pseudocode side by side,
@@ -57,10 +59,28 @@ function parseValues(text) {
 }
 
 export default function LinkedListVisualizer({ initialInput }) {
-  const [input, setInput] = useState(initialInput ?? DEFAULT_LIST);
-  const [valueInput, setValueInput] = useState(DEFAULT_VALUE);
-  const [indexInput, setIndexInput] = useState(DEFAULT_INDEX);
-  const [targetInput, setTargetInput] = useState(DEFAULT_TARGET);
+  // Share link params (Phase 11):
+  // ?values=1,2,3,4&value=5&index=1&target=3&autorun=1.
+  // Params that fail to parse are ignored (the defaults are used).
+  const shareParams = parseShareParams();
+  const [input, setInput] = useState(
+    initialInput ?? (shareParams.values || DEFAULT_LIST),
+  );
+  const [valueInput, setValueInput] = useState(
+    /^-?\d+(\.\d+)?$/.test(shareParams.value || '')
+      ? shareParams.value
+      : DEFAULT_VALUE,
+  );
+  const [indexInput, setIndexInput] = useState(
+    /^-?\d+$/.test(shareParams.index || '')
+      ? shareParams.index
+      : DEFAULT_INDEX,
+  );
+  const [targetInput, setTargetInput] = useState(
+    /^-?\d+(\.\d+)?$/.test(shareParams.target || '')
+      ? shareParams.target
+      : DEFAULT_TARGET,
+  );
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,6 +88,22 @@ export default function LinkedListVisualizer({ initialInput }) {
   const playback = usePlayback(steps);
   // True for ~2s when playback first reaches the final step.
   const celebrating = useCelebration(steps, playback.stepIndex);
+
+  // Autorun (Phase 11, shareable links): a share link with
+  // autorun=1 runs the default operation once on load. The ref
+  // guards against a second run (StrictMode double-invokes effects
+  // in development). runOperation is a hoisted function
+  // declaration, so it is defined by the time this effect runs.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRan.current && shareParams.autorun === '1') {
+      autoRan.current = true;
+      runOperation('insert');
+    }
+    // Mount-only: the share params never change during the
+    // component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasSteps = steps.length > 0;
   const step = playback.currentStep;
@@ -222,6 +258,15 @@ export default function LinkedListVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : 'Search'}
         </button>
+        <ShareButton
+          getParams={() => ({
+            module: 'list',
+            values: input,
+            value: valueInput,
+            index: indexInput,
+            target: targetInput,
+          })}
+        />
       </div>
 
       {error && <p className="error">{error}</p>}

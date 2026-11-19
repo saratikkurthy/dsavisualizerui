@@ -38,7 +38,9 @@ export const PROGRESS_MODULES = [
   { key: 'heap', label: 'Heap', quizKey: 'Heap', lectureKey: 'heap' },
   { key: 'hash', label: 'Hash Table', quizKey: 'Hash Table', lectureKey: 'hash' },
   { key: 'graph', label: 'Graph', quizKey: 'Graph', lectureKey: 'graph' },
+  { key: 'pathfinding', label: 'Pathfinding', quizKey: 'Pathfinding', lectureKey: 'pathfinding' },
   { key: 'avl', label: 'AVL', quizKey: 'AVL', lectureKey: 'avl' },
+  { key: 'rbt', label: 'Red-Black', quizKey: 'RBT', lectureKey: 'rbt' },
   { key: 'trie', label: 'Trie', quizKey: 'Trie', lectureKey: 'trie' },
   { key: 'dp', label: 'DP', quizKey: 'DP', lectureKey: 'dp' },
   { key: 'search', label: 'Search', quizKey: 'Search', lectureKey: 'search' },
@@ -51,6 +53,9 @@ export function emptyProgress() {
     lastModule: null,
     quiz: {},
     lectures: {},
+    // Challenge mode (Phase 11): best sprint score (/10), best
+    // streak in a sprint, and mock interviews completed.
+    challenge: { bestSprint: 0, bestStreak: 0, mocksDone: 0 },
     updatedAt: null,
   };
 }
@@ -101,6 +106,20 @@ function sanitize(parsed) {
         };
       }
     }
+  }
+  // Challenge mode (Phase 11): best-of-each numbers; a stored
+  // value from before Phase 11 simply has none and stays 0.
+  if (parsed.challenge && typeof parsed.challenge === 'object') {
+    const c = parsed.challenge;
+    out.challenge = {
+      bestSprint: Number.isFinite(c.bestSprint)
+        ? Math.max(0, c.bestSprint)
+        : 0,
+      bestStreak: Number.isFinite(c.bestStreak)
+        ? Math.max(0, c.bestStreak)
+        : 0,
+      mocksDone: Number.isFinite(c.mocksDone) ? Math.max(0, c.mocksDone) : 0,
+    };
   }
   return out;
 }
@@ -180,6 +199,17 @@ export async function mergeCloudProgress(uid) {
     return local;
   }
   const merged = mergeProgress(local, sanitize(cloud));
+  // Challenge mode (Phase 11): mergeProgress (sync.js) only knows
+  // the Phase 8 fields, so the challenge section is merged here —
+  // best-of-each, like the quiz scores. Both copies are sanitized
+  // by now, so the fields are always well-formed numbers.
+  const localChallenge = local.challenge || emptyProgress().challenge;
+  const cloudChallenge = sanitize(cloud).challenge;
+  merged.challenge = {
+    bestSprint: Math.max(localChallenge.bestSprint, cloudChallenge.bestSprint),
+    bestStreak: Math.max(localChallenge.bestStreak, cloudChallenge.bestStreak),
+    mocksDone: Math.max(localChallenge.mocksDone, cloudChallenge.mocksDone),
+  };
   saveProgress(merged);
   return merged;
 }
@@ -198,6 +228,33 @@ export function recordQuizScore(moduleId, score, total) {
     best: Math.max(prev.best, clamped),
     attempts: prev.attempts + 1,
   };
+  saveProgress(progress);
+  return progress;
+}
+
+// Record a finished Challenge round (Phase 11). Sprint keeps the
+// BEST score (/10) and the BEST streak; a mock interview just
+// counts as one more completed. Returns the updated progress.
+export function recordChallengeResult({ mode, score = 0, streak = 0 }) {
+  const progress = loadProgress();
+  const challenge = progress.challenge || {
+    bestSprint: 0,
+    bestStreak: 0,
+    mocksDone: 0,
+  };
+  if (mode === 'sprint') {
+    challenge.bestSprint = Math.max(
+      challenge.bestSprint,
+      Number.isFinite(score) ? Math.max(0, score) : 0,
+    );
+    challenge.bestStreak = Math.max(
+      challenge.bestStreak,
+      Number.isFinite(streak) ? Math.max(0, streak) : 0,
+    );
+  } else if (mode === 'mock') {
+    challenge.mocksDone = challenge.mocksDone + 1;
+  }
+  progress.challenge = challenge;
   saveProgress(progress);
   return progress;
 }

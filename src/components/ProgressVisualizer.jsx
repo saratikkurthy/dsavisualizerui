@@ -379,6 +379,13 @@ export default function ProgressVisualizer() {
     0,
   );
   const displayName = progress.name || 'Learner';
+  // Challenge mode (Phase 11): a stored value from before Phase 11
+  // has no challenge section, so default to zeros.
+  const challenge = progress.challenge || {
+    bestSprint: 0,
+    bestStreak: 0,
+    mocksDone: 0,
+  };
 
   return (
     <section className="visualizer progress-view">
@@ -704,6 +711,26 @@ export default function ProgressVisualizer() {
         </div>
       </div>
 
+      {/* Challenge stats (Phase 11) */}
+      <div className="progress-stats" role="group" aria-label="Challenge stats">
+        <div className="progress-stat">
+          <span className="progress-stat-value">
+            {challenge.bestSprint} / 10
+          </span>
+          <span className="progress-stat-label">best sprint score</span>
+        </div>
+        <div className="progress-stat">
+          <span className="progress-stat-value">{challenge.bestStreak}</span>
+          <span className="progress-stat-label">best streak</span>
+        </div>
+        <div className="progress-stat">
+          <span className="progress-stat-value">{challenge.mocksDone}</span>
+          <span className="progress-stat-label">
+            mock interview{challenge.mocksDone === 1 ? '' : 's'} completed
+          </span>
+        </div>
+      </div>
+
       {/* One row per module */}
       <div className="progress-rows">
         {PROGRESS_MODULES.map((mod) => {
@@ -736,7 +763,8 @@ export default function ProgressVisualizer() {
         </button>
         {resetArmed && (
           <span className="progress-reset-hint">
-            This clears your name, quiz scores and lecture progress.
+            This clears your name, quiz scores, lecture progress and
+            challenge results.
           </span>
         )}
       </div>

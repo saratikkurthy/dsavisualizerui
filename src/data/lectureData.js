@@ -529,6 +529,16 @@ export const LECTURE_DATA = {
         tryIt: { module: 'graph', input: '0-1,0-2,1-3,2-3,3-4,3-5,4-5' },
       },
       {
+        title: 'A* pathfinding',
+        body: "A* finds the shortest path on a grid — it is Dijkstra's search with a sense of direction. Each cell gets a score f = g + h: g is the cost paid so far from the start, h is a heuristic estimate of the cost left to the goal. A* always expands the cell with the smallest f, so it heads straight for the goal instead of spreading in all directions. The heuristic must never overestimate the true cost (admissible) — on a 4-directional grid the Manhattan distance counts the minimum steps ignoring walls, so it never overestimates, and A* with that heuristic finds the shortest path. With h = 0, A* is exactly Dijkstra.",
+        bullets: [
+          'f = g + h: cost so far + heuristic estimate to the goal.',
+          'Heuristic: Manhattan distance (never overestimates on a grid).',
+          'With an admissible heuristic, A* finds the shortest path.',
+          'Time: O(E) with a good heuristic; worst case O(b^d).',
+        ],
+      },
+      {
         title: 'Worked example',
         body: 'Edges 0-1, 0-2, 1-3, 1-4, 2-5, 3-5, start at 0. BFS visits 0, then its neighbours 1 and 2, then 3, 4, 5 — order 0, 1, 2, 3, 4, 5. DFS follows 0 → 1 → 3 → 5 → 2 → 4 (neighbours in ascending order, smallest first) — order 0, 1, 3, 5, 2, 4. Same graph, different order.',
         bullets: [
@@ -547,6 +557,58 @@ export const LECTURE_DATA = {
           'Explore fully / cycles / dependencies: DFS.',
           "Dijkstra's / Prim's: O((V + E) log V) with a heap. Kruskal's: O(E log E).",
           "Bellman-Ford: O(V · E). Topological sort: O(V + E).",
+          'A*: O(E) with a good heuristic; worst case O(b^d).',
+        ],
+      },
+    ],
+  },
+
+  pathfinding: {
+    title: 'Pathfinding',
+    slides: [
+      {
+        title: 'What pathfinding is',
+        body: 'Pathfinding finds a route from a start to a goal on a grid or a map — the problem behind game characters walking around obstacles, robots navigating a floor, and GPS routing. The grid is cells: free cells you can step on, walls you cannot. The shortest path is the fewest steps from start to goal, and the question is how to find it without looking at every cell.',
+        bullets: [
+          'Grid of cells: free or wall. Start and goal are two cells.',
+          'Shortest path = fewest steps.',
+          'Used in games, robotics, and maps.',
+        ],
+      },
+      {
+        title: 'How A* works',
+        body: 'A* keeps two sets: an open set of cells discovered but not yet expanded, and a closed set of cells already expanded. It always pops the open cell with the smallest f = g + h, where g is the cost from the start and h estimates the cost left to the goal. Expanding a cell adds its free neighbours to the open set. When the goal is popped, the path is traced back through the parent of each cell.',
+        bullets: [
+          'Open set: discovered, not yet expanded. Closed set: expanded.',
+          'Pop the smallest f = g + h, expand its neighbours.',
+          'When the goal is popped, trace the path back.',
+        ],
+      },
+      {
+        title: 'The heuristic',
+        body: 'The heuristic h is a guess at the remaining cost — and the whole algorithm hangs on it being honest. It must never overestimate the true cost (admissible). On a 4-directional grid the Manhattan distance — |row difference| + |column difference| — counts the steps ignoring walls, so walls can only add steps, never remove them: it never overestimates. A better (larger but still admissible) heuristic explores fewer cells; h = 0 makes A* exactly Dijkstra.',
+        bullets: [
+          'h must never overestimate (admissible) for the shortest path.',
+          'Manhattan distance: |Δrow| + |Δcol|, ignoring walls.',
+          'h = 0 → A* is Dijkstra. Bigger admissible h → fewer cells visited.',
+        ],
+      },
+      {
+        title: 'The grid states',
+        body: 'While A* runs, every cell is in one state: free (never seen), wall (cannot be stepped on), open (discovered, waiting in the open set), closed (expanded, settled), current (the cell being expanded right now), or path (part of the final route). Watching the colours is watching the algorithm think: the open set spreads toward the goal, the closed set fills in behind it, and the path lights up at the end.',
+        bullets: [
+          'Free, wall, open, closed, current, path — six states.',
+          'Open spreads toward the goal; closed fills in behind.',
+          'If the open set empties, no path exists.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'With a good heuristic A* visits roughly the cells on and near the shortest path, so it is O(E) in practice — far less than Dijkstra, which expands in all directions. The worst case is O(b^d): branching factor b to depth d, when the heuristic misleads it into exploring almost everything. Use A* whenever you have a goal and a decent heuristic — grids, maps, games. Use Dijkstra when there is no goal to aim at, or no heuristic you trust.',
+        bullets: [
+          'Time: O(E) with a good heuristic; worst case O(b^d).',
+          'Use A* with a goal and a good heuristic.',
+          'Use Dijkstra with no goal, or no trustworthy heuristic.',
         ],
       },
     ],
@@ -610,6 +672,64 @@ export const LECTURE_DATA = {
           'Random input, few lookups: plain BST is fine.',
           'Lookups must stay fast: AVL.',
           'Libraries usually use red-black trees; AVL is the teaching classic.',
+        ],
+      },
+    ],
+  },
+
+  rbt: {
+    title: 'Red-Black Tree',
+    slides: [
+      {
+        title: 'What a red-black tree is',
+        body: 'A red-black tree is a binary search tree where every node is coloured red or black, and five rules about the colours keep the tree roughly balanced. It is the looser cousin of the AVL tree: it allows a taller tree (up to about twice the height of a perfectly balanced one) in exchange for fewer rotations on insert. That trade is why it is the default ordered map in many standard libraries — Java TreeMap and C++ std::map are red-black trees.',
+        bullets: [
+          'A BST where every node is red or black.',
+          'Five colour rules keep the height O(log n).',
+          'Java TreeMap and C++ std::map use red-black trees.',
+        ],
+        tryIt: { module: 'rbt', input: '10,20,30,40,50' },
+      },
+      {
+        title: 'The five properties',
+        body: 'The rules: (1) every node is red or black; (2) the root is black; (3) every leaf — the null children — is black; (4) a red node has black children (no red node has a red child); (5) every root-to-leaf path has the same number of black nodes. Rule 5 is the key: if the longest path has b black nodes it can have at most b red ones, so no path is more than twice as long as any other — and the height is at most 2 · log(n + 1).',
+        bullets: [
+          'Root is black; leaves (nulls) are black.',
+          'No red node has a red child.',
+          'Every root-to-leaf path has the same black-height.',
+          'Height is at most 2 · log(n + 1).',
+        ],
+        tryIt: { module: 'rbt', input: '10,20,30,40,50' },
+      },
+      {
+        title: 'Insert + fix-up',
+        body: 'Insert exactly as in a BST, and colour the new node red. Red is the safe choice: it keeps every root-to-leaf black count unchanged, so only rule 4 (no red-red) can break — and only near the new node. Fix it by recolouring the parent, uncle and grandparent, or by rotating. A red uncle means recolour and move up; a black uncle means rotate (left or right) and recolour. At most two rotations per insert, and the root is recoloured black at the end.',
+        bullets: [
+          'New node is red — only the red-red rule can break.',
+          'Red uncle: recolour and move up.',
+          'Black uncle: rotate and recolour (at most two rotations).',
+          'Root is always recoloured black.',
+        ],
+        tryIt: { module: 'rbt', input: '10,20,30,40,50' },
+      },
+      {
+        title: 'Worked example',
+        body: 'Insert 10, 20, 30. 10 becomes the black root; 20 goes right, red; 30 goes right of 20, red — a red node with a red child, and the uncle (null) is black, so rotate left at 10. Now 20 is the black root, 10 red on the left, 30 red on the right. Insert 40: red, right of 30; the uncle 10 is red, so recolour — 20 stays black, 10 and 30 turn black, 40 stays red. Insert 50: red, right of 40; black uncle again, so rotate left at 30 — 40 turns black, 30 red on its left, 50 red on its right. Every root-to-leaf path still has exactly 2 black nodes.',
+        bullets: [
+          'Insert 10, 20, 30 → rotate left at 10; root 20 (black).',
+          'Insert 40 → red uncle, recolour.',
+          'Insert 50 → rotate left at 30; root still 20 (black).',
+          'Black-height is 2 on every path.',
+        ],
+        tryIt: { module: 'rbt', input: '10,20,30,40,50' },
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Insert and search are O(log n) — the height bound guarantees it, and fix-up is at most two rotations, so insert is O(log n) with a small constant. Compared with AVL, red-black is less strictly balanced: searches are a touch slower, but inserts rotate less, so it wins when inserts are frequent. Use it for ordered data that changes a lot — maps, sets, and anything that needs sorted keys with fast updates.',
+        bullets: [
+          'Insert/search: O(log n). At most two rotations per insert.',
+          'Less strict than AVL: faster inserts, slightly slower searches.',
+          'Use it for ordered maps and sets with frequent updates.',
         ],
       },
     ],
@@ -704,12 +824,35 @@ export const LECTURE_DATA = {
         tryIt: { module: 'dp', input: '2,3,4,5' },
       },
       {
+        title: 'Longest common subsequence',
+        body: 'The longest common subsequence (LCS) of two strings is the longest sequence of characters that appears in both, in order — not necessarily next to each other. "ABCBDAB" and "BDCABA" share "BCBA" (length 4). The table has one row per character of s1 (plus an empty row) and one column per character of s2. Cell dp[i][j] is the LCS length of the first i characters of s1 and the first j of s2. If the characters match, they are both in the LCS: dp[i][j] = dp[i−1][j−1] + 1. If not, the answer skips a character from one side: dp[i][j] = max(dp[i−1][j], dp[i][j−1]). Trace back from the bottom-right cell to read the LCS: match means take the character, otherwise move toward the larger neighbour (up on a tie).',
+        bullets: [
+          'dp[i][j] = LCS length of s1[..i] and s2[..j].',
+          'Match: dp[i−1][j−1] + 1. No match: max(dp[i−1][j], dp[i][j−1]).',
+          '"ABCBDAB" and "BDCABA" → length 4, LCS "BCBA".',
+          'Table rows: [0,0,0,0,0,0,0], [0,0,0,0,1,1,1], [0,1,1,1,1,2,2], [0,1,1,2,2,2,2], [0,1,1,2,2,3,3], [0,1,2,2,2,3,3], [0,1,2,2,3,3,4], [0,1,2,2,3,4,4].',
+          'Time: O(m·n) for strings of length m and n.',
+        ],
+      },
+      {
+        title: 'Coin change (minimum coins)',
+        body: 'Coin change asks for the fewest coins that add up to an amount. Greedy — always take the biggest coin — works for US coins [1,5,10,25], but not in general: with coins [1,3,4] and amount 6, greedy takes 4 + 1 + 1 = 3 coins, while 3 + 3 = 2 is better. The DP array fixes it: dp[a] is the fewest coins for amount a (infinity when impossible), and dp[a] = min over coins c of 1 + dp[a − c]. For [1,5,10,25] and amount 30 the answer is 2 coins: 25 + 5. Trace back from dp[amount] to find which coins were used.',
+        bullets: [
+          'dp[a] = fewest coins for amount a (∞ if impossible).',
+          'dp[a] = min over coins c of 1 + dp[a − c].',
+          'Greedy fails on [1,3,4] / 6: it takes 3 coins, the answer is 2.',
+          '[1,5,10,25] / 30 → 2 coins: 25 + 5.',
+          'Time: O(amount · coins).',
+        ],
+      },
+      {
         title: 'Complexity & when to use it',
         body: 'The table has n·W cells and each cell is one max of two lookups, so the running time is O(n·W) — and the memory is the same table. That is why the capacity is capped at 30 here: the table grows with W, so a huge capacity makes a huge table. Use DP when a greedy choice can be wrong and the problem breaks into overlapping subproblems. When the greedy choice is always safe — like the cheapest edge into a spanning tree — greedy is simpler and faster.',
         bullets: [
           'Time: O(n·W). Memory: O(n·W) for the full table.',
           'Capacity is capped at 30 here — the table grows with W.',
           'Greedy is better when the locally best choice is always safe.',
+          'LCS: O(m·n). Coin change: O(amount · coins).',
         ],
       },
     ],

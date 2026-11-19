@@ -1751,3 +1751,180 @@ button.active {
   border-color: #22c55e;
   color: #0d1117;
 }
+
+/* --- Phase 11: DP problem selector tabs --- */
+
+.dp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dp-tab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.dp-tab:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.dp-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0d1117;
+  font-weight: 700;
+}
+
+/* --- Phase 11: Pathfinding grid --- */
+
+.pf-grid {
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  margin: 4px auto;
+}
+
+.pf-cell {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.pf-cell:hover {
+  border-color: var(--accent);
+}
+
+.pf-cell.pf-free {
+  background: var(--surface);
+}
+
+.pf-cell.pf-wall {
+  background: #0d1117;
+  border-color: #0d1117;
+  cursor: pointer;
+}
+
+.pf-cell.pf-start {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #0d1117;
+}
+
+.pf-cell.pf-goal {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
+
+.pf-cell.pf-open {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0d1117;
+}
+
+.pf-cell.pf-closed {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.pf-cell.pf-current {
+  background: #fbbf24;
+  border-color: #fbbf24;
+  color: #0d1117;
+}
+
+.pf-cell.pf-path {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #0d1117;
+}
+
+.pf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 10px 0 0;
+}
+
+.pf-legend-item {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.pf-legend-item.pf-start,
+.pf-legend-item.pf-path {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #0d1117;
+}
+
+.pf-legend-item.pf-goal {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
+
+.pf-legend-item.pf-wall {
+  background: #0d1117;
+  border-color: #0d1117;
+  color: var(--text-muted);
+}
+
+.pf-legend-item.pf-open {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0d1117;
+}
+
+.pf-legend-item.pf-closed {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.pf-legend-item.pf-current {
+  background: #fbbf24;
+  border-color: #fbbf24;
+  color: #0d1117;
+}
+
+/* --- Phase 11: Red-black tree node colours --- */
+
+/* Red nodes: red fill, light label. Black nodes: near-black fill
+   with a visible border (a true black fill would vanish on the
+   dark canvas), default label colour. */
+.bst-node.rb-red {
+  fill: #dc2626;
+  stroke: #ef4444;
+}
+
+.bst-node.rb-black {
+  fill: #111827;
+  stroke: var(--text-muted);
+}
+
+.bst-node-label.rb-label-light {
+  fill: #fff;
+}
