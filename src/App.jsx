@@ -212,6 +212,10 @@ export default function App() {
   // PWA update banner (Phase 12): src/lib/pwa.js dispatches a
   // 'pwa-update-available' event when the service worker finds a
   // new build; the banner offers a Reload that activates it.
+  // The Reload handler must NOT reload the page itself — the
+  // library reloads once the new worker takes control (see the
+  // handler below); an immediate reload races the activation
+  // and the old worker serves the old bundle again.
   const [pwaUpdate, setPwaUpdate] = useState(null);
 
   useEffect(() => {
@@ -311,12 +315,19 @@ export default function App() {
               type="button"
               className="primary"
               onClick={async () => {
-                // Activate the new service worker, then reload.
-                // If the update function does not reload by
-                // itself, the explicit reload below does it.
+                // Activate the new service worker. updateSW(true)
+                // reloads the page ITSELF once the new worker takes
+                // control (the library listens for the 'controlling'
+                // event) — do NOT reload here: an immediate reload
+                // races the activation, the old worker serves the
+                // old bundle again, and the banner (and the old
+                // build) never go away. That race is what kept My
+                // Progress crashing after Phase 15 deployed — the
+                // browser kept running the Phase 14 bundle.
                 try {
                   if (typeof pwaUpdate.updateSW === 'function') {
                     await pwaUpdate.updateSW(true);
+                    return;
                   }
                 } catch {
                   // Fall through to the reload.
