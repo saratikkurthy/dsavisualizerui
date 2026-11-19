@@ -430,6 +430,32 @@ export const QUIZ_DATA = {
       explanation:
         'Union-find tells whether two nodes are already connected; if they are, the edge would form a cycle and is skipped. Kruskal runs in O(E log E), dominated by sorting the edges.',
     },
+    {
+      question:
+        "Dijkstra's algorithm gives the wrong shortest distance when a graph has a negative edge. Why?",
+      options: [
+        'It settles a node as final before a cheaper path through the negative edge is found',
+        'It cannot store negative numbers',
+        'It only works on unweighted graphs',
+        'It needs a heap, which cannot hold negative keys',
+      ],
+      answer: 0,
+      explanation:
+        "Dijkstra assumes a settled node's distance never improves. With edges 0-1 (4), 0-2 (2), 1-2 (-3), it settles node 2 at distance 2 and never revisits it — but 0 → 1 → 2 costs 1. Bellman-Ford fixes this by relaxing every edge V − 1 times, which costs O(V · E).",
+    },
+    {
+      question:
+        'What does topological sort compute, and what must the graph be?',
+      options: [
+        'An ordering of the nodes so every edge points forward; the graph must have no cycles',
+        'The shortest path between two nodes; the graph must be weighted',
+        'The cheapest edges connecting all nodes; the graph must be undirected',
+        'The nodes grouped by distance from the start; the graph must be a tree',
+      ],
+      answer: 0,
+      explanation:
+        "Topological sort orders the nodes so every directed edge u → v has u before v — the order tasks must be done in. It only exists for a directed acyclic graph; a cycle means no valid order. Kahn's algorithm repeatedly outputs a node with in-degree 0 and lowers its neighbours, in O(V + E).",
+    },
   ],
   AVL: [
     {
@@ -557,6 +583,61 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Each character is one step down the tree, so the work grows with the length of the word, not with the number of words stored.',
+    },
+  ],
+  DP: [
+    {
+      question: 'What is dynamic programming?',
+      options: [
+        'Solving a problem by breaking it into overlapping subproblems and remembering their answers',
+        'Trying every possible solution and keeping the best',
+        'Sorting the input first, then searching it',
+        'Splitting the problem into independent halves and combining the results',
+      ],
+      answer: 0,
+      explanation:
+        'DP stores the answer to each subproblem so it is computed once and reused — the knapsack table is exactly that: one cell per subproblem, filled in once and read many times.',
+    },
+    {
+      question: 'In the 0/1 knapsack table, what does dp[i][w] mean?',
+      options: [
+        'The best value using the first i items with capacity w',
+        'The weight of the first i items',
+        'The number of items that fit in capacity w',
+        'The value of item i at capacity w',
+      ],
+      answer: 0,
+      explanation:
+        'Row i, column w holds the best value achievable with the first i items and a knapsack that holds w weight. The answer is the bottom-right cell, dp[n][W].',
+    },
+    {
+      question:
+        'Knapsack: weights [2,3,4,5], values [3,4,5,6], capacity 5. What is the maximum value?',
+      options: ['6', '7', '9', '10'],
+      answer: 1,
+      explanation:
+        'Take items 0 and 1 (weights 2 + 3 = 5, values 3 + 4 = 7). Item 3 alone is worth 6, and any other pair is too heavy for capacity 5.',
+    },
+    {
+      question:
+        'What is the time complexity of the 0/1 knapsack table algorithm with n items and capacity W?',
+      options: ['O(n)', 'O(n · W)', 'O(n log n)', 'O(2^n)'],
+      answer: 1,
+      explanation:
+        'The table has n · W cells and each is computed in constant time, so O(n · W). That is why the capacity is capped at 30 in this visualizer — the table would explode for large W.',
+    },
+    {
+      question:
+        'When is dynamic programming the right tool, and when is greedy better?',
+      options: [
+        'DP when a greedy choice can be wrong and subproblems overlap; greedy when the locally best choice is always safe',
+        'DP when the input is sorted; greedy when it is not',
+        'DP for small inputs; greedy for large ones',
+        'DP and greedy always give the same answer',
+      ],
+      answer: 0,
+      explanation:
+        'Greedy takes the best-looking item at each step and never looks back, which can block a better combination. DP compares taking vs skipping every item, so it never misses the optimum — at the cost of filling the table.',
     },
   ],
   Search: [

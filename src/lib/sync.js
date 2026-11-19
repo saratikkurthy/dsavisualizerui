@@ -7,72 +7,174 @@
 // auth functions reject with a clear error, loadCloudProgress returns
 // null, saveCloudProgress is a no-op, and mergeProgress works on plain
 // objects with no Firebase dependency at all.
+//
+// Phase 10: the Firebase SDK is loaded lazily (see firebase.js) —
+// every function below awaits the async getters instead of using
+// statically imported Auth/Firestore instances. The only synchronous
+// Firebase-backed value is the current user, which is cached in this
+// module and updated on every auth-state change and every successful
+// sign-in, so `getCurrentUser()` stays synchronous with the same
+// meaning it had before (null until the SDK restores the session,
+// then the user).
 
 import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  multiFactor,
-  TotpMultiFactorGenerator,
-  getMultiFactorResolver,
-} from 'firebase/auth';
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db, firebaseReady } from './firebase.js';
+  firebaseReady,
+  getAuthAsync,
+  getDbAsync,
+  getAuthFns,
+  getFirestoreFns,
+} from './firebase.js';
 
 const SAVE_DEBOUNCE_MS = 1000;
 
-// --- Auth ---
+// --- Current user (synchronous cache) ---
+
+// Updated by the auth-state subscription (onAuthChange) and by every
+// successful sign-in/up, so it is accurate from the moment a sign-in
+// resolves — not only after the subscription fires.
+let cachedUser = null;
 
 export function getCurrentUser() {
-  try {
-    return auth ? auth.currentUser : null;
-  } catch {
-    return null;
-  }
+  return cachedUser;
 }
 
+// --- Auth ---
+
 export async function signUp(email, password) {
-  if (!firebaseReady || !auth) {
+  if (!firebaseReady) {
     throw new Error('Cloud sync is not set up yet.');
   }
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const auth = await getAuthAsync();
+  const fns = await getAuthFns();
+  if (!auth || !fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  const cred = await fns.createUserWithEmailAndPassword(
+    auth,
+    email,
+    password,
+  );
+  cachedUser = cred.user;
   return cred.user;
 }
 
 export async function signIn(email, password) {
-  if (!firebaseReady || !auth) {
+  if (!firebaseReady) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  const auth = await getAuthAsync();
+  const fns = await getAuthFns();
+  if (!auth || !fns) {
     throw new Error('Cloud sync is not set up yet.');
   }
   try {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const cred = await fns.signInWithEmailAndPassword(auth, email, password);
+    cachedUser = cred.user;
     return cred.user;
   } catch (err) {
     // The account has MFA enrolled: the password was right, but a
     // second-factor code is still needed. Return the resolver so the
     // caller can show the code prompt instead of an error.
     if (err && err.code === 'auth/multi-factor-auth-required') {
-      return { mfaRequired: true, resolver: getMultiFactorResolver(auth, err) };
+      return { mfaRequired: true, resolver: fns.getMultiFactorResolver(auth, err) };
     }
     throw err;
   }
 }
 
+// Google sign-in (Phase 10). Returns the signed-in user on success,
+// or { mfaRequired: true, resolver } when the account has MFA
+// enrolled — exactly like signIn, so the caller reuses the same
+// second-factor prompt. The Google provider must be enabled in the
+// Firebase console (Babu's console step); otherwise Firebase throws
+// auth/operation-not-allowed, mapped to a plain message below.
+export async function signInWithGoogle() {
+  if (!firebaseReady) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  const auth = await getAuthAsync();
+  const fns = await getAuthFns();
+  if (!auth || !fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  try {
+    const provider = new fns.GoogleAuthProvider();
+    const cred = await fns.signInWithPopup(auth, provider);
+    cachedUser = cred.user;
+    return cred.user;
+  } catch (err) {
+    if (err && err.code === 'auth/multi-factor-auth-required') {
+      return { mfaRequired: true, resolver: fns.getMultiFactorResolver(auth, err) };
+    }
+    if (
+      err &&
+      (err.code === 'auth/popup-blocked' ||
+        err.code === 'auth/popup-closed-by-user' ||
+        err.code === 'auth/cancelled-popup-request')
+    ) {
+      throw new Error(
+        'The sign-in window was blocked or closed — allow popups for this site and try again.',
+      );
+    }
+    throw err;
+  }
+}
+
+// Password reset (Phase 10). Firebase sends the email with its
+// default template; the link opens Firebase's default reset page.
+// Firebase does not reveal whether the email has an account — the
+// call succeeds either way, so the caller shows the same
+// confirmation for every address (account existence is never
+// leaked). Only an invalid email address throws.
+export async function sendPasswordReset(email) {
+  if (!firebaseReady) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  const auth = await getAuthAsync();
+  const fns = await getAuthFns();
+  if (!auth || !fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  await fns.sendPasswordResetEmail(auth, email);
+}
+
 export async function signOutUser() {
   markSignedOut();
-  if (!firebaseReady || !auth) return;
-  await signOut(auth);
+  cachedUser = null;
+  if (!firebaseReady) return;
+  const auth = await getAuthAsync();
+  const fns = await getAuthFns();
+  if (!auth || !fns) return;
+  await fns.signOut(auth);
 }
 
 // Subscribe to auth changes. Calls the callback immediately with the
 // current user (or null) and again on every change. Returns an
 // unsubscribe function. Safe with no config (callback with null).
+// The Firebase SDK loads lazily on first subscribe; if the caller
+// unsubscribes before the load finishes, the subscription is never
+// created (the `cancelled` flag).
 export function onAuthChange(callback) {
-  if (!firebaseReady || !auth) {
+  if (!firebaseReady) {
     callback(null);
     return () => {};
   }
-  return onAuthStateChanged(auth, callback);
+  let unsub = null;
+  let cancelled = false;
+  (async () => {
+    const auth = await getAuthAsync();
+    if (cancelled || !auth) return;
+    const fns = await getAuthFns();
+    if (cancelled || !fns) return;
+    unsub = fns.onAuthStateChanged(auth, (user) => {
+      cachedUser = user;
+      callback(user);
+    });
+  })();
+  return () => {
+    cancelled = true;
+    if (unsub) unsub();
+  };
 }
 
 // --- TOTP multi-factor authentication (Phase 9) ---
@@ -84,10 +186,10 @@ export function onAuthChange(callback) {
 // user-facing message (never a raw Firebase error object).
 
 function requireSignedInUser() {
-  if (!firebaseReady || !auth) {
+  if (!firebaseReady) {
     throw new Error('Cloud sync is not set up yet.');
   }
-  const user = auth.currentUser;
+  const user = cachedUser;
   if (!user) {
     throw new Error('Sign in first.');
   }
@@ -102,9 +204,13 @@ function requireSignedInUser() {
 // pass back to completeTotpEnrollment (do not re-generate it).
 export async function startTotpEnrollment() {
   const user = requireSignedInUser();
+  const fns = await getAuthFns();
+  if (!fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
   try {
-    const session = await multiFactor(user).getSession();
-    const secret = await TotpMultiFactorGenerator.generateSecret(session);
+    const session = await fns.multiFactor(user).getSession();
+    const secret = await fns.TotpMultiFactorGenerator.generateSecret(session);
     return {
       secretKey: secret.secretKey,
       qrCodeUrl: secret.generateQrCodeUrl(),
@@ -120,19 +226,23 @@ export async function startTotpEnrollment() {
 // startTotpEnrollment. Returns the enrolled factor.
 export async function completeTotpEnrollment(secret, verificationCode) {
   const user = requireSignedInUser();
+  const fns = await getAuthFns();
+  if (!fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
   if (!secret) {
     throw new Error('Start the setup again — the enrollment expired.');
   }
   try {
-    const assertion = TotpMultiFactorGenerator.assertionForEnrollment(
+    const assertion = fns.TotpMultiFactorGenerator.assertionForEnrollment(
       secret,
       verificationCode,
     );
-    await multiFactor(user).enroll(assertion, 'Authenticator app');
+    await fns.multiFactor(user).enroll(assertion, 'Authenticator app');
     // Refresh the user so enrolledFactors includes the new factor
     // (the SDK does not guarantee it is updated in place).
     await user.reload();
-    const factors = listTotpFactors();
+    const factors = await listTotpFactors();
     return factors[0] ?? null;
   } catch (err) {
     throw new Error(friendlyAuthError(err));
@@ -142,12 +252,18 @@ export async function completeTotpEnrollment(secret, verificationCode) {
 // The enrolled TOTP factors for the signed-in user (at most one).
 // Empty array when signed out, when Firebase is not configured, or
 // when none is enrolled.
-export function listTotpFactors() {
+//
+// Phase 10: this is async (it was synchronous before) because the
+// multiFactor API comes from the lazily loaded Firebase SDK. The
+// only caller is ProgressVisualizer, which awaits it.
+export async function listTotpFactors() {
   try {
-    const user = auth ? auth.currentUser : null;
+    const user = cachedUser;
     if (!user) return [];
-    return multiFactor(user).enrolledFactors.filter(
-      (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID,
+    const fns = await getAuthFns();
+    if (!fns) return [];
+    return fns.multiFactor(user).enrolledFactors.filter(
+      (factor) => factor.factorId === fns.TotpMultiFactorGenerator.FACTOR_ID,
     );
   } catch {
     return [];
@@ -158,12 +274,16 @@ export function listTotpFactors() {
 // none is enrolled. Returns the removed factor on success.
 export async function unenrollTotp() {
   const user = requireSignedInUser();
-  const factors = listTotpFactors();
+  const fns = await getAuthFns();
+  if (!fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
+  const factors = await listTotpFactors();
   if (factors.length === 0) {
     return 'No authenticator app is enrolled.';
   }
   try {
-    await multiFactor(user).unenroll(factors[0]);
+    await fns.multiFactor(user).unenroll(factors[0]);
     // Refresh the user so enrolledFactors no longer lists it.
     await user.reload();
     return factors[0];
@@ -173,24 +293,30 @@ export async function unenrollTotp() {
 }
 
 // Finish a sign-in that needs a second factor. `resolver` is the one
-// returned by signIn as { mfaRequired: true, resolver }.
-// Returns the user credential.
+// returned by signIn / signInWithGoogle as { mfaRequired: true,
+// resolver }. Returns the user credential.
 export async function resolveMfaSignIn(resolver, verificationCode) {
   if (!resolver) {
     throw new Error('Sign in again, then enter the code.');
   }
+  const fns = await getAuthFns();
+  if (!fns) {
+    throw new Error('Cloud sync is not set up yet.');
+  }
   const hint = resolver.hints.find(
-    (h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID,
+    (h) => h.factorId === fns.TotpMultiFactorGenerator.FACTOR_ID,
   );
   if (!hint) {
     throw new Error('No authenticator app is set up on this account.');
   }
   try {
-    const assertion = TotpMultiFactorGenerator.assertionForSignIn(
+    const assertion = fns.TotpMultiFactorGenerator.assertionForSignIn(
       hint,
       verificationCode,
     );
-    return await resolver.resolveSignIn(assertion);
+    const cred = await resolver.resolveSignIn(assertion);
+    cachedUser = cred.user;
+    return cred;
   } catch (err) {
     throw new Error(friendlyAuthError(err));
   }
@@ -199,8 +325,11 @@ export async function resolveMfaSignIn(resolver, verificationCode) {
 // --- Cloud progress ---
 
 export async function loadCloudProgress(uid) {
-  if (!firebaseReady || !db || !uid) return null;
-  const snap = await getDoc(doc(db, 'progress', uid));
+  if (!firebaseReady || !uid) return null;
+  const db = await getDbAsync();
+  const fns = await getFirestoreFns();
+  if (!db || !fns) return null;
+  const snap = await fns.getDoc(fns.doc(db, 'progress', uid));
   return snap.exists() ? snap.data() : null;
 }
 
@@ -263,8 +392,10 @@ export function cancelPendingCloudSave() {
 // rapid saves (flipping through slides, typing a name) collapse into
 // one write. Errors are reported via the sync status, never thrown
 // from the timer (there is no caller to catch them there).
+// The Firestore instance loads lazily inside the timer callback, so
+// this keeps its synchronous signature.
 export function saveCloudProgress(uid, progress) {
-  if (!firebaseReady || !db || !uid) return;
+  if (!firebaseReady || !uid) return;
   // Snapshot the progress so later local mutations cannot change
   // what this write sends.
   let snapshot = progress;
@@ -282,7 +413,12 @@ export function saveCloudProgress(uid, progress) {
     pendingSave = null;
     if (!pending) return;
     try {
-      await setDoc(doc(db, 'progress', pending.uid), pending.progress);
+      const db = await getDbAsync();
+      const fns = await getFirestoreFns();
+      if (!db || !fns) {
+        throw new Error('Cloud sync is not set up yet.');
+      }
+      await fns.setDoc(fns.doc(db, 'progress', pending.uid), pending.progress);
       setStatus('synced');
     } catch (err) {
       setStatus('error', err);
@@ -297,9 +433,12 @@ export function saveCloudProgress(uid, progress) {
 // via the sync status; the local reset is unaffected.
 export async function deleteCloudProgress(uid) {
   cancelPendingCloudSave();
-  if (!firebaseReady || !db || !uid) return;
+  if (!firebaseReady || !uid) return;
+  const db = await getDbAsync();
+  const fns = await getFirestoreFns();
+  if (!db || !fns) return;
   try {
-    await deleteDoc(doc(db, 'progress', uid));
+    await fns.deleteDoc(fns.doc(db, 'progress', uid));
   } catch (err) {
     setStatus('error', err);
   }
@@ -407,6 +546,14 @@ export function friendlyAuthError(err) {
       return 'Please sign out and sign in again, then retry.';
     case 'auth/invalid-verification-code':
       return 'That code is not right — check your authenticator app and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Google sign-in is not enabled for this project yet.';
+    case 'auth/account-exists-with-different-credential':
+      return 'That email already has an account — try signing in with email and password instead.';
+    case 'auth/popup-blocked':
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'The sign-in window was blocked or closed — allow popups for this site and try again.';
     default:
       return (err && err.message) || 'Something went wrong — please try again.';
   }

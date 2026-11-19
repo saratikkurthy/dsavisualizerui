@@ -1370,6 +1370,31 @@ button.active {
   color: #f87171;
 }
 
+/* Google sign-in + password reset (Phase 10) */
+.google-button {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover:not(:disabled) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--accent-hover);
+}
+
 /* MFA section (Phase 9, TOTP authenticator app) */
 .mfa-card {
   margin-top: 12px;
@@ -1663,4 +1688,66 @@ button.active {
   .progress-row-label {
     min-width: 0;
   }
+}
+
+/* DP (knapsack) table — Phase 10. The table is data, not theme:
+   cells stay readable on the dark background; the cell being
+   computed is amber (#f59e0b, the theme highlight) and the final
+   cell is green (#22c55e, the theme sorted colour), both with a
+   dark value so the number stays readable. Uncomputed cells are
+   empty on a muted surface. */
+.dp-table-wrap {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.dp-table {
+  border-collapse: collapse;
+}
+
+.dp-table th,
+.dp-table td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: center;
+  min-width: 36px;
+}
+
+.dp-table th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.dp-table .dp-row-label {
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.dp-table .dp-corner {
+  font-weight: 700;
+}
+
+.dp-cell {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.dp-cell.dp-empty {
+  background: var(--surface-2);
+}
+
+.dp-cell.dp-current {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0d1117;
+}
+
+.dp-cell.dp-final {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #0d1117;
 }

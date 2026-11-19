@@ -508,6 +508,27 @@ export const LECTURE_DATA = {
         tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
       },
       {
+        title: 'Bellman-Ford shortest path',
+        body: "Bellman-Ford finds shortest paths even when edges have negative weights — the case Dijkstra's cannot handle. It relaxes every edge, over and over: V − 1 passes over all the edges, and each pass can only improve distances. On the example graph, Dijkstra settles node 2 at distance 2 and never revisits it, so it misses the cheaper path 0 → 1 → 2 = 1 that the negative edge 1 → 2 (weight −3) makes possible. Bellman-Ford finds distance 1. After the V − 1 passes, one more pass checks for a negative cycle: if any edge can still be relaxed, the graph has a cycle whose total weight is negative and no shortest path exists.",
+        bullets: [
+          'Time: O(V · E) — V − 1 passes over E edges.',
+          'Handles negative weights; Dijkstra does not.',
+          'One extra pass detects a negative cycle.',
+        ],
+        tryIt: { module: 'graph', input: '0-1:4,0-2:2,1-2:-3,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Topological sort',
+        body: "Topological sort orders the nodes of a directed graph so that every edge points forward: if there is an edge u → v, u comes before v. It is the order you do things in when tasks depend on each other — build steps, course prerequisites, spreadsheet cells. Kahn's algorithm does it with in-degrees: start with the nodes that have no incoming edges, output one, lower the in-degree of its neighbours, and repeat. If the graph has a cycle, some nodes never reach in-degree 0 and no order exists.",
+        bullets: [
+          'Time: O(V + E).',
+          "Kahn's algorithm: repeatedly output a node with in-degree 0.",
+          'Only works on a directed acyclic graph — a cycle means no order exists.',
+          'Edges are typed u → v (directed); the drawing shows them as plain lines.',
+        ],
+        tryIt: { module: 'graph', input: '0-1,0-2,1-3,2-3,3-4,3-5,4-5' },
+      },
+      {
         title: 'Worked example',
         body: 'Edges 0-1, 0-2, 1-3, 1-4, 2-5, 3-5, start at 0. BFS visits 0, then its neighbours 1 and 2, then 3, 4, 5 — order 0, 1, 2, 3, 4, 5. DFS follows 0 → 1 → 3 → 5 → 2 → 4 (neighbours in ascending order, smallest first) — order 0, 1, 3, 5, 2, 4. Same graph, different order.',
         bullets: [
@@ -525,6 +546,7 @@ export const LECTURE_DATA = {
           'Shortest path / nearest first: BFS.',
           'Explore fully / cycles / dependencies: DFS.',
           "Dijkstra's / Prim's: O((V + E) log V) with a heap. Kruskal's: O(E log E).",
+          "Bellman-Ford: O(V · E). Topological sort: O(V + E).",
         ],
       },
     ],
@@ -633,6 +655,61 @@ export const LECTURE_DATA = {
           'Insert/search: O(m), where m is the word length.',
           'Autocomplete: all words with a prefix sit under one node.',
           'Trade-off: one node per character — more memory than a list of words.',
+        ],
+      },
+    ],
+  },
+
+  dp: {
+    title: 'Dynamic Programming',
+    slides: [
+      {
+        title: 'What dynamic programming is',
+        body: 'Dynamic programming solves a problem by breaking it into smaller subproblems that overlap — the same subproblem shows up many times — and remembering each answer instead of recomputing it. The knapsack table is the memory: one cell per subproblem, filled in once, read many times. If the subproblems did not overlap, remembering would not help; if they cannot be broken down, there is nothing to remember. DP is a technique, not an algorithm: the table shape changes with the problem.',
+        bullets: [
+          'Break the problem into overlapping subproblems.',
+          'Store each answer; never recompute it.',
+          'The table IS the memory — one cell per subproblem.',
+        ],
+        tryIt: { module: 'dp', input: '2,3,4,5' },
+      },
+      {
+        title: 'The knapsack table',
+        body: 'The 0/1 knapsack asks: with a bag that holds W weight, which items give the most value, taking each item at most once? The table has one row per item (plus a row for zero items) and one column per capacity from 0 to W. Cell dp[i][w] is the best value using the first i items with capacity w. Row 0 is all zeros — with no items you can take nothing. Each row builds on the one above it, and the answer is the bottom-right cell.',
+        bullets: [
+          'Rows = items (row 0 = no items), columns = capacity 0..W.',
+          'dp[i][w] = best value with the first i items, capacity w.',
+          'Row 0 is all zeros. The answer is dp[n][W].',
+        ],
+        tryIt: { module: 'dp', input: '2,3,4,5' },
+      },
+      {
+        title: 'How the recurrence works',
+        body: 'For each cell, there are exactly two choices: skip item i, or take it. Skipping gives dp[i−1][w] — the best value without this item. Taking it gives values[i] + dp[i−1][w − weights[i]] — the item’s value plus the best value for the remaining capacity, using only earlier items. The cell takes the bigger of the two. If the item does not fit (weights[i] > w), taking it is impossible and the cell just copies the one above.',
+        bullets: [
+          'Skip it: dp[i][w] = dp[i−1][w].',
+          'Take it: values[i] + dp[i−1][w − weights[i]] (if it fits).',
+          'The cell is the max of the two choices.',
+        ],
+        tryIt: { module: 'dp', input: '2,3,4,5' },
+      },
+      {
+        title: 'Worked example',
+        body: 'Weights [2,3,4,5], values [3,4,5,6], capacity 5. Row 1 (item 0: weight 2, value 3) is [0,0,3,3,3,3] — the item fits from capacity 2 on. Row 2 (item 1: weight 3, value 4) is [0,0,3,4,4,7] — at capacity 5, taking both items gives 3 + 4 = 7, better than 4 alone. Rows 3 and 4 cannot beat 7: item 2 (weight 4, value 5) plus item 0 is weight 6, too heavy; item 3 (weight 5, value 6) alone is 6. So the answer is 7, items 0 and 1. Trace back from the bottom-right cell to find which items were taken.',
+        bullets: [
+          'Row 1: [0,0,3,3,3,3]. Row 2: [0,0,3,4,4,7].',
+          'Rows 3 and 4 stay at 7 — nothing beats the pair.',
+          'Answer 7, items 0 and 1. Trace back from dp[4][5] to find them.',
+        ],
+        tryIt: { module: 'dp', input: '2,3,4,5' },
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'The table has n·W cells and each cell is one max of two lookups, so the running time is O(n·W) — and the memory is the same table. That is why the capacity is capped at 30 here: the table grows with W, so a huge capacity makes a huge table. Use DP when a greedy choice can be wrong and the problem breaks into overlapping subproblems. When the greedy choice is always safe — like the cheapest edge into a spanning tree — greedy is simpler and faster.',
+        bullets: [
+          'Time: O(n·W). Memory: O(n·W) for the full table.',
+          'Capacity is capped at 30 here — the table grows with W.',
+          'Greedy is better when the locally best choice is always safe.',
         ],
       },
     ],

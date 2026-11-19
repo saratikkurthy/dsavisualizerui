@@ -22,6 +22,7 @@ const MODULE_LABELS = {
   graph: 'Graph',
   avl: 'AVL',
   trie: 'Trie',
+  dp: 'DP',
   search: 'Search',
 };
 

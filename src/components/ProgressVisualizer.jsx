@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   PROGRESS_MODULES,
   loadProgress,
   setName,
+  getName,
   resetProgress,
 } from '../lib/progress.js';
 import { firebaseReady } from '../lib/firebase.js';
 import {
   signUp,
   signIn,
+  signInWithGoogle,
+  sendPasswordReset,
   signOutUser,
   onAuthChange,
   onSyncStatusChange,
@@ -48,6 +50,12 @@ export default function ProgressVisualizer() {
   const [syncStatus, setSyncStatus] = useState('local');
   const [syncError, setSyncError] = useState('');
 
+  // Password reset (Phase 10). showReset toggles the reset view;
+  // resetMessage is the confirmation shown after the link is sent.
+  const [showReset, setShowReset] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+
   // MFA state (Phase 9, TOTP). mfaFactors holds the enrolled TOTP
   // factors (at most one). mfaSetup is the in-progress enrollment
   // (QR data URL + secret key text); the TotpSecret object itself
@@ -81,10 +89,19 @@ export default function ProgressVisualizer() {
   }, []);
 
   // Load the enrolled TOTP factors whenever the signed-in user
-  // changes; clear all MFA state on sign-out.
+  // changes; clear all MFA and reset state on sign-out.
+  // (Phase 10: listTotpFactors is async — the Firebase SDK loads
+  // lazily — so this awaits it, with a guard against a stale
+  // response if the user changes again before it resolves.)
   useEffect(() => {
     if (user) {
-      setMfaFactors(listTotpFactors());
+      let cancelled = false;
+      listTotpFactors().then((factors) => {
+        if (!cancelled) setMfaFactors(factors);
+      });
+      return () => {
+        cancelled = true;
+      };
     } else {
       setMfaFactors([]);
       setMfaSetup(null);
@@ -94,6 +111,8 @@ export default function ProgressVisualizer() {
       setMfaMessage('');
       setMfaResolver(null);
       setMfaStep('signin');
+      setShowReset(false);
+      setResetMessage('');
     }
   }, [user]);
 
@@ -173,6 +192,56 @@ export default function ProgressVisualizer() {
     }
   }
 
+  // --- Google sign-in + password reset (Phase 10) ---
+
+  async function handleGoogleSignIn() {
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const result = await signInWithGoogle();
+      // MFA enrolled on this account: same second-factor prompt as
+      // the email sign-in.
+      if (result && result.mfaRequired) {
+        setMfaResolver(result.resolver);
+        setMfaCode('');
+        setMfaError('');
+        setMfaStep('verify');
+        return;
+      }
+      // Google sign-in succeeded: adopt the Google display name when
+      // no local name is set yet (never overwrite an existing name).
+      // This lives here, not in sync.js, so sync.js never imports
+      // progress.js (the two modules would form a cycle).
+      if (result && result.displayName && !getName()) {
+        setProgress(setName(result.displayName));
+      }
+    } catch (err) {
+      setAuthError(friendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleSendReset() {
+    if (!email.trim() || !email.includes('@')) {
+      setAuthError('Enter a valid email address.');
+      return;
+    }
+    setAuthError('');
+    setResetMessage('');
+    setResetBusy(true);
+    try {
+      await sendPasswordReset(email.trim());
+      // The same confirmation for every address — Firebase does not
+      // reveal whether the email has an account.
+      setResetMessage('Reset link sent — check your inbox.');
+    } catch (err) {
+      setAuthError(friendlyAuthError(err));
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
   // --- MFA (Phase 9, TOTP) ---
 
   function codeIsValid() {
@@ -193,7 +262,10 @@ export default function ProgressVisualizer() {
       // passed back unchanged (do not re-generate it).
       mfaSecretRef.current = secret;
       // The QR code is rendered locally by the `qrcode` package; the
-      // secret never leaves the browser.
+      // secret never leaves the browser. Phase 10: the package loads
+      // lazily here, only when the user starts MFA enrollment, so it
+      // is not part of the initial JS chunk.
+      const QRCode = (await import('qrcode')).default;
       const qrDataUrl = await QRCode.toDataURL(qrCodeUrl, {
         width: 180,
         margin: 1,
@@ -219,7 +291,7 @@ export default function ProgressVisualizer() {
       mfaSecretRef.current = null;
       setMfaSetup(null);
       setMfaCode('');
-      setMfaFactors(listTotpFactors());
+      setMfaFactors(await listTotpFactors());
       setMfaMessage('Authenticator app is on.');
     } catch (err) {
       setMfaError(friendlyAuthError(err));
@@ -245,7 +317,7 @@ export default function ProgressVisualizer() {
       } else {
         setMfaMessage('Authenticator app removed.');
       }
-      setMfaFactors(listTotpFactors());
+      setMfaFactors(await listTotpFactors());
     } catch (err) {
       setMfaError(friendlyAuthError(err));
     }
@@ -355,6 +427,16 @@ export default function ProgressVisualizer() {
             </>
           ) : (
             <>
+              {/* Google sign-in (Phase 10) */}
+              <button
+                type="button"
+                className="google-button"
+                onClick={handleGoogleSignIn}
+                disabled={authBusy}
+              >
+                Sign in with Google
+              </button>
+              <p className="account-status">or sign in with email:</p>
               <div className="input-row account-row">
                 <label>
                   Email:
@@ -393,6 +475,57 @@ export default function ProgressVisualizer() {
                 </button>
               </div>
               {authError && <p className="error">{authError}</p>}
+              {/* Password reset (Phase 10) */}
+              {!showReset ? (
+                <p className="account-status">
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      setShowReset(true);
+                      setResetMessage('');
+                      setAuthError('');
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </p>
+              ) : (
+                <>
+                  <div className="input-row account-row">
+                    <label>
+                      Email:
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        autoComplete="email"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={handleSendReset}
+                      disabled={resetBusy}
+                    >
+                      Send reset link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowReset(false);
+                        setResetMessage('');
+                      }}
+                    >
+                      Back
+                    </button>
+                  </div>
+                  {resetMessage && (
+                    <p className="account-status synced">{resetMessage}</p>
+                  )}
+                </>
+              )}
               <p className="account-status">
                 Saved locally — sign in to sync
               </p>

@@ -6,16 +6,19 @@ import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
 
-// Graph visualizer (BFS / DFS / Dijkstra) — Visualgo layout: canvas (SVG
-// graph) + pseudocode side by side, status line, then the media
-// controls at the bottom. The edge list is typed as text ("0-1:4,
-// 0-2, ..." — a weight after a colon, default 1) and parsed into
+// Graph visualizer (BFS / DFS / Dijkstra / Prim's / Kruskal's /
+// Bellman-Ford / Topo Sort) — Visualgo layout: canvas (SVG graph)
+// + pseudocode side by side, status line, then the media controls
+// at the bottom. The edge list is typed as text ("0-1:4, 0-2, ..."
+// — a weight after a colon, default 1; negative weights are
+// allowed, e.g. "0-1:-3" for Bellman-Ford) and parsed into
 // [[from, to, weight], ...] here (malformed entries are ignored).
 // Steps carry the full graph as `nodes` [{id, value, x, y}] and
 // `edges` [{from, to, weight?}]; `highlight` holds the node ids
 // being visited/discovered and `sorted` holds the visited node ids
-// (green = done). Dijkstra steps also carry `data` = the distances
-// array (null = infinity).
+// (green = done). Dijkstra / Bellman-Ford steps also carry `data` =
+// the distances array (null = infinity); Prim's carries `data` =
+// the keys array; Topo Sort carries `data` = the in-degree array.
 
 const PSEUDOCODE = {
   bfs: [
@@ -60,6 +63,23 @@ const PSEUDOCODE = {
     '  add the edge unless it forms a cycle',
     '  // stop when the MST has n - 1 edges',
   ],
+  // Bellman-Ford: the backend emits line 2 for every relaxation
+  // step and iteration summary, so line 2 is the relaxation line.
+  bellmanford: [
+    'Bellman-Ford(start)',
+    '  relax every edge: dist[v] = min(dist[v], dist[u] + w)',
+    '  repeat V - 1 times (stop early if nothing improves)',
+    '  // if an edge still relaxes: negative cycle',
+  ],
+  // Topo Sort: the backend emits line 2 for output steps and line
+  // 3 for "ready" steps, so line 2 is the output line and line 3
+  // the ready line.
+  toposort: [
+    'Topological sort()',
+    '  output a node with in-degree 0',
+    '  lower its neighbours; newly-ready nodes join the queue',
+    '  // if fewer than V nodes output: cycle',
+  ],
 };
 
 const DEFAULT_EDGES = '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3';
@@ -69,25 +89,23 @@ const SVG_HEIGHT = 320;
 const NODE_RADIUS = 18;
 
 // "0-1:4,0-2, ..." -> [[0,1,4],[0,2,1],...]; a weight after a
-// colon is kept, a plain "a-b" defaults to weight 1. Malformed
-// entries are ignored. The backend accepts 2- or 3-element edges
-// (BFS/DFS ignore the weight).
+// colon is kept, a plain "a-b" defaults to weight 1. Negative
+// weights are allowed ("0-1:-3") — Bellman-Ford needs them, and
+// the old split('-') parser silently dropped them (it split
+// "0-1:-3" into three parts). Malformed entries are ignored. The
+// backend accepts 2- or 3-element edges (BFS/DFS ignore the
+// weight).
 function parseEdges(text) {
   const pairs = [];
   text.split(',').forEach((entry) => {
-    const parts = entry.split('-');
-    if (parts.length !== 2) return;
-    const from = Number(parts[0].trim());
-    const rest = parts[1].trim().split(':');
-    const to = Number(rest[0].trim());
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return;
-    if (rest.length > 1) {
-      const weight = Number(rest[1].trim());
-      if (!Number.isFinite(weight)) return;
-      pairs.push([from, to, weight]);
-    } else {
-      pairs.push([from, to, 1]);
-    }
+    const compact = entry.replace(/\s+/g, '');
+    const m = compact.match(/^(\d+)-(\d+)(?::(-?\d+))?$/);
+    if (!m) return;
+    const from = Number(m[1]);
+    const to = Number(m[2]);
+    const weight = m[3] !== undefined ? Number(m[3]) : 1;
+    if (!Number.isFinite(weight)) return;
+    pairs.push([from, to, weight]);
   });
   return pairs;
 }
@@ -124,9 +142,10 @@ export default function GraphVisualizer({ initialInput }) {
       setError('Enter at least one edge, e.g. "0-1,0-2".');
       return;
     }
-    // Kruskal's needs no start node (it works edge by edge); the
-    // other operations do.
-    const needsStart = op !== 'kruskal';
+    // Kruskal's and Topo Sort need no start node (Kruskal's works
+    // edge by edge; Topo Sort outputs in-degree order); the other
+    // operations do.
+    const needsStart = op !== 'kruskal' && op !== 'toposort';
     const start = Number(startInput.trim());
     if (needsStart && !Number.isFinite(start)) {
       setError('Enter a numeric start node.');
@@ -168,19 +187,36 @@ export default function GraphVisualizer({ initialInput }) {
           ? 'Dijkstra'
           : action === 'prim'
             ? "Prim's"
-            : "Kruskal's";
-  // Distances (Dijkstra) / keys (Prim's): step.data is the array
-  // (index = node id, null = infinity). BFS/DFS/Kruskal's leave
-  // data empty, so the table stays hidden for them.
+            : action === 'kruskal'
+              ? "Kruskal's"
+              : action === 'bellmanford'
+                ? 'Bellman-Ford'
+                : 'Topo Sort';
+  const startNode = Number(startInput.trim());
+  // Distances (Dijkstra / Bellman-Ford) / keys (Prim's) / in-degree
+  // (Topo Sort): step.data is the array (index = node id, null =
+  // infinity). BFS/DFS/Kruskal's leave data empty, so the table
+  // stays hidden for them.
   const showTable =
-    (action === 'dijkstra' || action === 'prim') &&
+    (action === 'dijkstra' ||
+      action === 'prim' ||
+      action === 'bellmanford' ||
+      action === 'toposort') &&
     step &&
     Array.isArray(step.data);
   const tableTitle =
     action === 'dijkstra'
-      ? `Distances from ${Number.isFinite(startNode) ? startNode : '?'}` : 'Keys (cheapest edge into the MST)';
+      ? `Distances from ${Number.isFinite(startNode) ? startNode : '?'}`
+      : action === 'bellmanford'
+        ? `Distances from ${Number.isFinite(startNode) ? startNode : '?'}`
+        : action === 'toposort'
+          ? 'In-degree'
+          : 'Keys (cheapest edge into the MST)';
   const distances = showTable ? step.data : null;
-  const startNode = Number(startInput.trim());
+  // NOTE: startNode used to be declared AFTER tableTitle, which
+  // read it in a template literal — a temporal-dead-zone crash
+  // the first time Dijkstra (or any start-based table) rendered.
+  // It now lives above tableTitle.
   // Edges in the MST so far (Prim's / Kruskal's only): step.mstEdges
   // is a list of [from, to] pairs. Normalised both ways (the backend
   // may emit an edge in either direction) for the lookup below.
@@ -199,7 +235,7 @@ export default function GraphVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s</h2>
+      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort</h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -258,12 +294,26 @@ export default function GraphVisualizer({ initialInput }) {
         >
           {loading ? 'Loading…' : "Kruskal's"}
         </button>
+        <button
+          type="button"
+          onClick={() => runOperation('bellmanford')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Bellman-Ford'}
+        </button>
+        <button
+          type="button"
+          onClick={() => runOperation('toposort')}
+          disabled={loading}
+        >
+          {loading ? 'Loading…' : 'Topo Sort'}
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
 
       {!hasSteps && (
-        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s or Kruskal&apos;s.</p>
+        <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford or Topo Sort.</p>
       )}
 
       {hasSteps && step && (
@@ -275,7 +325,7 @@ export default function GraphVisualizer({ initialInput }) {
             >
               {celebrating && <Confetti />}
               {nodes.length === 0 ? (
-                <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s or Kruskal&apos;s.</p>
+                <p className="empty-note">No graph yet — click BFS, DFS, Dijkstra, Prim&apos;s, Kruskal&apos;s, Bellman-Ford or Topo Sort.</p>
               ) : (
                 <svg
                   className="graph-svg"
@@ -340,10 +390,12 @@ export default function GraphVisualizer({ initialInput }) {
                   ))}
                 </svg>
               )}
-              {/* Distances table (Dijkstra) / keys table (Prim's):
-                  step.data is the array, null = infinity. Settled
-                  nodes get a green border, the node being settled /
-                  added amber. */}
+              {/* Distances table (Dijkstra / Bellman-Ford), keys
+                  table (Prim's), in-degree table (Topo Sort):
+                  step.data is the array, null = infinity. Settled /
+                  output nodes get a green border, the node being
+                  settled / added / output amber. For Bellman-Ford
+                  the highlighted nodes are the edge being relaxed. */}
               {distances && (
                 <div className="aux-panel dist-table">
                   <p className="aux-title">{tableTitle}:</p>

@@ -9,6 +9,7 @@ import HashTableVisualizer from './components/HashTableVisualizer.jsx';
 import GraphVisualizer from './components/GraphVisualizer.jsx';
 import AvlVisualizer from './components/AvlVisualizer.jsx';
 import TrieVisualizer from './components/TrieVisualizer.jsx';
+import DPVisualizer from './components/DPVisualizer.jsx';
 import ArrayVisualizer from './components/ArrayVisualizer.jsx';
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import LectureVisualizer from './components/LectureVisualizer.jsx';
@@ -26,6 +27,7 @@ const MODULES = [
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
+  { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
@@ -45,6 +47,7 @@ const INPUT_MODULES = new Set([
   'graph',
   'avl',
   'trie',
+  'dp',
   'search',
 ]);
 

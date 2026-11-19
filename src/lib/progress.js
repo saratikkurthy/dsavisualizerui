@@ -40,6 +40,7 @@ export const PROGRESS_MODULES = [
   { key: 'graph', label: 'Graph', quizKey: 'Graph', lectureKey: 'graph' },
   { key: 'avl', label: 'AVL', quizKey: 'AVL', lectureKey: 'avl' },
   { key: 'trie', label: 'Trie', quizKey: 'Trie', lectureKey: 'trie' },
+  { key: 'dp', label: 'DP', quizKey: 'DP', lectureKey: 'dp' },
   { key: 'search', label: 'Search', quizKey: 'Search', lectureKey: 'search' },
   { key: 'trace', label: 'Trace Quiz', quizKey: null, lectureKey: null },
 ];
