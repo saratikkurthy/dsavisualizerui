@@ -23,8 +23,23 @@ import {
   markSignedOut,
 } from './sync.js';
 import { BADGES, evaluateBadges } from './badges.js';
-import { QUIZ_DATA } from '../data/quizData.js';
 import { loadSavedInputs, replaceSavedInputs } from './savedInputs.js';
+
+// Phase 22: QUIZ_DATA is NOT imported here. This module loads at
+// app start (App.jsx imports it), so a static import would pull
+// the whole quiz bank into the initial chunk — the Phase 21 trap
+// (349.17 kB, ~0.83 kB headroom). The two uses QUIZ_DATA had:
+//   - the exam total (number of quiz banks + 1) — now derived
+//     from PROGRESS_MODULES below (getExamTotal); the invariant
+//     is one PROGRESS_MODULES row with a quizKey per quiz bank.
+//   - the SRS index-range check in sanitize() — bank existence
+//     is now checked against PROGRESS_MODULES, and the range
+//     check uses the lazily-warmed quizBankLengths cache (see
+//     warmQuizBankLengths); until the cache is warm an entry is
+//     kept, which is safe: the only writers
+//     (recordMissedQuestions / recordReviewAnswer) store indices
+//     from real quiz questions, and Review mode skips a stored
+//     index that no longer exists in its bank.
 
 const STORAGE_KEY = 'dsa-visualizer-progress-v1';
 
@@ -105,7 +120,50 @@ export const PROGRESS_MODULES = [
   { key: 'bridges', quizKey: 'Bridges & Articulation', lectureKey: 'bridges', label: 'Bridges & Articulation' },
   { key: 'manacher', quizKey: "Manacher's Algorithm", lectureKey: 'manacher', label: "Manacher's Algorithm" },
   { key: 'systemdesign', quizKey: 'System Design', lectureKey: 'systemdesign', label: 'System Design' },
+  // Phase 22: Bidirectional Dijkstra, Contraction Hierarchies and
+  // Geohash — rows in My Progress, not Learning Path steps (same
+  // precedent as Fenwick in Phase 16). Google Maps gets a row
+  // too: it has both a quiz bank and a lecture module.
+  { key: 'bidijkstra', quizKey: 'Bidirectional Dijkstra', lectureKey: 'bidijkstra', label: 'Bidirectional Dijkstra' },
+  { key: 'ch', quizKey: 'Contraction Hierarchies', lectureKey: 'ch', label: 'Contraction Hierarchies' },
+  { key: 'geohash', quizKey: 'Geohash', lectureKey: 'geohash', label: 'Geohash' },
+  { key: 'googlemaps', quizKey: 'Google Maps', lectureKey: 'googlemaps', label: 'Google Maps' },
 ];
+
+// Exam total and pass mark (Phase 22): derived from
+// PROGRESS_MODULES, never from QUIZ_DATA — see the note at the
+// top of this file. One exam question per quiz bank (a row with
+// a quizKey) plus one trace-quiz question, the same rule
+// ExamVisualizer derives from QUIZ_DATA itself.
+export function getExamTotal() {
+  return PROGRESS_MODULES.filter((m) => m.quizKey).length + 1;
+}
+
+export function getExamPassMark() {
+  return Math.ceil(0.8 * getExamTotal());
+}
+
+// Quiz-bank lengths, loaded lazily (Phase 22). Only sanitize()
+// needs them (to drop out-of-range SRS indices), and only the
+// SRS writers below warm the cache — they run in the Quiz/Review
+// chunks where QUIZ_DATA is already loaded, so the dynamic
+// import is a module-cache hit there and never fetches the quiz
+// chunk on its own. Until the cache is warm, sanitize() keeps an
+// entry whose bank exists (see the SRS block in sanitize).
+let quizBankLengths = null;
+
+export async function warmQuizBankLengths() {
+  if (quizBankLengths) return quizBankLengths;
+  try {
+    const { QUIZ_DATA } = await import('../data/quizData.js');
+    quizBankLengths = Object.fromEntries(
+      Object.entries(QUIZ_DATA).map(([key, bank]) => [key, bank.length]),
+    );
+  } catch {
+    // Quiz data unavailable — range checks stay skipped.
+  }
+  return quizBankLengths;
+}
 
 export function emptyProgress() {
   return {
@@ -444,15 +502,29 @@ function sanitize(parsed) {
     }
   }
   // Spaced repetition (Phase 16): bankKey -> index -> { due, step }.
-  // Entries for unknown banks or out-of-range indices, bad dates
-  // and bad steps are dropped.
+  // Entries for unknown banks, out-of-range indices, bad dates
+  // and bad steps are dropped. Bank existence is checked against
+  // PROGRESS_MODULES (Phase 22: QUIZ_DATA must not be imported
+  // here); the index range is checked against the lazily-warmed
+  // quizBankLengths cache, and skipped while the cache is cold
+  // (an entry is kept, not dropped — see the note at the top of
+  // this file).
   if (parsed.srs && typeof parsed.srs === 'object') {
     for (const [bankKey, entries] of Object.entries(parsed.srs)) {
-      const bank = QUIZ_DATA[bankKey];
-      if (!bank || !entries || typeof entries !== 'object') continue;
+      if (!PROGRESS_MODULES.some((m) => m.quizKey === bankKey)) continue;
+      if (!entries || typeof entries !== 'object') continue;
       for (const [index, entry] of Object.entries(entries)) {
         const i = Number(index);
-        if (!Number.isInteger(i) || i < 0 || i >= bank.length) continue;
+        if (!Number.isInteger(i) || i < 0) continue;
+        const knownLength = quizBankLengths
+          ? quizBankLengths[bankKey]
+          : undefined;
+        if (
+          knownLength !== undefined &&
+          (i < 0 || i >= knownLength)
+        ) {
+          continue;
+        }
         if (
           entry &&
           typeof entry === 'object' &&
@@ -475,7 +547,7 @@ function sanitize(parsed) {
   // { score, total, date }; malformed entries are dropped.
   if (parsed.exam && typeof parsed.exam === 'object') {
     const e = parsed.exam;
-    const examTotal = Object.keys(QUIZ_DATA).length + 1;
+    const examTotal = getExamTotal();
     const history = [];
     if (Array.isArray(e.history)) {
       for (const entry of e.history) {
@@ -830,6 +902,10 @@ export function recordMissedQuestions(bankKey, indices) {
   if (typeof bankKey !== 'string' || !Array.isArray(indices)) {
     return progress;
   }
+  // Warm the bank-length cache (fire-and-forget) so the next
+  // sanitize() can drop out-of-range SRS indices — this runs in
+  // the Quiz chunk where QUIZ_DATA is already loaded.
+  warmQuizBankLengths();
   const clean = indices.filter((n) => Number.isInteger(n) && n >= 0);
   if (clean.length === 0) return progress;
   const merged = [...(progress.missed[bankKey] || [])];
@@ -922,6 +998,8 @@ function removeSrsEntry(progress, bankKey, index) {
 export function recordReviewAnswer(bankKey, index, correct) {
   const progress = loadProgress();
   const today = todayString();
+  // Warm the bank-length cache — see recordMissedQuestions.
+  warmQuizBankLengths();
   if (
     !progress.srs ||
     typeof progress.srs !== 'object' ||
@@ -987,7 +1065,7 @@ export function setDailyGoal(n) {
 // lectures only). Returns the updated progress.
 export function recordExamResult(score, total) {
   const progress = loadProgress();
-  const examTotal = Object.keys(QUIZ_DATA).length + 1;
+  const examTotal = getExamTotal();
   const safeTotal =
     Number.isFinite(total) && total > 0 ? Math.floor(total) : examTotal;
   const safe = Number.isFinite(score)

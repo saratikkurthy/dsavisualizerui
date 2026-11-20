@@ -121,9 +121,10 @@ export function buildMockQuestions() {
 
 // Daily Challenge (Phase 13): today's single seeded question.
 // Returns a one-element array (or [] when the bank is empty, so
-// startRound's length check applies).
-export function buildDailyQuestion() {
-  const daily = getDailyQuestion(todayString());
+// startRound's length check applies). Async since Phase 22 —
+// getDailyQuestion dynamically imports QUIZ_DATA (see lib/daily.js).
+export async function buildDailyQuestion() {
+  const daily = await getDailyQuestion(todayString());
   if (!daily) return [];
   return [{ ...daily.question, module: daily.bankKey }];
 }
@@ -231,12 +232,15 @@ export default function ChallengeVisualizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, phase, picked, questions]);
 
-  function startRound(nextMode) {
+  // Async since Phase 22: the daily mode awaits
+  // buildDailyQuestion (dynamic quizData import); the other modes
+  // build synchronously, and awaiting a plain value is a no-op.
+  async function startRound(nextMode) {
     const built =
       nextMode === 'mock'
         ? buildMockQuestions()
         : nextMode === 'daily'
-          ? buildDailyQuestion()
+          ? await buildDailyQuestion()
           : nextMode === 'drill'
             ? buildDrillQuestions(drillBank)
             : buildSprintQuestions();

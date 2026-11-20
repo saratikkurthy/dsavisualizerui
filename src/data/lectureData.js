@@ -2212,6 +2212,209 @@ export const LECTURE_DATA = {
       },
     ],
   },
+  bidijkstra: {
+    title: 'Bidirectional Dijkstra',
+    slides: [
+      {
+        title: 'Searching from both ends',
+        body: 'Plain Dijkstra grows one frontier from the source until it reaches the target, exploring a whole ball around the start. Bidirectional Dijkstra grows two frontiers — one from the source, one from the target — and they meet in the middle. Each side only explores its own half of the graph, so the explored area is far smaller. The demo street network settles 5 nodes (forward 0, 1, 2 and backward 5, 4) where plain Dijkstra settles all 8, including the side-street nodes 6 and 7 that can never be on the route.',
+        bullets: [
+          'Two frontiers: forward from the source, backward from the target.',
+          'Each side explores only its own half of the graph.',
+          'Demo: 5 settled nodes vs Dijkstra’s 8.',
+        ],
+        tryIt: { module: 'bidijkstra', input: '0-1:2,0-2:4,1-2:1,1-3:5,2-3:1,2-4:4,2-6:1,3-4:2,3-5:6,4-5:1,6-7:1' },
+      },
+      {
+        title: 'Alternating settles',
+        body: 'The two searches take turns: settle the smallest unsettled forward node, relax its edges, then settle the smallest unsettled backward node and relax its edges. Forward-first is the convention, and the alternation matters — each side’s distances are needed to evaluate the meeting condition. A node settled by the forward search is final for that direction (its distF never improves again), exactly as in plain Dijkstra, and the same holds backward.',
+        bullets: [
+          'Forward settle, relax, backward settle, relax — then repeat.',
+          'A settled distance is final in its own direction.',
+          'Ties break by smallest (distance, node id).',
+        ],
+      },
+      {
+        title: 'mu: the best path seen so far',
+        body: 'After each settle, mu is the best complete path found so far: the minimum over every edge (u, v) of distF[u] + w + distB[v], where both endpoint distances are known. In the demo mu improves 13 → 11 → 9 → 8 → 7 as the frontiers learn more — first via edge (1, 3), then (2, 3), then (2, 4), then (2, 4) again with better distances, and finally (2, 3) at 7. Each improvement also records the path through that edge, which is the best path so far.',
+        bullets: [
+          'mu = min over edges with both ends known of distF[u] + w + distB[v].',
+          'Demo: mu improves 13 → 11 → 9 → 8 → 7.',
+          'Every improvement records the path through its edge.',
+        ],
+      },
+      {
+        title: 'When to stop',
+        body: 'The search stops when minF + minB >= mu, where minF and minB are the smallest unsettled distances on each side. Any undiscovered path must pass through an unsettled forward node (at least minF away from the source) and an unsettled backward node (at least minB from the target), so it is at least minF + minB long — and once that bound reaches mu, nothing undiscovered can beat the path already found. Stopping when the frontiers first touch is the classic bug: the first meeting edge is not necessarily on the shortest path.',
+        bullets: [
+          'Stop when minF + minB >= mu — the bound proves mu is optimal.',
+          'First touch is not enough: the meeting edge may be a bad one.',
+          'Demo: the search stops after settling node 2 forward.',
+        ],
+      },
+      {
+        title: 'Reading the answer off the meeting edge',
+        body: 'The final path goes through the meeting edge (2, 3): the forward chain back to the source (2 → 1 → 0) plus the backward chain forward to the target (3 → 4 → 5) gives 0 → 1 → 2 → 3 → 4 → 5, length 7. The worst case is still O((V + E) log V) — both frontiers can visit the whole graph — but on a road network the explored area shrinks so much that this is how real maps route: Google Maps runs bidirectional searches (and contraction hierarchies on top) rather than plain Dijkstra.',
+        bullets: [
+          'Path = forward chain to the meeting edge + backward chain from it.',
+          'Demo: 0 → 1 → 2 → 3 → 4 → 5, length 7, meeting edge (2, 3).',
+          'Same asymptotic bound as Dijkstra; the win is the explored area.',
+        ],
+      },
+    ],
+  },
+  ch: {
+    title: 'Contraction Hierarchies',
+    slides: [
+      {
+        title: 'Preprocess once, query fast',
+        body: 'A map cannot run Dijkstra from scratch for every route — the graph is far too big. Contraction hierarchies move most of the work offline: preprocessing contracts nodes one by one in rank order, adding shortcuts that preserve shortest paths, and then each live query only climbs the hierarchy. The demo graph has 9 edges; preprocessing adds just 3 shortcuts — (0, 1, 3), (0, 3, 8), (3, 5, 5) — and the query then settles 3 nodes instead of Dijkstra’s 6.',
+        bullets: [
+          'Preprocessing is offline and once; queries are live and many.',
+          'Shortcuts preserve every shortest path through contracted nodes.',
+          'Demo: 3 shortcuts, query settles 3 nodes vs Dijkstra’s 6.',
+        ],
+        tryIt: { module: 'ch', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Contracting a node',
+        body: 'To contract node x, look at every pair (u, v) of its neighbours. If the best u–v path that avoids x is longer than w(u,x) + w(x,v), add a shortcut edge (u, v) with that weight — otherwise the shortcut is unnecessary and is skipped. Contracting node 2 in the demo examines pairs among {0, 1, 3, 4} and adds exactly one shortcut: (0, 1, 3), because 0–2–1 costs 3 and the direct edge costs 4. The witness search that finds the best path without x is a Dijkstra that simply never visits x or any already-contracted node.',
+        bullets: [
+          'Contract x: shortcut each neighbour pair whose detour via x is best.',
+          'The witness search is Dijkstra with x removed.',
+          'Demo: contracting 2 adds (0, 1, 3); contracting 1 adds (0, 3, 8).',
+        ],
+      },
+      {
+        title: 'Ranks and the up-down shape',
+        body: 'A node’s rank is its position in the contraction order — the demo order [2, 1, 4, 0, 3, 5] gives ranks {2: 0, 1: 1, 4: 2, 0: 3, 3: 4, 5: 5}. A shortcut is always added between neighbours of the contracted node, and the contracted node has the lowest rank of the three, so every shortcut climbs in rank from its lower endpoint. That forces a shape on shortest paths: in the augmented graph, any shortest path rises in rank to a peak and then falls — it never goes down and then up again.',
+        bullets: [
+          'Rank = position in the contraction order.',
+          'Shortcuts always climb: the contracted node is the lowest-ranked.',
+          'Shortest paths are up-then-down, never down-then-up.',
+        ],
+      },
+      {
+        title: 'The upward query',
+        body: 'The query runs two Dijkstra searches that only follow upward edges — to higher-ranked nodes — one from the source and one from the target, alternating forward-first. After each settle, mu is the best length through a node known from both sides (distF[v] + distB[v]). In the demo the forward search settles 0 then 3, the backward search settles 5, and mu becomes 13 at node 5 (13 + 0). A side stops when its smallest unsettled key reaches mu, because no node it could still reach can improve the answer.',
+        bullets: [
+          'Upward only: edges to higher-ranked nodes.',
+          'mu = min over nodes known from both sides of distF[v] + distB[v].',
+          'Demo: meeting node 5, mu 13, settles 3 (forward 2, backward 1).',
+        ],
+      },
+      {
+        title: 'Unpacking the shortcuts',
+        body: 'The query finds a distance and a meeting node, but its path may run over shortcuts — edges that are not real roads. Each shortcut remembers the node it goes via, so the path is unpacked by expanding every shortcut into the two edges it stands for, recursively. The demo’s forward chain to node 5 uses shortcut (0, 3, 8) via 1, which expands to 0–2–1–3, and the backward chain is the real edge 5–4–3 via shortcut (3, 5, 5) via 4, giving the real route 0 → 2 → 1 → 3 → 4 → 5, length 13. The query costs O((V + E) log V); the preprocessing cost is paid once.',
+        bullets: [
+          'Shortcuts remember their via node; unpacking is recursive.',
+          'Demo: (0, 3, 8) via 1 becomes 0–2–1–3; (3, 5, 5) via 4 becomes 3–4–5.',
+          'Unpacked path: 0 → 2 → 1 → 3 → 4 → 5, length 13.',
+        ],
+      },
+    ],
+  },
+  geohash: {
+    title: 'Geohash',
+    slides: [
+      {
+        title: 'A string that names a cell',
+        body: 'A geohash turns a latitude/longitude into a short string that names a grid cell. The world is bisected again and again — longitude first, then latitude, alternating — and each bit records which half the point fell in. Every 5 bits become one base32 character. The demo point (33.236, -96.786), Prosper, TX, encodes to 9vgjjd at precision 6: 30 bits narrowing the world to a cell about 1.0 km × 0.6 km. The hash does not store the point — many nearby points share it, which is what makes it an index.',
+        bullets: [
+          'Alternate bisections: longitude, latitude, longitude, …',
+          '5 bits = 1 base32 character; precision 6 = 30 bits.',
+          'Demo: (33.236, -96.786) → 9vgjjd.',
+        ],
+        tryIt: { module: 'geohash', input: '33.236,-96.786' },
+      },
+      {
+        title: 'Interleaving: longitude first',
+        body: 'Bit 0 bisects the longitude range [-180, 180]: -96.786 is in the lower half, so the bit is 0 and the range becomes [-180, 0]. Bit 1 bisects latitude [-90, 90]: 33.236 is in the upper half, so the bit is 1 and the range becomes [0, 90]. The first 6 bits of the demo are [0, 1, 0, 0, 1, 1], and the first 5 of them (01001) are the character 9. Getting the order wrong — latitude first — produces a valid-looking hash for the wrong cell, which is the most common geohash bug.',
+        bullets: [
+          'Even bits: longitude. Odd bits: latitude.',
+          'Bit 1 means "in the upper half" of the current range.',
+          'Demo first 6 bits: [0, 1, 0, 0, 1, 1]; first char 9.',
+        ],
+      },
+      {
+        title: 'Prefixes mean "nearby"',
+        body: 'Each character fixes 5 more bisections, so a longer shared prefix means a smaller shared cell. Two places with the same 6-character hash are in the same ~1 km cell; two sharing only 4 characters are in the same ~20 km cell. That turns "places near me" into a prefix lookup: index every place by its hash and fetch the rows whose hash starts with the user’s prefix, instead of computing the distance to every place on Earth. One more character shrinks the cell by a factor of 32.',
+        bullets: [
+          'Shared prefix = shared cell = nearby.',
+          'Longer prefix, smaller cell, fewer candidates.',
+          'Each extra character shrinks the cell 32×.',
+        ],
+      },
+      {
+        title: 'The edge case: neighbours',
+        body: 'Cell boundaries are arbitrary, so two cafés a metre apart on either side of one can have completely different hashes — the classic geohash trap. A "nearby" query that only checks the user’s own cell misses them. The fix is to compute all 8 neighbours by re-encoding the adjacent cell centres (never by editing the hash string — at a boundary the string trick breaks). The demo’s neighbours are N 9vgjje, S 9vgjj9, E 9vgjjf, W 9vgjj6, NE 9vgjjg, NW 9vgjj7, SE 9vgjjc, SW 9vgjj3.',
+        bullets: [
+          'A metre apart, different cells, different hashes.',
+          'Always query the 8 neighbouring cells too.',
+          'Compute neighbours by re-encoding centres, not by string edits.',
+        ],
+      },
+      {
+        title: 'Precision is a trade-off',
+        body: 'Precision 1 is a ~5,000 km cell — useless for "nearby" but perfect for bucketing a whole region. Precision 6 is ~1 km, good for a neighbourhood search. Precision 12 is centimetres — a unique cell per parking spot, but the index is huge and a "nearby" query needs many cells. The right precision depends on the query: coarse for region filters, fine for exact lookup, and usually one precision for the index plus neighbour cells for the edge case. The cost is O(precision) bits either way — the algorithm is linear in the hash length.',
+        bullets: [
+          'Coarse: region filters. Fine: exact lookup.',
+          'Precision 6 ≈ 1 km; precision 12 ≈ centimetres.',
+          'Cost is O(precision) — linear in the hash length.',
+        ],
+      },
+    ],
+  },
+  googlemaps: {
+    title: 'Google Maps',
+    slides: [
+      {
+        title: 'Map tiles and quadtrees',
+        body: 'The map you see is not one image: at each zoom level the world is pre-rendered into 256×256-pixel tiles, and a quadtree maps your viewport to exactly the tiles it covers — zoom 0 is one tile, zoom 1 is four, and each level quadruples the count. Panning or zooming fetches a small set of static, cacheable images from a CDN instead of re-rendering anything. Tiles are the presentation layer; routing and search run on the separate road graph and spatial index underneath, so a tile server never answers a route query.',
+        bullets: [
+          '256×256 tiles per zoom level; each level has 4× the tiles.',
+          'A quadtree maps a viewport to its tiles.',
+          'Tiles are static and cacheable; routing is a different system.',
+        ],
+      },
+      {
+        title: 'Routing with contraction hierarchies',
+        body: 'A continental road network has on the order of 10^8 edges, so running Dijkstra from scratch per query — seconds each, at Maps’ volume — is impossible. Contraction hierarchies move the work offline: nodes are contracted in rank order with shortcuts preserving shortest paths, and a live query only climbs the hierarchy from both ends to a peak. The demo query settles 3 nodes instead of Dijkstra’s 6; on a real network the gap is millions of nodes versus thousands, which is what makes a route answer in milliseconds.',
+        bullets: [
+          'Preprocess once offline; query live in milliseconds.',
+          'Shortcuts preserve shortest paths through contracted nodes.',
+          'Demo: 3 settled nodes vs Dijkstra’s 6.',
+        ],
+      },
+      {
+        title: 'Geohash and nearby search',
+        body: 'Places are bucketed by the spatial cell they fall in — a geohash string or an S2 cell id — so "restaurants near me" is a prefix or range lookup over the user’s cell and its neighbours, not a scan of every place. The geohash edge case is a real production bug: a place just across a cell boundary has a different prefix, so the neighbour cells are always queried too. The same cell idea powers the map itself: the visible tiles are the cells at the current zoom, and the places drawn on them are the ones indexed into those cells.',
+        bullets: [
+          '"Near me" is an index lookup over cells, not a scan.',
+          'Always query the 8 neighbouring cells.',
+          'Tiles and places share the same cell idea.',
+        ],
+      },
+      {
+        title: 'ETA and traffic',
+        body: 'A route’s ETA is not distance divided by the speed limit: each road segment carries a travel-time profile that varies by time of day, built from historical speeds and live probe data from phones on the road. Routing runs on that time-dependent graph — a segment that takes 2 minutes at noon can take 9 at 5 pm — and the ETA sums the time-dependent weights along the chosen route. As live conditions change, the search re-runs and the ETA (and sometimes the route) updates.',
+        bullets: [
+          'Edge weights are travel times, not distances.',
+          'Weights vary by departure time: live + historical speeds.',
+          'The ETA is the sum along the route; it re-computes as traffic changes.',
+        ],
+      },
+      {
+        title: 'Geocoding and place search',
+        body: 'Geocoding turns "1600 Amphitheatre Parkway" into coordinates, and place search turns "coffee near me" into a ranked list. Both sit on indexes, not scans: addresses are matched against a street index (with fuzzy matching for typos and abbreviations), and places are ranked by a mix of distance, relevance, and popularity from the spatial index. The result is then drawn on tiles, routed over the hierarchy, and timed on the traffic graph — the four systems from the previous slides, composed into one answer.',
+        bullets: [
+          'Geocoding: text → coordinates, via a street index.',
+          'Place search: spatial index + ranking by distance and relevance.',
+          'One answer composes tiles, routing, search, and ETA.',
+        ],
+      },
+    ],
+  },
 };
 
 export const LECTURE_MODULES = Object.keys(LECTURE_DATA);

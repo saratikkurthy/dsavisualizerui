@@ -2325,6 +2325,254 @@ export const QUIZ_DATA = {
         'Without virtual nodes, a node that happens to own a large ring segment gets disproportionate load, and adding or removing a node shifts a big contiguous chunk. Giving each physical node many virtual points spreads its share into small pieces across the ring: load evens out, and a join or leave moves only the small segments adjacent to that node’s points.',
     },
   ],
+  'Bidirectional Dijkstra': [
+    {
+      question: 'Why does bidirectional Dijkstra stop when minF + minB >= mu?',
+      options: [
+        'Any path through an unsettled node on either side is at least minF + minB long, so it cannot beat the best path already found (mu)',
+        'The two frontiers have met, so the shortest path is already known',
+        'All nodes are settled at that point',
+        'The priority queues are both empty',
+      ],
+      answer: 0,
+      explanation:
+        'mu is the best complete path seen so far. Any undiscovered path must pass through an unsettled forward node (distance at least minF) and an unsettled backward node (at least minB), so it is at least minF + minB long. Once that lower bound reaches mu, no undiscovered path can improve on mu — the search is done, even though most nodes are still unsettled.',
+    },
+    {
+      question: 'In the demo street network, how many nodes does bidirectional Dijkstra settle, versus plain Dijkstra from the same start?',
+      options: [
+        '8 vs 5 — bidirectional settles more, because it runs two searches',
+        '5 vs 8 — bidirectional settles 3 forward and 2 backward, skipping the side street',
+        '3 vs 6 — bidirectional only settles the nodes on the final path',
+        '6 vs 6 — the two searches settle the same nodes',
+      ],
+      answer: 1,
+      explanation:
+        'Bidirectional settles 5 nodes (forward 0, 1, 2 and backward 5, 4) while plain Dijkstra settles all 8, including the side-street nodes 6 and 7 that can never be on the shortest route to 5. The saving is the whole point: each frontier only explores its own half of the graph.',
+    },
+    {
+      question: 'What is the meeting edge in the demo, and what makes it the meeting edge?',
+      options: [
+        'Edge (0, 1): it is the first edge relaxed by the forward search',
+        'Edge (4, 5): it touches the target, so it must be on the path',
+        'Edge (2, 3): distF[2] + 1 + distB[3] = 3 + 1 + 3 = 7, the smallest value of distF[u] + w + distB[v] over all edges',
+        'Edge (2, 6): it is the only edge the two frontiers share',
+      ],
+      answer: 2,
+      explanation:
+        'mu is the minimum over every edge of distF[u] + w + distB[v] where both endpoint distances are known. Edge (2, 3) gives 3 + 1 + 3 = 7, which is the final mu — and the path through it, 0 → 1 → 2 → 3 → 4 → 5, is the shortest path of length 7. The meeting edge is not where the frontiers first touch; it is the edge that minimises that sum.',
+    },
+    {
+      question: 'What is the worst-case time complexity of bidirectional Dijkstra with a binary heap, and why is it still worth doing?',
+      options: [
+        'O(V + E) — it is asymptotically faster than Dijkstra',
+        'O(V²) — the two queues double the work',
+        'O(V · E) — each edge is relaxed twice, once per direction',
+        'O((V + E) log V) — the same as Dijkstra; the win is a large constant-factor saving in explored nodes, not a better asymptotic bound',
+      ],
+      answer: 3,
+      explanation:
+        'In the worst case both frontiers can still visit the whole graph, so the bound is the same O((V + E) log V) as Dijkstra. The win is practical, not asymptotic: on a road network each search only explores a ball around its own endpoint, so the explored area (and the constant factor) shrinks dramatically — in the demo from 8 settled nodes to 5.',
+    },
+    {
+      question: 'Which of these stopping rules for bidirectional Dijkstra is WRONG?',
+      options: [
+        'Stop when minF + minB >= mu, where mu is the best path length seen so far',
+        'Stop as soon as the two frontiers first touch — the first meeting point is on the shortest path',
+        'Keep going while minF + minB < mu, because a shorter undiscovered path may still exist',
+        'Stop when either priority queue is empty',
+      ],
+      answer: 1,
+      explanation:
+        'The first touch is not the answer: the frontiers can meet on an edge that is not part of any shortest path, and a shorter path through a different edge may still be undiscovered. The correct rule is the bound — stop only when minF + minB >= mu, which proves nothing undiscovered can beat mu. In the demo the mu improves 13 → 11 → 9 → 8 → 7 before the bound finally stops the search.',
+    },
+  ],
+  'Contraction Hierarchies': [
+    {
+      question: 'What is a shortcut in contraction hierarchies preprocessing?',
+      options: [
+        'An edge (u, v) with weight w(u,x) + w(x,v) added when contracting x, but only when no path without x is that short or shorter',
+        'A direct edge drawn between the source and the target',
+        'Any edge whose weight is smaller than the average edge weight',
+        'A cached result from a previous query between the same two nodes',
+      ],
+      answer: 0,
+      explanation:
+        'Contracting x removes it from the graph, so every shortest path that went through x must be preserved another way. For each pair (u, v) of x’s neighbours, if the best u–v path avoiding x is longer than w(u,x) + w(x,v), a shortcut edge (u, v) with that weight is added. In the demo, contracting 2 adds shortcut (0, 1, 3) because 0–2–1 costs 3 and the direct edge costs 4.',
+    },
+    {
+      question: 'Why does the contraction hierarchies query only follow upward edges (to higher-ranked nodes)?',
+      options: [
+        'Upward edges are always shorter than downward edges',
+        'The rank order is the order nodes were added to the graph',
+        'Every shortest path in the augmented graph goes up in rank to a peak and then down, so searching upward from both ends meets at the peak',
+        'Downward edges are deleted during preprocessing',
+      ],
+      answer: 2,
+      explanation:
+        'Shortcuts are only ever added between neighbours of a contracted node, and the contracted node has the lowest rank of the three — so a shortcut always climbs in rank from its lower endpoint. Any shortest path therefore rises in rank to a highest node (the peak) and then falls. Two upward searches, one from each end, meet at that peak, which is why the demo query settles only 3 nodes.',
+    },
+    {
+      question: 'In the demo, contracting node 2 rewrites edge 0–1 from weight 4 to weight 3. Why?',
+      options: [
+        'The witness search found a shorter detour 0–1–3–4–5',
+        'Contracting 2 adds shortcut (0, 1, 3) because the path 0–2–1 costs 2 + 1 = 3, beating the direct edge weight 4 — and the shortcut replaces the edge in the current graph',
+        'Node 2 is the source, so its incident edges get cheaper',
+        'The edge weight is halved every time a node is contracted',
+      ],
+      answer: 1,
+      explanation:
+        'When 2 is contracted, the pair (0, 1) is examined: via 2 costs w(0,2) + w(2,1) = 2 + 1 = 3, while the best 0–1 path without 2 is the direct edge at 4. Since 3 < 4, the shortcut (0, 1, 3) is added and replaces the old weight. The other two demo shortcuts are (0, 3, 8) via node 1 and (3, 5, 5) via node 4.',
+    },
+    {
+      question: 'What does the contraction order control in contraction hierarchies?',
+      options: [
+        'Only the order the nodes are drawn on screen',
+        'Which node is the source and which is the target',
+        'Nothing — any order gives the same shortcuts and the same query time',
+        'How many shortcuts are added and how fast queries run: a good order keeps the graph sparse, a bad order floods it with shortcuts',
+      ],
+      answer: 3,
+      explanation:
+        'The order decides, for each node, how many neighbour pairs must be shortcut when it is contracted. A node with many neighbours in a dense area creates many shortcuts; a good order (typically by edge difference or degree) contracts low-impact nodes first and keeps the augmented graph sparse. The demo order [2, 1, 4, 0, 3, 5] adds only 3 shortcuts to a 9-edge graph.',
+    },
+    {
+      question: 'In the demo query, the meeting node is 5 and the unpacked path is 0 → 2 → 1 → 3 → 4 → 5. How is that path recovered?',
+      options: [
+        'The query runs a second plain Dijkstra from the source to the target',
+        'The meeting node’s parent chains are followed back to the source and the target, and every shortcut on those chains is expanded into the real roads it stands for',
+        'The shortcuts are removed and the original edges are re-read from the input',
+        'The path is the contraction order with the source and target added',
+      ],
+      answer: 1,
+      explanation:
+        'Each settled node remembers its parent and, for shortcut edges, which node the shortcut goes via. Walking the forward parent chain from the meeting node (5) back to the source and the backward chain back to the target gives a chain of edges, some of which are shortcuts — shortcut (0, 3, 8) via 1 expands to 0–2–1–3, and (3, 5, 5) via 4 expands to 3–4–5, giving the real path 0 → 2 → 1 → 3 → 4 → 5 of length 13.',
+    },
+  ],
+  Geohash: [
+    {
+      question: 'How are the bits interleaved when encoding a geohash?',
+      options: [
+        'All latitude bits first, then all longitude bits',
+        'Even bits (0, 2, 4, …) bisect the longitude range, odd bits bisect the latitude range',
+        'Even bits bisect latitude, odd bits bisect longitude',
+        'Bits alternate between the two ranges at random, seeded by the point',
+      ],
+      answer: 1,
+      explanation:
+        'The encoder alternates, longitude first: bit 0 halves [-180, 180], bit 1 halves [-90, 90], bit 2 halves longitude again, and so on. The demo point (33.236, -96.786) starts with bits [0, 1, 0, 0, 1, 1] — longitude first, then latitude — and 30 bits make the 6-character hash 9vgjjd.',
+    },
+    {
+      question: 'What does the demo hash 9vgjjd describe?',
+      options: [
+        'A precision-6 cell (30 bits) around Prosper, TX (33.236, -96.786), spanning lat [33.2336, 33.2391] and lon [-96.7896, -96.7786]',
+        'The exact coordinates of Prosper, TX, to 6 decimal places',
+        'A 6-bit hash of the string "Prosper"',
+        'The shortest path from Dallas to Prosper',
+      ],
+      answer: 0,
+      explanation:
+        'Precision 6 means 6 base32 characters × 5 bits = 30 bisections, which narrow the world down to a cell about 1.0 km × 0.6 km at that latitude. The cell contains the point but the hash does not store the point itself — many nearby points share the same hash, which is exactly what makes it an index.',
+    },
+    {
+      question: 'Why do nearby places share a geohash prefix?',
+      options: [
+        'Because the hash is a checksum of the place name',
+        'Because places are sorted by name before hashing',
+        'Because each character fixes 5 more bisections: points that survive the same sequence of halvings land in the same cell, so their hashes agree up to the character where their cells split',
+        'Because the encoder rounds both coordinates to the same grid',
+      ],
+      answer: 2,
+      explanation:
+        'A geohash is a record of the bisections the point survived. Two points in the same cell at precision 6 went through the same 30 halvings, so their hashes are identical; points in neighbouring cells diverge at the first bit where their ranges split. That is why "places near me" can be answered by looking up hashes with a shared prefix instead of scanning every place.',
+    },
+    {
+      question: 'What is the classic edge-case failure of geohash neighbours?',
+      options: [
+        'Two points on opposite sides of the equator always share a hash',
+        'The hash gets longer as you move away from the equator',
+        'Two points a metre apart can sit in different cells with completely different hashes — so neighbours must be computed by re-encoding adjacent cell centres, not guessed from the string',
+        'Hashes are not unique: two different cells can have the same hash',
+      ],
+      answer: 3,
+      explanation:
+        'A cell boundary is arbitrary: two cafés a metre apart on either side of one share only a short prefix, or none at all, even though they are neighbours. Any "nearby" query that only checks the same-prefix cell misses them. The fix is to compute all 8 neighbours by re-encoding the adjacent cell centres — which is what the backend and the visualizer both do — and to query those cells too.',
+    },
+    {
+      question: 'How many bits does a precision-6 geohash have, and roughly how big is its cell at the demo latitude?',
+      options: [
+        '6 bits; about 100 km × 100 km',
+        '30 bits; about 1.0 km × 0.6 km at latitude 33.2°',
+        '36 bits; about 100 m × 100 m',
+        '12 bits; about 10 km × 10 km',
+      ],
+      answer: 1,
+      explanation:
+        'Each base32 character is 5 bits, so precision 6 is 30 bits: 15 longitude bisections narrow 360° to about 0.011° (~1.0 km at latitude 33°) and 15 latitude bisections narrow 180° to about 0.0055° (~0.6 km). One more character (precision 7) would shrink the cell by a factor of 32.',
+    },
+  ],
+  'Google Maps': [
+    {
+      question: 'Why can’t Google Maps run plain Dijkstra on the whole road graph for every route query?',
+      options: [
+        'The road graph has hundreds of millions of edges, so even O((V + E) log V) per query is far too slow at Maps scale — most of the work has to move to preprocessing',
+        'Dijkstra does not work on directed graphs',
+        'Road graphs have negative weights, which Dijkstra cannot handle',
+        'Dijkstra cannot find routes longer than one city',
+      ],
+      answer: 0,
+      explanation:
+        'A continental road network has on the order of 10^8 edges. Running Dijkstra from scratch per query would visit millions of nodes and take seconds per request — at Maps’ query volume that is impossible. The fix is preprocessing (contraction hierarchies and similar): pay once offline so each query touches only a few thousand nodes.',
+    },
+    {
+      question: 'What does contraction hierarchies preprocessing buy Google Maps?',
+      options: [
+        'It deletes residential streets from the map',
+        'It compresses the map tiles so they download faster',
+        'It moves most routing work offline: contracting the graph once, so a live query only climbs the hierarchy and touches a handful of junctions instead of the whole network',
+        'It replaces Dijkstra with A* entirely',
+      ],
+      answer: 2,
+      explanation:
+        'Preprocessing contracts nodes in rank order and adds shortcuts that preserve shortest paths. At query time the search only follows upward edges, so it climbs from the source and the target to a high-ranked peak and meets there — the demo query settles 3 nodes instead of Dijkstra’s 6, and on a real road network the gap is millions of nodes versus thousands.',
+    },
+    {
+      question: 'How does Maps answer "restaurants near me" without scanning every restaurant on Earth?',
+      options: [
+        'It keeps all restaurants in memory on every phone',
+        'It uses a spatial index — geohash or S2 cells: places are bucketed by cell, so the query is a prefix or range lookup over the cells around the user, plus the neighbouring cells',
+        'It asks the user to type the restaurant name first',
+        'It only searches within the currently visible map tiles',
+      ],
+      answer: 1,
+      explanation:
+        'Places are indexed by the cell they fall in (a geohash string or an S2 cell id). A "near me" query looks up the user’s cell and its neighbours — a handful of index lookups — instead of computing the distance to every place. The geohash edge case matters here: a place just across a cell boundary has a different prefix, which is why the neighbour cells are always queried too.',
+    },
+    {
+      question: 'What are map tiles, and why are they indexed with a quadtree?',
+      options: [
+        'Tiles are satellite photos; the quadtree compresses them',
+        'Tiles are the smallest routable road segments',
+        'The world is pre-rendered into 256×256-pixel tiles per zoom level, indexed by a quadtree, so the client fetches only the few tiles in view instead of one giant image',
+        'Tiles are the cached results of previous route queries',
+      ],
+      answer: 3,
+      explanation:
+        'At each zoom level the world is cut into a grid of 256×256 tiles (zoom 0 is one tile, zoom 1 is four, and so on). A quadtree maps a viewport to exactly the tiles it covers, so panning or zooming fetches a small set of pre-rendered images from a CDN. Tiles are static and cacheable; routing and search run on the separate graph and index underneath.',
+    },
+    {
+      question: 'How does Maps estimate an ETA that accounts for traffic?',
+      options: [
+        'It divides the route distance by the speed limit',
+        'It adds a fixed 10 minutes for rush hour',
+        'It uses time-dependent edge weights built from live and historical speeds, so the route and the ETA are computed on a graph whose travel times change with the departure time',
+        'It asks the driver how fast they plan to go',
+      ],
+      answer: 2,
+      explanation:
+        'Each road segment carries a travel-time profile that varies by time of day, built from historical speeds and live probe data. Routing runs on that time-dependent graph — a segment that takes 2 minutes at noon can take 9 at 5 pm — and the ETA sums the time-dependent weights along the chosen route, re-running the search as live conditions change.',
+    },
+  ],
 };
 
 export default QUIZ_DATA;

@@ -7,8 +7,13 @@
 // question; different dates (almost always) give different ones.
 // The pick may change when banks are added or reordered —
 // acceptable, it is "today's question" under the current content.
-
-import { QUIZ_DATA } from '../data/quizData.js';
+//
+// Phase 22: QUIZ_DATA is loaded LAZILY (dynamic import) so this
+// module never pulls the quiz bank into the initial chunk —
+// ChallengeVisualizer is lazy-loaded, but the daily picker must
+// not reintroduce a static quizData edge either. getDailyQuestion
+// is therefore async; its only caller (ChallengeVisualizer's
+// buildDailyQuestion / startRound) awaits it.
 
 // djb2, unsigned 32-bit.
 function djb2(str) {
@@ -19,7 +24,8 @@ function djb2(str) {
   return hash;
 }
 
-export function getDailyQuestion(dateStr) {
+export async function getDailyQuestion(dateStr) {
+  const { QUIZ_DATA } = await import('../data/quizData.js');
   const banks = Object.keys(QUIZ_DATA);
   if (banks.length === 0) return null;
   const seed = djb2(typeof dateStr === 'string' ? dateStr : '');

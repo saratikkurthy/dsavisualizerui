@@ -1,10 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 // Algorithm visualizers are lazy-loaded (Phase 17, Track B): each
 // one becomes its own chunk, fetched on first visit, so the initial
-// chunk stays well under the 500 kB ceiling. The shell (quiz,
-// challenge, exam, review, learning path, analytics, complexity,
-// progress) stays eager; lectures joined the lazy set when the
-// first pass still measured 377 kB (see below).
+// chunk stays well under the 500 kB ceiling. The shell (learning
+// path, analytics, complexity) stays eager; lectures joined the
+// lazy set when the first pass still measured 377 kB (see below),
+// and the five quiz-touching visualizers joined it in Phase 22 —
+// quizData is statically imported by Quiz, Challenge, Exam, Review
+// and Progress, so leaving ANY of them eager pulls the whole quiz
+// bank into the initial chunk (the Phase 21 trap: 349.17 kB with
+// only ~0.83 kB of headroom, and Phase 22 adds 20 more questions).
 const SortingVisualizer = lazy(() => import('./components/SortingVisualizer.jsx'));
 const StackVisualizer = lazy(() => import('./components/StackVisualizer.jsx'));
 const QueueVisualizer = lazy(() => import('./components/QueueVisualizer.jsx'));
@@ -21,7 +25,10 @@ const SccVisualizer = lazy(() => import('./components/SccVisualizer.jsx'));
 const MaxFlowVisualizer = lazy(() => import('./components/MaxFlowVisualizer.jsx'));
 const AhoCorasickVisualizer = lazy(() => import('./components/AhoCorasickVisualizer.jsx'));
 const BridgesVisualizer = lazy(() => import('./components/BridgesVisualizer.jsx'));
+const BidirectionalDijkstraVisualizer = lazy(() => import('./components/BidirectionalDijkstraVisualizer.jsx'));
+const ContractionHierarchiesVisualizer = lazy(() => import('./components/ContractionHierarchiesVisualizer.jsx'));
 const ManacherVisualizer = lazy(() => import('./components/ManacherVisualizer.jsx'));
+const GeohashVisualizer = lazy(() => import('./components/GeohashVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -42,14 +49,19 @@ const FlashcardsVisualizer = lazy(() => import('./components/FlashcardsVisualize
 // so Lectures is lazy too (its LECTURE_DATA is ~99 kB of source).
 // It is only rendered when the lectures tab is open.
 const LectureVisualizer = lazy(() => import('./components/LectureVisualizer.jsx'));
-import QuizVisualizer from './components/QuizVisualizer.jsx';
-import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
-import ExamVisualizer from './components/ExamVisualizer.jsx';
-import ReviewVisualizer from './components/ReviewVisualizer.jsx';
+// Phase 22: the five quiz-touching visualizers are lazy too —
+// each statically imports QUIZ_DATA, so any one of them left
+// eager pulls the whole quiz bank into the initial chunk (see the
+// comment at the top of this file). They all render through the
+// same <Suspense> as the algorithm visualizers, below.
+const QuizVisualizer = lazy(() => import('./components/QuizVisualizer.jsx'));
+const ChallengeVisualizer = lazy(() => import('./components/ChallengeVisualizer.jsx'));
+const ExamVisualizer = lazy(() => import('./components/ExamVisualizer.jsx'));
+const ReviewVisualizer = lazy(() => import('./components/ReviewVisualizer.jsx'));
+const ProgressVisualizer = lazy(() => import('./components/ProgressVisualizer.jsx'));
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
 import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
-import ProgressVisualizer from './components/ProgressVisualizer.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
 import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
 
@@ -67,6 +79,8 @@ const MODULES = [
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
+  { key: 'bidijkstra', label: 'Bidirectional Dijkstra', Component: BidirectionalDijkstraVisualizer },
+  { key: 'ch', label: 'Contraction Hierarchies', Component: ContractionHierarchiesVisualizer },
   { key: 'scc', label: 'SCC', Component: SccVisualizer },
   { key: 'bridges', label: 'Bridges', Component: BridgesVisualizer },
   { key: 'maxflow', label: 'Max Flow', Component: MaxFlowVisualizer },
@@ -79,6 +93,7 @@ const MODULES = [
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
   { key: 'ahocorasick', label: 'Aho-Corasick', Component: AhoCorasickVisualizer },
   { key: 'manacher', label: "Manacher's Algorithm", Component: ManacherVisualizer },
+  { key: 'geohash', label: 'Geohash', Component: GeohashVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
@@ -92,6 +107,7 @@ const MODULES = [
   { key: 'analytics', label: 'Analytics', Component: AnalyticsVisualizer },
   { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
   { key: 'systemdesign', label: 'System Design', Component: LectureVisualizer },
+  { key: 'googlemaps', label: 'Google Maps', Component: LectureVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'flashcards', label: 'Flashcards', Component: FlashcardsVisualizer },
   { key: 'problems', label: 'Interview Problems', Component: ProblemsVisualizer },
@@ -115,6 +131,8 @@ const INPUT_MODULES = new Set([
   'lru',
   'lfu',
   'graph',
+  'bidijkstra',
+  'ch',
   'scc',
   'bridges',
   'maxflow',
@@ -127,6 +145,7 @@ const INPUT_MODULES = new Set([
   'suffixarray',
   'ahocorasick',
   'manacher',
+  'geohash',
   'dp',
   'backtracking',
   'sudoku',
@@ -496,16 +515,19 @@ export default function App() {
 
   // Search target (Phase 18): only for the module the search
   // result pointed at; every other module ignores it. The
-  // System Design module (Phase 21) is a LectureVisualizer with
-  // initialModule 'systemdesign' — it shares the component with
+  // System Design module (Phase 21) and the Google Maps module
+  // (Phase 22) are LectureVisualizers with initialModule
+  // 'systemdesign' / 'googlemaps' — they share the component with
   // Lectures, so the remount key below includes the module and
-  // switching between the two remounts the component.
+  // switching between them remounts the component.
   const initialModule =
     module === 'systemdesign'
       ? 'systemdesign'
-      : preset.module === 'lectures' && preset.searchModule
-        ? preset.searchModule
-        : undefined;
+      : module === 'googlemaps'
+        ? 'googlemaps'
+        : preset.module === 'lectures' && preset.searchModule
+          ? preset.searchModule
+          : undefined;
   const initialBank =
     preset.module === 'quiz' && preset.searchBank
       ? preset.searchBank

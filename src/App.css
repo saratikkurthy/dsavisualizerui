@@ -1096,6 +1096,28 @@ button.active {
   stroke-width: 3.5;
 }
 
+/* Meeting edge (Bidirectional Dijkstra): amber and thicker than
+   a plain edge, like the augment edge. */
+.graph-edge.meeting {
+  stroke: #f59e0b;
+  stroke-width: 3.5;
+}
+
+/* Unpacked path edge (Contraction Hierarchies query): green and
+   thicker than a plain edge. */
+.graph-edge.path {
+  stroke: #22c55e;
+  stroke-width: 3.5;
+}
+
+/* Shortcut edge (Contraction Hierarchies preprocessing): dashed
+   purple, so it reads as an added edge rather than a real road. */
+.graph-edge.shortcut {
+  stroke: #8b5cf6;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
 .graph-node {
   fill: var(--surface);
   stroke: var(--accent-deep);
@@ -1116,7 +1138,10 @@ button.active {
 /* Dark label on the amber / green / purple node so the id stays readable. */
 .graph-node.highlighted + .graph-node-label,
 .graph-node.visited + .graph-node-label,
-.graph-node.articulation + .graph-node-label {
+.graph-node.articulation + .graph-node-label,
+.graph-node.forward + .graph-node-label,
+.graph-node.backward + .graph-node-label,
+.graph-node.contracted + .graph-node-label {
   fill: var(--bg);
 }
 
@@ -1127,6 +1152,25 @@ button.active {
 /* Articulation point (Tarjan): purple fill. */
 .graph-node.articulation {
   fill: #a855f7;
+}
+
+/* Forward-settled node (Bidirectional Dijkstra / CH query):
+   blue fill. */
+.graph-node.forward {
+  fill: #3b82f6;
+}
+
+/* Backward-settled node (Bidirectional Dijkstra / CH query):
+   purple fill. */
+.graph-node.backward {
+  fill: #a855f7;
+}
+
+/* Contracted node (Contraction Hierarchies preprocessing): grey
+   fill — the node is gone from the graph, only its shortcuts
+   remain. */
+.graph-node.contracted {
+  fill: #6b7280;
 }
 
 .graph-node-label {
