@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -138,7 +140,7 @@ export default function SuffixArrayVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Suffix Array</h2>
+      <h2>Suffix Array <FavoriteButton moduleKey='suffixarray' /></h2>
       <p className="note">
         The suffix array lists the starting index of every suffix,
         sorted alphabetically. LCP[r] is the longest common prefix
@@ -166,6 +168,12 @@ export default function SuffixArrayVisualizer({ initialInput }) {
         </button>
         <ShareButton
           getParams={() => ({ module: 'suffixarray', word: wordInput, input: wordInput })}
+        />
+        <TraceExportButton
+          moduleKey='suffixarray'
+          algorithm='Suffix Array'
+          getParams={() => ({ module: 'suffixarray', word: wordInput, input: wordInput })}
+          steps={steps}
         />
       </div>
 

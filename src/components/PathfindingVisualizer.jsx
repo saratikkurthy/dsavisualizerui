@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -483,7 +485,7 @@ export default function PathfindingVisualizer() {
 
   return (
     <section className="visualizer">
-      <h2>Pathfinding — A* Search</h2>
+      <h2>Pathfinding — A* Search <FavoriteButton moduleKey='pathfinding' /></h2>
       <p className="note">
         A* finds the shortest path on a grid — it is Dijkstra&apos;s
         search guided by a heuristic (Manhattan distance to the
@@ -567,6 +569,25 @@ export default function PathfindingVisualizer() {
             start: startInput,
             goal: goalInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='pathfinding'
+          algorithm='Pathfinding — A* Search'
+          getParams={() => ({
+            module: 'pathfinding',
+            rows: rowsInput,
+            cols: colsInput,
+            walls: [...walls].join(';'),
+            weighted: weighted ? '1' : '0',
+            costs: weighted
+              ? [...costs.entries()]
+                  .map(([key, cost]) => `${key}:${cost}`)
+                  .join(';')
+              : '',
+            start: startInput,
+            goal: goalInput,
+          })}
+          steps={steps}
         />
       </div>
 

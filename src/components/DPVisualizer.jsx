@@ -10,6 +10,8 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -750,7 +752,7 @@ export default function DPVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Dynamic Programming — {PROBLEM_LABELS[problem]}</h2>
+      <h2>Dynamic Programming — {PROBLEM_LABELS[problem]} <FavoriteButton moduleKey='dp' /></h2>
 
       {/* Problem selector */}
       <div className="dp-tabs" role="tablist" aria-label="DP problem">
@@ -823,6 +825,19 @@ export default function DPVisualizer({ initialInput }) {
               input: weightsInput,
             })}
           />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'knapsack',
+              weights: weightsInput,
+              values: valuesInput,
+              capacity: capacityInput,
+              input: weightsInput,
+            })}
+            steps={steps}
+          />
         </div>
       )}
 
@@ -861,6 +876,17 @@ export default function DPVisualizer({ initialInput }) {
               words: `${s1Input},${s2Input}`,
               input: `${s1Input},${s2Input}`,
             })}
+          />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'lcs',
+              words: `${s1Input},${s2Input}`,
+              input: `${s1Input},${s2Input}`,
+            })}
+            steps={steps}
           />
         </div>
       )}
@@ -903,6 +929,18 @@ export default function DPVisualizer({ initialInput }) {
               input: coinsInput,
             })}
           />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'coinchange',
+              values: coinsInput,
+              target: amountInput,
+              input: coinsInput,
+            })}
+            steps={steps}
+          />
         </div>
       )}
 
@@ -942,6 +980,17 @@ export default function DPVisualizer({ initialInput }) {
               input: `${edS1Input},${edS2Input}`,
             })}
           />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'editdistance',
+              words: `${edS1Input},${edS2Input}`,
+              input: `${edS1Input},${edS2Input}`,
+            })}
+            steps={steps}
+          />
         </div>
       )}
 
@@ -971,6 +1020,17 @@ export default function DPVisualizer({ initialInput }) {
               words: lpsInput,
               input: lpsInput,
             })}
+          />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'lps',
+              words: lpsInput,
+              input: lpsInput,
+            })}
+            steps={steps}
           />
         </div>
       )}
@@ -1002,6 +1062,17 @@ export default function DPVisualizer({ initialInput }) {
               input: lisInput,
             })}
           />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'lis',
+              values: lisInput,
+              input: lisInput,
+            })}
+            steps={steps}
+          />
         </div>
       )}
 
@@ -1031,6 +1102,17 @@ export default function DPVisualizer({ initialInput }) {
               values: mcmInput,
               input: mcmInput,
             })}
+          />
+          <TraceExportButton
+            moduleKey='dp'
+            algorithm='Dynamic Programming'
+            getParams={() => ({
+              module: 'dp',
+              problem: 'mcm',
+              values: mcmInput,
+              input: mcmInput,
+            })}
+            steps={steps}
           />
         </div>
       )}

@@ -921,6 +921,12 @@ button.active {
   font-weight: 700;
 }
 
+/* Copy button (Phase 21): sits in the tab row, pushed to the
+   right of the Java / Python tabs. */
+.code-copy-btn {
+  margin-left: auto;
+}
+
 .code-lines {
   margin: 0;
   padding: 12px 16px 12px 52px;
@@ -1076,6 +1082,20 @@ button.active {
   stroke-width: 3.5;
 }
 
+/* Failure link (Aho-Corasick): dashed red, so it reads as a
+   follow pointer rather than a trie edge. */
+.graph-edge.failure {
+  stroke: #ef4444;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+/* Bridge (Tarjan): red and thicker than a plain edge. */
+.graph-edge.bridge {
+  stroke: #ef4444;
+  stroke-width: 3.5;
+}
+
 .graph-node {
   fill: var(--surface);
   stroke: var(--accent-deep);
@@ -1093,14 +1113,20 @@ button.active {
   filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.9));
 }
 
-/* Dark label on the amber / green node so the id stays readable. */
+/* Dark label on the amber / green / purple node so the id stays readable. */
 .graph-node.highlighted + .graph-node-label,
-.graph-node.visited + .graph-node-label {
+.graph-node.visited + .graph-node-label,
+.graph-node.articulation + .graph-node-label {
   fill: var(--bg);
 }
 
 .graph-node.visited {
   fill: #22c55e;
+}
+
+/* Articulation point (Tarjan): purple fill. */
+.graph-node.articulation {
+  fill: #a855f7;
 }
 
 .graph-node-label {
@@ -2306,4 +2332,53 @@ button.active {
   color: var(--text);
   padding: 10px 12px;
   font-weight: 700;
+}
+
+/* --- Favorites (Phase 21) --- */
+
+/* Star toggle inside a visualizer's <h2>: no background or
+   border, so it reads as part of the heading; gold when the
+   module is favorited. */
+.favorite-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0 0 0 8px;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.favorite-btn:hover {
+  color: var(--text);
+}
+
+.favorite-btn[aria-pressed='true'] {
+  color: #f59e0b;
+}
+
+/* "★ Favorites" filter toggle above the nav tabs: same shape as
+   a tab button, gold when the filter is on. */
+.nav-favorites {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.nav-favorites:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.nav-favorites.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
 }

@@ -96,6 +96,15 @@ export const PROGRESS_MODULES = [
   { key: 'maxflow', quizKey: 'Max Flow', lectureKey: 'maxflow', label: 'Max Flow' },
   { key: 'lfu', quizKey: 'LFU Cache', lectureKey: 'lfu', label: 'LFU Cache' },
   { key: 'sudoku', quizKey: 'Sudoku Solver', lectureKey: 'sudoku', label: 'Sudoku Solver' },
+  // Phase 21: Aho-Corasick, Bridges & Articulation and
+  // Manacher's Algorithm — rows in My Progress, not Learning
+  // Path steps (same precedent as Fenwick in Phase 16). System
+  // Design gets a row too: it has both a quiz bank and a lecture
+  // module.
+  { key: 'ahocorasick', quizKey: 'Aho-Corasick', lectureKey: 'ahocorasick', label: 'Aho-Corasick' },
+  { key: 'bridges', quizKey: 'Bridges & Articulation', lectureKey: 'bridges', label: 'Bridges & Articulation' },
+  { key: 'manacher', quizKey: "Manacher's Algorithm", lectureKey: 'manacher', label: "Manacher's Algorithm" },
+  { key: 'systemdesign', quizKey: 'System Design', lectureKey: 'systemdesign', label: 'System Design' },
 ];
 
 export function emptyProgress() {

@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -179,7 +181,7 @@ export default function HuffmanVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Huffman Coding</h2>
+      <h2>Huffman Coding <FavoriteButton moduleKey='huffman' /></h2>
       <p className="note">
         Frequent characters get short codes, rare ones long codes —
         and no code is a prefix of another, so the encoded text
@@ -207,6 +209,12 @@ export default function HuffmanVisualizer({ initialInput }) {
           {loading ? 'Loading…' : 'Build'}
         </button>
         <ShareButton getParams={() => ({ module: 'huffman', input: wordInput })} />
+        <TraceExportButton
+          moduleKey='huffman'
+          algorithm='Huffman Coding'
+          getParams={() => ({ module: 'huffman', input: wordInput })}
+          steps={steps}
+        />
       </div>
       <SavedInputsBar
         moduleKey="huffman"

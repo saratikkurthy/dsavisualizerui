@@ -38,6 +38,11 @@ export default function CodePanel({ moduleKey, subKey, currentLine }) {
   const [code, setCode] = useState(null);
   const loadedFor = useRef(null);
   const activeLineRef = useRef(null);
+  // Copy feedback (Phase 21): "Copied" for ~2s after a copy.
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   useEffect(() => {
     if (!open) return;
@@ -79,6 +84,45 @@ export default function CodePanel({ moduleKey, subKey, currentLine }) {
 
   const lines = entry && entry !== 'missing' ? entry[lang] || [] : [];
 
+  // Copy the currently shown listing (Phase 21). Clipboard API
+  // first; a hidden textarea + execCommand fallback for
+  // non-secure contexts, where navigator.clipboard is undefined.
+  async function copyListing() {
+    if (lines.length === 0) return;
+    const text = lines.join('\n');
+    let ok = false;
+    try {
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        navigator.clipboard.writeText
+      ) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) return;
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
     <section className="code-section" aria-label="Code">
       <div className="code-section-header">
@@ -112,6 +156,16 @@ export default function CodePanel({ moduleKey, subKey, currentLine }) {
             >
               Python
             </button>
+            {entry !== 'missing' && code !== null && (
+              <button
+                type="button"
+                className="code-copy-btn"
+                onClick={copyListing}
+                title="Copy this listing to the clipboard"
+              >
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            )}
           </div>
           {code === null ? (
             <p className="code-note">Loading code…</p>

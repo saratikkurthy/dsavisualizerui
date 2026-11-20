@@ -9,6 +9,8 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -160,7 +162,7 @@ export default function ArrayVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Array Search</h2>
+      <h2>Array Search <FavoriteButton moduleKey='search' /></h2>
 
       {/* Search mode picker */}
       <div className="algo-picker" role="group" aria-label="Search algorithm">
@@ -224,6 +226,18 @@ export default function ArrayVisualizer({ initialInput }) {
             input,
             target: targetInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='search'
+          algorithm='Array Search'
+          getParams={() => ({
+            module: 'search',
+            algo: mode,
+            values: input,
+            input,
+            target: targetInput,
+          })}
+          steps={steps}
         />
       </div>
 

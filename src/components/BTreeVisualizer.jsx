@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -251,7 +253,7 @@ export default function BTreeVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>B-Tree</h2>
+      <h2>B-Tree <FavoriteButton moduleKey='btree' /></h2>
 
       {/* Mode selector — same tab pattern as HashTableVisualizer */}
       <div className="dp-tabs" role="tablist" aria-label="B-tree mode">
@@ -322,6 +324,12 @@ export default function BTreeVisualizer({ initialInput }) {
           {loading ? 'Loading…' : MODE_LABELS[mode]}
         </button>
         <ShareButton getParams={() => shareParamsForMode} />
+        <TraceExportButton
+          moduleKey='btree'
+          algorithm='B-Tree'
+          getParams={() => shareParamsForMode}
+          steps={steps}
+        />
       </div>
 
       {/* Saved inputs (Phase 19): insert saves just the values;

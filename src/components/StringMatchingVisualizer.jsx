@@ -10,6 +10,8 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -464,7 +466,7 @@ export default function StringMatchingVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>String Matching — {PROBLEM_LABELS[problem]}</h2>
+      <h2>String Matching — {PROBLEM_LABELS[problem]} <FavoriteButton moduleKey='string' /></h2>
 
       {/* Problem selector — same tab pattern as DPVisualizer */}
       <div className="dp-tabs" role="tablist" aria-label="String matching algorithm">
@@ -517,6 +519,17 @@ export default function StringMatchingVisualizer({ initialInput }) {
             input: `${textInput},${patternInput}`,
             problem,
           })}
+        />
+        <TraceExportButton
+          moduleKey='string'
+          algorithm='String Matching'
+          getParams={() => ({
+            module: 'string',
+            words: `${textInput},${patternInput}`,
+            input: `${textInput},${patternInput}`,
+            problem,
+          })}
+          steps={steps}
         />
       </div>
 

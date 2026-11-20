@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -152,7 +154,7 @@ export default function StackVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Stack</h2>
+      <h2>Stack <FavoriteButton moduleKey='stack' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -197,6 +199,17 @@ export default function StackVisualizer({ initialInput }) {
             input,
             value: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='stack'
+          algorithm='Stack'
+          getParams={() => ({
+            module: 'stack',
+            values: input,
+            input,
+            value: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

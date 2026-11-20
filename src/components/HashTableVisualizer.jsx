@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 import SavedInputsBar from './SavedInputsBar.jsx';
@@ -347,7 +349,7 @@ export default function HashTableVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Hash Table</h2>
+      <h2>Hash Table <FavoriteButton moduleKey='hash' /></h2>
 
       {/* Mode selector — same tab pattern as DPVisualizer */}
       <div className="dp-tabs" role="tablist" aria-label="Hash mode">
@@ -421,6 +423,17 @@ export default function HashTableVisualizer({ initialInput }) {
               word: checkInput,
             })}
           />
+          <TraceExportButton
+            moduleKey='hash'
+            algorithm='Hash Table'
+            getParams={() => ({
+              module: 'hash',
+              mode: 'bloom',
+              words: wordsInput,
+              word: checkInput,
+            })}
+            steps={steps}
+          />
         </div>
       ) : mode === 'probing' ? (
         <>
@@ -469,6 +482,17 @@ export default function HashTableVisualizer({ initialInput }) {
                 values: probingInput,
                 word: probeMode,
               })}
+            />
+            <TraceExportButton
+              moduleKey='hash'
+              algorithm='Hash Table'
+              getParams={() => ({
+                module: 'hash',
+                mode: 'probing',
+                values: probingInput,
+                word: probeMode,
+              })}
+              steps={steps}
             />
           </div>
           <SavedInputsBar
@@ -530,6 +554,17 @@ export default function HashTableVisualizer({ initialInput }) {
               value: valueInput,
               target: targetInput,
             })}
+          />
+          <TraceExportButton
+            moduleKey='hash'
+            algorithm='Hash Table'
+            getParams={() => ({
+              module: 'hash',
+              values: input,
+              value: valueInput,
+              target: targetInput,
+            })}
+            steps={steps}
           />
         </div>
       )}

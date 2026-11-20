@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -176,7 +178,7 @@ export default function AvlVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>AVL Tree</h2>
+      <h2>AVL Tree <FavoriteButton moduleKey='avl' /></h2>
       <p className="note">
         A self-balancing BST — after every insert the tree rebalances
         itself with rotations, so the height stays O(log n).
@@ -232,6 +234,17 @@ export default function AvlVisualizer({ initialInput }) {
             input,
             target: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='avl'
+          algorithm='AVL Tree'
+          getParams={() => ({
+            module: 'avl',
+            values: input,
+            input,
+            target: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -198,7 +200,7 @@ export default function LinkedListVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Linked List</h2>
+      <h2>Linked List <FavoriteButton moduleKey='list' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -272,6 +274,19 @@ export default function LinkedListVisualizer({ initialInput }) {
             index: indexInput,
             target: targetInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='list'
+          algorithm='Linked List'
+          getParams={() => ({
+            module: 'list',
+            values: input,
+            input,
+            value: valueInput,
+            index: indexInput,
+            target: targetInput,
+          })}
+          steps={steps}
         />
       </div>
 

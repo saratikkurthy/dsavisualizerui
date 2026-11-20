@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -150,7 +152,7 @@ export default function QueueVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Queue</h2>
+      <h2>Queue <FavoriteButton moduleKey='queue' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -195,6 +197,17 @@ export default function QueueVisualizer({ initialInput }) {
             input,
             value: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='queue'
+          algorithm='Queue'
+          getParams={() => ({
+            module: 'queue',
+            values: input,
+            input,
+            value: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

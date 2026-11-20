@@ -10,6 +10,8 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -229,7 +231,7 @@ export default function TrieVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Trie (Prefix Tree)</h2>
+      <h2>Trie (Prefix Tree) <FavoriteButton moduleKey='trie' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -291,6 +293,17 @@ export default function TrieVisualizer({ initialInput }) {
             input,
             word: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='trie'
+          algorithm='Trie'
+          getParams={() => ({
+            module: 'trie',
+            words: input,
+            input,
+            word: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

@@ -2009,6 +2009,209 @@ export const LECTURE_DATA = {
       },
     ],
   },
+  ahocorasick: {
+    title: 'Aho-Corasick',
+    slides: [
+      {
+        title: 'What Aho-Corasick solves',
+        body: 'One text, many patterns: checking each pattern separately costs O(n · m), and re-reading the text for every pattern is the waste. Aho-Corasick builds one automaton from all the patterns and scans the text exactly once, reporting every match as it passes. The demo text is "ushers" with the classic patterns he, she, his, hers — three matches in one six-character scan.',
+        bullets: [
+          'Many patterns, one pass over the text.',
+          'Demo: "ushers" against he, she, his, hers — 3 matches.',
+          'Cost is O(n + m + z): text + patterns + matches.',
+        ],
+        tryIt: { module: 'ahocorasick', input: 'ushers,he,she,his,hers' },
+      },
+      {
+        title: 'The trie, with terminal nodes',
+        body: 'The patterns share prefixes in a trie: "he" and "hers" share the h→e path, "she" branches off the root on s. Ten nodes hold four patterns, and each node that ends a pattern is marked terminal — node 2 ends "he", node 5 ends "she", node 7 ends "his", node 9 ends "hers". Building the trie is the first nine steps of the trace.',
+        bullets: [
+          'Shared prefixes share nodes — 10 nodes for 4 patterns.',
+          'Terminal nodes: 2 → he, 5 → she, 7 → his, 9 → hers.',
+          'Building the trie costs O(m), total pattern length.',
+        ],
+      },
+      {
+        title: 'Failure links: the automaton',
+        body: 'A failure link answers "if the next character does not match here, where should I be?" — it points to the node for the longest proper suffix of the current string that is also a trie prefix. Node 4 ("sh") fails to node 1 ("h"); node 5 ("she") fails to node 2 ("he"), which is why reading "she" also reports "he". The links are computed by BFS from the root, one per node.',
+        bullets: [
+          'fail[v] = longest proper suffix of v that is a trie prefix.',
+          'fail[4] = 1 ("sh" → "h"); fail[5] = 2 ("she" → "he").',
+          'Computed by BFS — nine links, one step each.',
+        ],
+      },
+      {
+        title: 'Scanning: one character at a time',
+        body: 'The scan keeps a state node and reads each character once. If the state has no edge for the character, it follows failure links until one does — or reaches the root. At index 3 the state is node 5 and both "she" and "he" are reported by following output links from the state. At index 4 ("r") the state falls back from 5 to 2, which has the r-edge to node 8, and at index 5 "hers" matches.',
+        bullets: [
+          'One character, one state move — the text is never re-read.',
+          'A mismatch follows failure links, never restarts.',
+          'Index 3 reports two matches via output links.',
+        ],
+      },
+      {
+        title: 'Why it is O(n + m + z)',
+        body: 'Three costs add: O(m) to build the trie, O(n) to scan the text, O(z) to report the matches. The subtle part is the failure-link follows: each one moves to a strictly shorter suffix, and each character can only extend the state by one, so the total number of follows across the whole scan is O(n), not O(n · patterns). That is the whole point of the automaton — the naive approach re-scans; this one never does.',
+        bullets: [
+          'O(m) build + O(n) scan + O(z) matches.',
+          'Failure follows total O(n) — each moves to a shorter suffix.',
+          'Compare: naive multi-pattern search is O(n · m).',
+        ],
+      },
+    ],
+  },
+  bridges: {
+    title: 'Bridges & Articulation Points',
+    slides: [
+      {
+        title: 'Bridges and articulation points',
+        body: 'A bridge is an edge whose removal disconnects the graph; an articulation point is a node whose removal does. Both are the graph’s weak spots — the single points of failure a network or a road map cannot afford. The demo has two triangles (0-1-2 and 3-4-5) joined by one edge 1–3, plus a leaf 3–6: the bridges are (1, 3) and (3, 6), and the articulation points are 1 and 3.',
+        bullets: [
+          'Bridge: removing the edge disconnects the graph.',
+          'Articulation point: removing the node disconnects it.',
+          'Demo: bridges (1, 3), (3, 6); articulation points 1, 3.',
+        ],
+        tryIt: { module: 'bridges', input: '0-1,1-2,2-0,1-3,3-4,4-5,5-3,3-6' },
+      },
+      {
+        title: 'Discovery times and low values',
+        body: 'One DFS tracks two numbers per node. disc[u] is the step when u was first visited. low[u] is the earliest discovery time reachable from u by following tree edges down and at most one back edge up — it answers "how far up can I get from here without using the edge to my parent?" The trace shows disc/low under every node as the DFS runs.',
+        bullets: [
+          'disc[u]: when u was first visited.',
+          'low[u]: earliest disc reachable via tree edges + one back edge.',
+          'low starts equal to disc and only ever decreases.',
+        ],
+      },
+      {
+        title: 'The bridge test: low[v] > disc[u]',
+        body: 'For a tree edge (u, v) with v the child, if low[v] > disc[u] then nothing in v’s subtree reaches u or above — the edge is the only connection, so it is a bridge. In the demo, low[3] = 3 > disc[1] = 1 makes (1, 3) a bridge, and low[6] = 6 > disc[3] = 3 makes (3, 6) one. Inside the triangles the test fails: low[2] = 0 reaches back to the root, so (1, 2) is safe.',
+        bullets: [
+          'low[v] > disc[u] means v’s subtree cannot reach u any other way.',
+          'Demo: (1, 3) and (3, 6) pass the test; triangle edges do not.',
+          'The test runs on the return from each child — one step per return.',
+        ],
+      },
+      {
+        title: 'The articulation test',
+        body: 'A non-root node u is an articulation point when some child v has low[v] >= disc[u] — that child’s subtree cannot reach above u, so removing u isolates it. Node 3 qualifies twice over (children 4 and 6), and node 1 qualifies through child 3. The root is different: it is an articulation point only with more than one DFS child. Node 0 has one child, so it is not one — removing it leaves the rest connected.',
+        bullets: [
+          'Child v with low[v] >= disc[u] isolates v’s subtree if u goes.',
+          'Demo: 3 qualifies via children 4 and 6; 1 via child 3.',
+          'Root rule: more than one DFS child — 0 has one, so it is safe.',
+        ],
+      },
+      {
+        title: 'Why one DFS is enough',
+        body: 'Discovery times, low values, bridges, and articulation points all come out of a single depth-first search — O(V + E) time, O(V) space. The brute-force alternative (remove each edge or node and re-check connectivity) costs O(E · (V + E)) and is the right way to verify the answer, not to compute it. The same low-value idea powers strongly connected components: Tarjan’s SCC algorithm is this DFS with a stack.',
+        bullets: [
+          'One DFS: O(V + E) time, O(V) space.',
+          'Brute force verifies; it does not scale.',
+          'Same idea, plus a stack, gives Tarjan’s SCC algorithm.',
+        ],
+      },
+    ],
+  },
+  manacher: {
+    title: "Manacher's Algorithm",
+    slides: [
+      {
+        title: 'Longest palindromic substring',
+        body: 'The naive approach expands around every centre and costs O(n²). Manacher’s algorithm does it in O(n) with two radius arrays: d1[i] is the radius of the longest odd palindrome centred at i, d2[i] the radius of the longest even palindrome centred between i-1 and i. The demo string "forgeeksskeegfor" exercises both — its longest palindrome is the even "geeksskeeg" (3–12), length 10.',
+        bullets: [
+          'Naive centre expansion is O(n²); Manacher is O(n).',
+          'd1: odd radii; d2: even radii.',
+          'Demo: "forgeeksskeegfor" — longest is "geeksskeeg", length 10.',
+        ],
+        tryIt: { module: 'manacher', input: 'forgeeksskeegfor' },
+      },
+      {
+        title: 'd1: odd palindromes',
+        body: 'd1[i] counts the palindromes centred at i, including the single character: the palindrome is s[i-d1[i]+1 .. i+d1[i]-1], of length 2·d1[i]-1. In the demo every d1[i] is 1 — "forgeeksskeegfor" has no odd palindrome longer than one character, so the d1 pass is 16 steps that all say the same thing, and that is itself the lesson: the odd pass alone finds nothing here.',
+        bullets: [
+          'd1[i]: radius of the longest odd palindrome at centre i.',
+          'Length is 2·d1[i]-1.',
+          'Demo: all d1 are 1 — no odd palindrome longer than 1.',
+        ],
+      },
+      {
+        title: 'd2: even palindromes',
+        body: 'd2[i] counts even palindromes centred on the boundary between i-1 and i: the palindrome is s[i-d2[i] .. i+d2[i]-1], of length 2·d2[i]. The demo’s d2 is almost all zeros except three places: d2[5] = 1 ("ee" at 4–5), d2[11] = 1 ("ee" at 10–11), and d2[8] = 5 — "geeksskeeg" (3–12), the answer.',
+        bullets: [
+          'd2[i]: radius of the longest even palindrome at boundary i.',
+          'Length is 2·d2[i].',
+          'Demo: d2[8] = 5 is "geeksskeeg"; the two 1s are "ee".',
+        ],
+      },
+      {
+        title: 'The mirror shortcut',
+        body: 'Keep (l, r), the rightmost palindrome found so far. A centre i inside (l, r) mirrors to j = l + r - i, whose radius is already known — so i starts expanding from min(d[j], r - i + 1) instead of from scratch. Centre 8 in the demo starts from its mirror’s radius and only needs to confirm the outer characters. The right boundary r only ever moves forward, so the total expansion work is O(n).',
+        bullets: [
+          'Inside (l, r), start from the mirror’s radius.',
+          'r only moves forward — total expansion is O(n).',
+          'Without the shortcut this is the O(n²) centre expansion.',
+        ],
+      },
+      {
+        title: 'Reading the answer off d1 and d2',
+        body: 'The longest palindrome is the max of 2·d1[i]-1 over all i and 2·d2[i] over all i. In the demo the d1 max is 1 and the d2 max is 2·5 = 10 at centre 8, so the answer is s[3..12] = "geeksskeeg". The visualizer tracks the best span as it goes — the "Best so far" line updates exactly twice, at centre 5 ("ee") and centre 8 ("geeksskeeg").',
+        bullets: [
+          'Longest = max(2·d1[i]-1, 2·d2[i]).',
+          'Demo: d1 max 1, d2 max 10 at centre 8.',
+          'Best updates twice: centre 5, then centre 8.',
+        ],
+      },
+    ],
+  },
+  systemdesign: {
+    title: 'System Design',
+    slides: [
+      {
+        title: 'Caching: cache-aside, write-through, eviction',
+        body: 'A cache trades stale data for speed. In cache-aside the application owns the cache: on a miss it reads the database and writes the result back, and on a write it invalidates the entry. In write-through every write goes through the cache to the database, so reads never miss stale data — but writes get slower. Either way entries need a TTL and an eviction policy (usually LRU), because an unbounded cache is a memory leak with extra steps.',
+        bullets: [
+          'Cache-aside: the application fills the cache on a miss.',
+          'Write-through: writes go through the cache; reads stay fresh.',
+          'TTL + eviction (usually LRU) bound staleness and memory.',
+        ],
+      },
+      {
+        title: 'Load balancing: L4 vs L7',
+        body: 'A Layer 4 balancer routes on IP and port — fast, dumb, and enough when every backend is identical. A Layer 7 balancer terminates the request and reads the HTTP content, so it can route /api to one pool and /static to another, pin a user to a backend by cookie, and reject bad requests early. Common algorithms are round-robin, least-connections, and consistent hashing; all of them need health checks, or the balancer will keep sending traffic to a dead backend.',
+        bullets: [
+          'L4: IP + port only; L7: paths, headers, cookies.',
+          'Algorithms: round-robin, least-connections, consistent hash.',
+          'Health checks are not optional — dead backends must drop out.',
+        ],
+      },
+      {
+        title: 'Sharding and partitioning',
+        body: 'One database stops scaling, so the data is split across shards by a partition key. Range sharding keeps neighbouring keys together, which makes range queries cheap — and makes the shard holding the hot key range melt. Hash sharding spreads load evenly but scatters ranges across every shard. Either way, rebalancing (splitting a hot shard, moving ranges) is the hard operational problem, and a bad partition key choice is paid for forever.',
+        bullets: [
+          'Range sharding: cheap ranges, hot shards.',
+          'Hash sharding: even load, scattered ranges.',
+          'The partition key is the decision that matters most.',
+        ],
+      },
+      {
+        title: 'CAP theorem: what it actually says',
+        body: 'CAP is narrower than it sounds. It says: during a network partition, a distributed store must choose between consistency (every read sees the latest write) and availability (every request gets an answer). Partition tolerance is not a choice — the network will partition. So the real design question is per-operation: a payment ledger is CP, a "likes" counter is AP, and most real systems are both, for different operations.',
+        bullets: [
+          'Only under partition does the choice bite.',
+          'CP: refuse rather than answer stale. AP: answer, possibly stale.',
+          'Most systems mix: CP for money, AP for counters.',
+        ],
+      },
+      {
+        title: 'Consistent hashing',
+        body: 'Hash sharding breaks when the shard count changes: adding a node remaps almost every key. Consistent hashing puts nodes and keys on the same ring, so a key belongs to the next node clockwise — adding or removing a node only moves the keys adjacent to it. Virtual nodes give each physical node many small ring segments, which evens out load and keeps a join or leave from shifting one huge chunk.',
+        bullets: [
+          'Keys belong to the next node clockwise on the ring.',
+          'A join/leave moves only neighbouring keys.',
+          'Virtual nodes even out load and shrink each move.',
+        ],
+      },
+    ],
+  },
 };
 
 export const LECTURE_MODULES = Object.keys(LECTURE_DATA);

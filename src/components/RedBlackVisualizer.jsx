@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -203,7 +205,7 @@ export default function RedBlackVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Red-Black Tree</h2>
+      <h2>Red-Black Tree <FavoriteButton moduleKey='rbt' /></h2>
       <p className="note">
         A self-balancing BST where every node is red or black. Five
         rules keep the height O(log n): the root is black, no red
@@ -261,6 +263,17 @@ export default function RedBlackVisualizer({ initialInput }) {
             input,
             target: targetInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='rbt'
+          algorithm='Red-Black Tree'
+          getParams={() => ({
+            module: 'rbt',
+            values: input,
+            input,
+            target: targetInput,
+          })}
+          steps={steps}
         />
       </div>
 

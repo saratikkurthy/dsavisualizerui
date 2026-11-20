@@ -2077,6 +2077,254 @@ export const QUIZ_DATA = {
         'Each empty cell tries up to 9 digits, so the worst case branches 9 ways per empty cell: 9^m with m empty cells. MRV and the row/column/box checks prune that tree hard in practice — the demo finishes in 55 tries, not 9^52.',
     },
   ],
+  'Aho-Corasick': [
+    {
+      question: 'What is the worst-case time complexity of Aho-Corasick, for text length n, total pattern length m, and z matches?',
+      options: [
+        'O(n · m)',
+        'O(n + m + z)',
+        'O(n log m)',
+        'O(n · m + z)',
+      ],
+      answer: 1,
+      explanation:
+        'Building the trie costs O(m), the scan advances one character at a time for O(n), and each match is reported once for O(z). Nothing is ever rescanned, so the three costs just add.',
+    },
+    {
+      question: 'What does the failure link of a trie node point to?',
+      options: [
+        'Its parent node',
+        'The longest proper suffix of the node’s string that is also a trie prefix',
+        'The shortest pattern that ends at that node',
+        'The child of the root with the same character',
+      ],
+      answer: 1,
+      explanation:
+        'fail[v] is the node for the longest proper suffix of v’s string that is itself a trie prefix. That is exactly the state the scan should be in after the current character fails to match — the longest prefix of some pattern that is still a suffix of the text seen so far.',
+    },
+    {
+      question: 'In the demo (text "ushers", patterns he, she, his, hers), which patterns match and where?',
+      options: [
+        "'she' (1–3), 'he' (2–3), 'hers' (2–5)",
+        "'he' (2–3) and 'his' (2–4)",
+        "'she' (1–3) only — 'he' is swallowed by it",
+        "'hers' (2–5) only — the longest match wins",
+      ],
+      answer: 0,
+      explanation:
+        'Three matches: at index 3 the state is node 5, whose output chain reports both \'she\' (1–3) and \'he\' (2–3); at index 5 the state is node 9, reporting \'hers\' (2–5). \'his\' never matches — the text has no \'i\'. Aho-Corasick reports every match, not just the longest.',
+    },
+    {
+      question: 'Why is the scan O(n + z) instead of O(n × number of patterns)?',
+      options: [
+        'The trie is built in sorted order, so each character binary-searches the patterns',
+        'Each character moves the state at most once, and each match is reported once via output links',
+        'Failure links skip characters that cannot match, so most of the text is never read',
+        'The patterns are hashed first, so matching is O(1) per character',
+      ],
+      answer: 1,
+      explanation:
+        'The scan reads each text character once and moves to one state; following failure links only ever moves to a strictly shorter suffix, so the total number of link follows across the whole scan is O(n). Each match is emitted once when its terminal (or output-linked) state is reached, adding O(z).',
+    },
+    {
+      question: 'The scan is in state 5 and the next character has no edge from state 5. What happens?',
+      options: [
+        'The scan restarts from the root and re-reads the text from the beginning',
+        'It follows failure links until it finds a state with an edge for the character, or reaches the root',
+        'It skips the character and stays in state 5',
+        'It reports a match for every pattern in the trie and moves on',
+      ],
+      answer: 1,
+      explanation:
+        'That is the while loop of the scan: while the state has no edge for c and is not the root, state = fail[state]. In the demo this happens at index 4 (\'r\'): state 5 has no \'r\' edge, so it follows fail[5] = 2, which has the \'r\' edge to node 8.',
+    },
+  ],
+  'Bridges & Articulation': [
+    {
+      question: 'In a DFS tree, when is the tree edge (u, v) — v a child of u — a bridge?',
+      options: [
+        'When low[v] > disc[u]',
+        'When low[v] < disc[u]',
+        'When disc[v] = disc[u] + 1',
+        'When v has no back edge at all',
+      ],
+      answer: 0,
+      explanation:
+        'low[v] is the earliest discovery time reachable from v using tree edges plus one back edge. If low[v] > disc[u], nothing in v’s subtree reaches u or above, so (u, v) is the only connection between the two sides — removing it disconnects the graph.',
+    },
+    {
+      question: 'In the demo graph (two triangles 0-1-2 and 3-4-5 joined by 1–3, plus leaf 3–6), which edges are bridges?',
+      options: [
+        '(1, 3) and (3, 6)',
+        '(0, 1) and (1, 2)',
+        '(3, 4) and (4, 5)',
+        '(1, 3) only — the leaf edge is not a bridge',
+      ],
+      answer: 0,
+      explanation:
+        'The triangles have cycles, so no edge inside one is a bridge: low[2] = 0 and low[5] = 3 both reach back across their triangles. Only (1, 3), the single link between the triangles, and (3, 6), the only edge to the leaf, have low[child] > disc[parent].',
+    },
+    {
+      question: 'In the demo graph, which nodes are articulation points?',
+      options: [
+        '1 and 3',
+        '0 and 6',
+        '3 only',
+        '1, 3, and 4',
+      ],
+      answer: 0,
+      explanation:
+        'Node 3 has children 4 and 6 in the DFS tree with low[4] = 3 >= disc[3] = 3 and low[6] = 6 >= 3, so removing 3 isolates both. Node 1 has child 3 with low[3] = 3 >= disc[1] = 1. Nodes inside a triangle are protected by the cycle: removing 0, 2, 4, or 5 leaves the rest connected.',
+    },
+    {
+      question: 'Why is node 0 NOT an articulation point in the demo, even though it is the DFS root?',
+      options: [
+        'The root is an articulation point only when it has more than one DFS child — 0 has exactly one',
+        'The root can never be an articulation point',
+        'Node 0 has a back edge to node 2',
+        'Node 0 is in a triangle, and triangles have no articulation points',
+      ],
+      answer: 0,
+      explanation:
+        'The root test is different from the rest: a root is an articulation point only if the DFS tree gives it more than one child, because each child subtree is then connected to the rest only through the root. Node 0 has a single child (1), so removing 0 just leaves the rest of the graph connected.',
+    },
+    {
+      question: 'What do disc[u] and low[u] mean in Tarjan’s algorithm?',
+      options: [
+        'disc[u] is the discovery time; low[u] is the earliest discovery time reachable from u via tree edges plus at most one back edge',
+        'disc[u] is the depth of u; low[u] is the number of back edges below u',
+        'disc[u] is the finish time; low[u] is the start time of the next DFS',
+        'disc[u] is the degree of u; low[u] is the smallest neighbour id',
+      ],
+      answer: 0,
+      explanation:
+        'disc[u] is the step at which u was first visited. low[u] starts equal to disc[u] and is lowered by back edges to ancestors and by children’s low values on return. It answers "how far up can I get from here without using the edge to my parent?" — which is exactly what the bridge and articulation tests need.',
+    },
+  ],
+  "Manacher's Algorithm": [
+    {
+      question: 'What does d1[i] store in Manacher’s algorithm?',
+      options: [
+        'The radius (count) of the longest odd-length palindrome centred at i',
+        'The length of the longest palindrome ending at i',
+        'The number of palindromes that start at i',
+        'The distance from i to the nearest palindrome centre',
+      ],
+      answer: 0,
+      explanation:
+        'd1[i] counts how many palindromes are centred at i, including the single character: the palindrome is s[i-d1[i]+1 .. i+d1[i]-1], of length 2·d1[i]-1. In the demo every d1[i] is 1 — no odd palindrome longer than one character exists in "forgeeksskeegfor".',
+    },
+    {
+      question: 'What does d2[i] store?',
+      options: [
+        'The radius of the longest even-length palindrome centred between i-1 and i',
+        'The radius of the second-longest odd palindrome centred at i',
+        'The number of even palindromes ending at i',
+        'The length of the longest palindrome starting at i',
+      ],
+      answer: 0,
+      explanation:
+        'd2[i] counts even palindromes centred on the boundary between i-1 and i: the palindrome is s[i-d2[i] .. i+d2[i]-1], of length 2·d2[i]. In the demo d2[8] = 5 is "geeksskeeg" (3–12), and d2[5] = d2[11] = 1 are the two "ee" pairs.',
+    },
+    {
+      question: 'In the demo "forgeeksskeegfor", what is d2[8] and what palindrome does it describe?',
+      options: [
+        '5 — "geeksskeeg" (3–12), the longest palindrome in the string',
+        '5 — "eksskee" (4–11)',
+        '1 — "ss" (7–8)',
+        '10 — the whole string is a palindrome',
+      ],
+      answer: 0,
+      explanation:
+        'd2[8] = 5 means 5 characters on each side of the centre between indices 7 and 8: s[3..12] = "geeksskeeg", length 10. It is the longest palindromic substring of the demo, and the mirror shortcut is what lets centre 8 start from radius 5 instead of expanding from 0.',
+    },
+    {
+      question: 'Why is Manacher’s algorithm O(n) instead of O(n²)?',
+      options: [
+        'It only checks centres that are vowels',
+        'A centre inside the rightmost palindrome seen so far starts expanding from its mirror’s radius instead of from 0 or 1',
+        'It hashes every substring once and compares hashes',
+        'It sorts the suffixes first, so palindromes are found by binary search',
+      ],
+      answer: 1,
+      explanation:
+        'Keep (l, r), the rightmost palindrome found so far. A centre i inside (l, r) mirrors to j = l + r - i, whose radius is already known — i can start from min(d[j], r - i + 1) instead of 1. The right boundary r only ever moves forward, so total expansion work across all centres is O(n).',
+    },
+    {
+      question: 'What is the longest palindromic substring of "forgeeksskeegfor"?',
+      options: [
+        '"geeksskeeg" (3–12), length 10',
+        '"eeksskee" (4–11), length 8',
+        '"for" (0–2), length 3',
+        '"ss" (7–8), length 2',
+      ],
+      answer: 0,
+      explanation:
+        'The even array finds it: d2[8] = 5 gives s[3..12] = "geeksskeeg", length 10. Every d1 entry is 1 (no odd palindrome longer than a single character), and the other even radii are 1 ("ee" at 4–5 and 10–11). Brute force over all substrings agrees.',
+    },
+  ],
+  'System Design': [
+    {
+      question: 'In the cache-aside pattern, who writes data into the cache?',
+      options: [
+        'The application, on a cache miss after reading from the database',
+        'The database, on every write, via a trigger',
+        'The cache itself, by polling the database',
+        'The load balancer, when it routes the request',
+      ],
+      answer: 0,
+      explanation:
+        'Cache-aside puts the application in charge: on a miss it reads the database, returns the result, and writes it to the cache. The cache never talks to the database directly. The trade-off is a possible stale read if another writer updates the database without invalidating the entry — the classic reason for a TTL.',
+    },
+    {
+      question: 'What can a Layer 7 load balancer do that a Layer 4 balancer cannot?',
+      options: [
+        'Route on HTTP content — paths, headers, cookies — instead of only IP and port',
+        'Terminate TLS connections',
+        'Health-check backends',
+        'Distribute traffic across more than two backends',
+      ],
+      answer: 0,
+      explanation:
+        'L4 sees only the transport layer (source/destination IP and port), so it can balance by connection. L7 terminates the request and reads the HTTP content, so it can route /api to one pool and /static to another, do sticky sessions by cookie, and reject bad requests before they reach a backend — at the cost of more CPU per request.',
+    },
+    {
+      question: 'Under hash-based sharding, what becomes hard that range sharding handles naturally?',
+      options: [
+        'Range queries and ordered scans — neighbouring keys land on unrelated shards',
+        'Point lookups by key',
+        'Adding a new shard',
+        'Replicating a shard for reads',
+      ],
+      answer: 0,
+      explanation:
+        'Hashing scatters keys pseudo-randomly, so a range like "users created in March" touches every shard and must be merged. Range sharding keeps neighbouring keys together, so ranges are cheap — but it pays with hot shards when traffic concentrates on one key range, which is exactly the problem hash sharding was invented to avoid.',
+    },
+    {
+      question: 'What does the CAP theorem actually forbid?',
+      options: [
+        'Having consistency and availability at the same time during a network partition',
+        'Having more than two of consistency, availability, and partition tolerance in any system',
+        'Using a cache in front of a database',
+        'Replicating data across more than two data centres',
+      ],
+      answer: 0,
+      explanation:
+        'CAP says: when the network partitions, you must choose — keep answering with possibly stale data (availability) or refuse until the partition heals (consistency). Partition tolerance is not optional in a distributed system; the real choice is CP vs AP under partition, and most systems pick differently per operation.',
+    },
+    {
+      question: 'Why does consistent hashing use virtual nodes?',
+      options: [
+        'So each physical node owns many small ring segments, spreading load evenly and making joins/leaves move only a little data',
+        'So the hash ring can be stored in memory instead of on disk',
+        'So clients can hash keys without contacting the cluster',
+        'So a node failure never loses data',
+      ],
+      answer: 0,
+      explanation:
+        'Without virtual nodes, a node that happens to own a large ring segment gets disproportionate load, and adding or removing a node shifts a big contiguous chunk. Giving each physical node many virtual points spreads its share into small pieces across the ring: load evens out, and a join or leave moves only the small segments adjacent to that node’s points.',
+    },
+  ],
 };
 
 export default QUIZ_DATA;

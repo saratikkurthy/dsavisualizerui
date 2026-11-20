@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -524,7 +526,7 @@ export default function SegmentTreeVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Segment Tree — {MODE_LABELS[mode]}</h2>
+      <h2>Segment Tree — {MODE_LABELS[mode]} <FavoriteButton moduleKey='segmenttree' /></h2>
 
       {/* Mode selector */}
       <div className="dp-tabs" role="tablist" aria-label="Segment tree mode">
@@ -686,6 +688,33 @@ export default function SegmentTreeVisualizer({ initialInput }) {
                   : undefined,
             op: mode === 'fenwick' ? fenwickOp : undefined,
           })}
+        />
+        <TraceExportButton
+          moduleKey='segmenttree'
+          algorithm='Segment Tree'
+          getParams={() => ({
+            module: 'segmenttree',
+            mode,
+            values: valuesInput,
+            input: valuesInput,
+            index:
+              mode === 'query'
+                ? leftInput
+                : mode === 'update'
+                  ? indexInput
+                  : mode === 'fenwick'
+                    ? fenwickIndexInput
+                    : undefined,
+            target: mode === 'query' ? rightInput : undefined,
+            value:
+              mode === 'update'
+                ? valueInput
+                : mode === 'fenwick' && fenwickOp === 'update'
+                  ? fenwickDeltaInput
+                  : undefined,
+            op: mode === 'fenwick' ? fenwickOp : undefined,
+          })}
+          steps={steps}
         />
       </div>
 

@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -183,7 +185,7 @@ export default function BacktrackingVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Backtracking — N-Queens</h2>
+      <h2>Backtracking — N-Queens <FavoriteButton moduleKey='backtracking' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -211,6 +213,16 @@ export default function BacktrackingVisualizer({ initialInput }) {
             value: nInput,
             input: nInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='backtracking'
+          algorithm='Backtracking — N-Queens'
+          getParams={() => ({
+            module: 'backtracking',
+            value: nInput,
+            input: nInput,
+          })}
+          steps={steps}
         />
       </div>
 

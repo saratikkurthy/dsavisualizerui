@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -165,7 +167,7 @@ export default function SudokuVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Sudoku Solver</h2>
+      <h2>Sudoku Solver <FavoriteButton moduleKey='sudoku' /></h2>
       <p className="note">
         Backtracking with MRV: always try the empty cell with the
         fewest candidates first. A digit that fits is placed and
@@ -194,6 +196,12 @@ export default function SudokuVisualizer({ initialInput }) {
           {loading ? 'Loading…' : 'Solve'}
         </button>
         <ShareButton getParams={() => ({ module: 'sudoku', input })} />
+        <TraceExportButton
+          moduleKey='sudoku'
+          algorithm='Sudoku Solver'
+          getParams={() => ({ module: 'sudoku', input })}
+          steps={steps}
+        />
       </div>
       <SavedInputsBar
         moduleKey="sudoku"

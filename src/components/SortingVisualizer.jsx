@@ -11,6 +11,8 @@ import CopyTraceButton from './CopyTraceButton.jsx';
 import AuxPanel from './AuxPanel.jsx';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -550,7 +552,7 @@ export default function SortingVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>{compareOn ? 'Compare — Sorting' : algo.label}</h2>
+      <h2>{compareOn ? 'Compare — Sorting' : algo.label} <FavoriteButton moduleKey='sorting' /></h2>
 
       {/* Algorithm chips (Visualgo-style abbreviations) */}
       <div className="algo-picker" role="group" aria-label="Algorithm">
@@ -641,6 +643,19 @@ export default function SortingVisualizer({ initialInput }) {
             ...(algorithm === 'quickselect' ? { k: kInput } : {}),
             ...(compareOn ? { compare: compareAlgorithm } : {}),
           })}
+        />
+        <TraceExportButton
+          moduleKey='sorting'
+          algorithm='Sorting'
+          getParams={() => ({
+            module: 'sorting',
+            algo: algorithm,
+            values: input,
+            input,
+            ...(algorithm === 'quickselect' ? { k: kInput } : {}),
+            ...(compareOn ? { compare: compareAlgorithm } : {}),
+          })}
+          steps={steps}
         />
       </div>
 

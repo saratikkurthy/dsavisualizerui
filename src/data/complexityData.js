@@ -58,6 +58,7 @@ export const COMPLEXITY_DATA = {
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
     maxflow:       { label: 'Max Flow (Edmonds-Karp)', time: { best: 'O(V·E²)', average: 'O(V·E²)', worst: 'O(V·E²)' }, space: 'O(V + E)', note: 'BFS finds each augmenting path; every augmentation saturates at least one edge, so there are O(V·E) of them.' },
+    bridges:       { label: 'Bridges & Articulation', time: 'O(V + E)', space: 'O(V)', note: 'One DFS pass tracking disc/low; low[v] > disc[u] marks a bridge.' },
   },
   pathfinding: {
     astar:         { label: 'A*',            time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Open + closed sets hold the frontier.' },
@@ -91,6 +92,8 @@ export const COMPLEXITY_DATA = {
     zalgorithm: { label: 'Z-Algorithm', time: 'O(n + m)', space: 'O(n + m)', note: "One linear pass builds Z on pattern + '#' + text; matches are the positions with Z = pattern length." },
     suffixarray: { label: 'Suffix Array', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n² log n)' }, space: 'O(n)', note: 'Naive sort compares suffixes; prefix-doubling builds it in O(n log n).' },
     huffman: { label: 'Huffman Coding', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' }, space: 'O(n)', note: 'Heap merges; n is the number of distinct characters.' },
+    ahocorasick: { label: 'Aho-Corasick', time: 'O(n + m + z)', space: 'O(m)', note: 'n = text, m = total pattern length, z = matches; the trie is the extra memory.' },
+    manacher: { label: "Manacher's Algorithm", time: 'O(n)', space: 'O(n)', note: 'Mirror shortcut keeps every centre O(1) amortised; d1 odd, d2 even.' },
   },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' },
                   sudoku: { label: 'Sudoku Solver', time: 'O(9^m)', space: 'O(m)', note: 'm = empty cells (52 in the demo); each cell tries up to 9 digits. MRV picks the most constrained cell first, which prunes the search hard.' } },

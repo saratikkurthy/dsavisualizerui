@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -215,7 +217,7 @@ export default function SccVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Strongly Connected Components</h2>
+      <h2>Strongly Connected Components <FavoriteButton moduleKey='scc' /></h2>
       <p className="note">
         A strongly connected component is a set of nodes where every
         node can reach every other. Kosaraju finds them in two DFS
@@ -244,6 +246,12 @@ export default function SccVisualizer({ initialInput }) {
           {loading ? 'Loading…' : 'Find SCCs'}
         </button>
         <ShareButton getParams={() => ({ module: 'scc', input })} />
+        <TraceExportButton
+          moduleKey='scc'
+          algorithm='Strongly Connected Components'
+          getParams={() => ({ module: 'scc', input })}
+          steps={steps}
+        />
       </div>
       <SavedInputsBar
         moduleKey="scc"

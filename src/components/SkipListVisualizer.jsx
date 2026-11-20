@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -152,7 +154,7 @@ export default function SkipListVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Skip List</h2>
+      <h2>Skip List <FavoriteButton moduleKey='skiplist' /></h2>
       <p className="note">
         A sorted linked list with express lanes — each key is a
         tower, and higher levels skip ahead. Levels are random in a
@@ -181,6 +183,12 @@ export default function SkipListVisualizer({ initialInput }) {
         </button>
         <ShareButton
           getParams={() => ({ module: 'skiplist', values: input, input })}
+        />
+        <TraceExportButton
+          moduleKey='skiplist'
+          algorithm='Skip List'
+          getParams={() => ({ module: 'skiplist', values: input, input })}
+          steps={steps}
         />
       </div>
 

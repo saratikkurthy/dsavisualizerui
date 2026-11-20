@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -476,7 +478,7 @@ export default function GraphVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort / Floyd-Warshall / Union-Find</h2>
+      <h2>Graph — BFS / DFS / Dijkstra / Prim&apos;s / Kruskal&apos;s / Bellman-Ford / Topo Sort / Floyd-Warshall / Union-Find <FavoriteButton moduleKey='graph' /></h2>
 
       {/* Input row — Union-Find takes an element set and union
           pairs instead of an edge list and a start node. */}
@@ -607,6 +609,28 @@ export default function GraphVisualizer({ initialInput }) {
                   input,
                 }
           }
+        />
+        <TraceExportButton
+          moduleKey='graph'
+          algorithm='Graph'
+          getParams={() =>
+            action === 'unionfind'
+              ? {
+                  module: 'graph',
+                  algo: 'unionfind',
+                  values: elementsInput,
+                  edges: pairsInput,
+                  input: pairsInput,
+                }
+              : {
+                  module: 'graph',
+                  algo: action,
+                  edges: input,
+                  start: startInput,
+                  input,
+                }
+          }
+          steps={steps}
         />
       </div>
 

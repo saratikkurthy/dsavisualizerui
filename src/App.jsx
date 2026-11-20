@@ -19,6 +19,9 @@ const LfuCacheVisualizer = lazy(() => import('./components/LfuCacheVisualizer.js
 const GraphVisualizer = lazy(() => import('./components/GraphVisualizer.jsx'));
 const SccVisualizer = lazy(() => import('./components/SccVisualizer.jsx'));
 const MaxFlowVisualizer = lazy(() => import('./components/MaxFlowVisualizer.jsx'));
+const AhoCorasickVisualizer = lazy(() => import('./components/AhoCorasickVisualizer.jsx'));
+const BridgesVisualizer = lazy(() => import('./components/BridgesVisualizer.jsx'));
+const ManacherVisualizer = lazy(() => import('./components/ManacherVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -65,6 +68,7 @@ const MODULES = [
   { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'scc', label: 'SCC', Component: SccVisualizer },
+  { key: 'bridges', label: 'Bridges', Component: BridgesVisualizer },
   { key: 'maxflow', label: 'Max Flow', Component: MaxFlowVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
@@ -73,6 +77,8 @@ const MODULES = [
   { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
   { key: 'huffman', label: 'Huffman Coding', Component: HuffmanVisualizer },
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
+  { key: 'ahocorasick', label: 'Aho-Corasick', Component: AhoCorasickVisualizer },
+  { key: 'manacher', label: "Manacher's Algorithm", Component: ManacherVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
@@ -85,6 +91,7 @@ const MODULES = [
   { key: 'learningpath', label: 'Learning Path', Component: LearningPathVisualizer },
   { key: 'analytics', label: 'Analytics', Component: AnalyticsVisualizer },
   { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
+  { key: 'systemdesign', label: 'System Design', Component: LectureVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'flashcards', label: 'Flashcards', Component: FlashcardsVisualizer },
   { key: 'problems', label: 'Interview Problems', Component: ProblemsVisualizer },
@@ -109,6 +116,7 @@ const INPUT_MODULES = new Set([
   'lfu',
   'graph',
   'scc',
+  'bridges',
   'maxflow',
   'pathfinding',
   'avl',
@@ -117,6 +125,8 @@ const INPUT_MODULES = new Set([
   'string',
   'huffman',
   'suffixarray',
+  'ahocorasick',
+  'manacher',
   'dp',
   'backtracking',
   'sudoku',
@@ -326,6 +336,40 @@ export default function App() {
     const last = getLastModule();
     return MODULES.some((m) => m.key === last) ? last : 'sorting';
   });
+  // Favorites filter (Phase 21): the list of favorited module
+  // keys. The favorites lib is loaded LAZILY (dynamic import)
+  // so it stays out of the initial chunk — the same reason the
+  // search index and lectures load on demand (the chunk was
+  // 350.57 kB with a static import, 0.57 kB over the ceiling).
+  // The list starts empty and fills in on mount; the count on
+  // the toggle appears with it. FavoriteButton dispatches a
+  // 'dsa-favorites-changed' event after every toggle, and this
+  // listener re-reads the list (same event pattern as the PWA
+  // update banner below). `favoritesOnly` narrows the nav to
+  // favorited modules only.
+  const [favorites, setFavorites] = useState([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    function refreshFavorites() {
+      import('./lib/favorites.js')
+        .then((mod) => {
+          if (!cancelled) setFavorites(mod.getFavorites());
+        })
+        .catch(() => {});
+    }
+    refreshFavorites();
+    window.addEventListener('dsa-favorites-changed', refreshFavorites);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(
+        'dsa-favorites-changed',
+        refreshFavorites,
+      );
+    };
+  }, []);
+
   // PWA update banner (Phase 12): src/lib/pwa.js dispatches a
   // 'pwa-update-available' event when the service worker finds a
   // new build; the banner offers a Reload that activates it.
@@ -451,11 +495,17 @@ export default function App() {
       : undefined;
 
   // Search target (Phase 18): only for the module the search
-  // result pointed at; every other module ignores it.
+  // result pointed at; every other module ignores it. The
+  // System Design module (Phase 21) is a LectureVisualizer with
+  // initialModule 'systemdesign' — it shares the component with
+  // Lectures, so the remount key below includes the module and
+  // switching between the two remounts the component.
   const initialModule =
-    preset.module === 'lectures' && preset.searchModule
-      ? preset.searchModule
-      : undefined;
+    module === 'systemdesign'
+      ? 'systemdesign'
+      : preset.module === 'lectures' && preset.searchModule
+        ? preset.searchModule
+        : undefined;
   const initialBank =
     preset.module === 'quiz' && preset.searchBank
       ? preset.searchBank
@@ -764,17 +814,44 @@ export default function App() {
             </div>
           )}
         </div>
+        {/* Favorites filter toggle (Phase 21): narrows the nav
+            below to favorited modules only. The count refreshes
+            with the 'dsa-favorites-changed' event. */}
+        <button
+          type="button"
+          className={
+            favoritesOnly ? 'nav-favorites active' : 'nav-favorites'
+          }
+          aria-pressed={favoritesOnly}
+          onClick={() => {
+            setFavoritesOnly((v) => !v);
+          }}
+        >
+          ★ Favorites{favorites.length > 0 ? ` (${favorites.length})` : ''}
+        </button>
         <nav className="tabs" aria-label="Topics">
-          {MODULES.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              className={module === m.key ? 'active' : ''}
-              onClick={() => goToModule(m.key)}
-            >
-              {m.label}
-            </button>
-          ))}
+          {(() => {
+            const visible = favoritesOnly
+              ? MODULES.filter((m) => favorites.includes(m.key))
+              : MODULES;
+            if (visible.length === 0) {
+              return (
+                <p className="note">
+                  No favorites yet — tap ★ on any visualizer.
+                </p>
+              );
+            }
+            return visible.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className={module === m.key ? 'active' : ''}
+                onClick={() => goToModule(m.key)}
+              >
+                {m.label}
+              </button>
+            ));
+          })()}
         </nav>
         {pwaUpdate && (
           <div className="pwa-banner" role="status">
@@ -816,8 +893,15 @@ export default function App() {
         {/* Lazy visualizers (Phase 17): a plain "Loading…" panel
             while the chunk for the module loads. */}
         <Suspense fallback={<p className="note">Loading…</p>}>
+          {/* The key includes the module (Phase 21): 'lectures'
+              and 'systemdesign' render the same component type
+              (LectureVisualizer), so without the module in the
+              key, switching between them would not remount and
+              the new initialModule would be ignored. For every
+              other module the component type already changes, so
+              the key is a no-op there. */}
           <ActiveComponent
-            key={preset.key}
+            key={`${module}-${preset.key}`}
             initialInput={initialInput}
             initialModule={initialModule}
             initialBank={initialBank}

@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -231,7 +233,7 @@ export default function LruCacheVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>LRU Cache</h2>
+      <h2>LRU Cache <FavoriteButton moduleKey='lru' /></h2>
       <p className="note">
         Hash map + doubly linked list: the front box is the most
         recently used, the back box is the least recently used — the
@@ -300,6 +302,17 @@ export default function LruCacheVisualizer({ initialInput }) {
             words: opsToString(ops),
             input: opsToString(ops),
           })}
+        />
+        <TraceExportButton
+          moduleKey='lru'
+          algorithm='LRU Cache'
+          getParams={() => ({
+            module: 'lru',
+            capacity: capacityInput,
+            words: opsToString(ops),
+            input: opsToString(ops),
+          })}
+          steps={steps}
         />
       </div>
 

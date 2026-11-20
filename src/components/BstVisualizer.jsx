@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -173,7 +175,7 @@ export default function BstVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Binary Search Tree</h2>
+      <h2>Binary Search Tree <FavoriteButton moduleKey='bst' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -225,6 +227,17 @@ export default function BstVisualizer({ initialInput }) {
             input,
             target: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='bst'
+          algorithm='Binary Search Tree'
+          getParams={() => ({
+            module: 'bst',
+            values: input,
+            input,
+            target: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

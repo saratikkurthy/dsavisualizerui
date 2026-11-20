@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -154,7 +156,7 @@ export default function HeapVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Min-Heap</h2>
+      <h2>Min-Heap <FavoriteButton moduleKey='heap' /></h2>
 
       {/* Input row */}
       <div className="input-row">
@@ -199,6 +201,17 @@ export default function HeapVisualizer({ initialInput }) {
             input,
             value: valueInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='heap'
+          algorithm='Min-Heap'
+          getParams={() => ({
+            module: 'heap',
+            values: input,
+            input,
+            value: valueInput,
+          })}
+          steps={steps}
         />
       </div>
 

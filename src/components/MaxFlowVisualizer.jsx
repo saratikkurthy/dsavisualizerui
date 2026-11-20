@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -243,7 +245,7 @@ export default function MaxFlowVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>Max Flow</h2>
+      <h2>Max Flow <FavoriteButton moduleKey='maxflow' /></h2>
       <p className="note">
         Edmonds-Karp: BFS keeps finding a path from the source (S)
         to the sink (T) in the residual network, and each path
@@ -297,6 +299,17 @@ export default function MaxFlowVisualizer({ initialInput }) {
             start: sourceInput,
             target: sinkInput,
           })}
+        />
+        <TraceExportButton
+          moduleKey='maxflow'
+          algorithm='Max Flow'
+          getParams={() => ({
+            module: 'maxflow',
+            input,
+            start: sourceInput,
+            target: sinkInput,
+          })}
+          steps={steps}
         />
       </div>
       <SavedInputsBar

@@ -9,6 +9,8 @@ import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import FavoriteButton from './FavoriteButton.jsx';
+import TraceExportButton from './TraceExportButton.jsx';
 import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
@@ -236,7 +238,7 @@ export default function LfuCacheVisualizer({ initialInput }) {
 
   return (
     <section className="visualizer">
-      <h2>LFU Cache</h2>
+      <h2>LFU Cache <FavoriteButton moduleKey='lfu' /></h2>
       <p className="note">
         Least Frequently Used: the next eviction victim is the key
         used fewest times, ties broken by least-recently-used
@@ -307,6 +309,17 @@ export default function LfuCacheVisualizer({ initialInput }) {
             words: opsToString(ops),
             input: opsToString(ops),
           })}
+        />
+        <TraceExportButton
+          moduleKey='lfu'
+          algorithm='LFU Cache'
+          getParams={() => ({
+            module: 'lfu',
+            capacity: capacityInput,
+            words: opsToString(ops),
+            input: opsToString(ops),
+          })}
+          steps={steps}
         />
       </div>
 
