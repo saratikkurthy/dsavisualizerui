@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -595,16 +596,30 @@ export default function GraphVisualizer({ initialInput }) {
                   algo: 'unionfind',
                   values: elementsInput,
                   edges: pairsInput,
+                  input: pairsInput,
                 }
               : {
                   module: 'graph',
                   algo: action,
                   edges: input,
                   start: startInput,
+                  input,
                 }
           }
         />
       </div>
+
+      {/* Saved inputs (Phase 19): the edges string, or the union
+          pairs for union-find (the node set is not saved — the
+          pairs define the unions). */}
+      <SavedInputsBar
+        moduleKey="graph"
+        currentInput={action === 'unionfind' ? pairsInput : input}
+        onLoad={(text) => {
+          if (action === 'unionfind') setPairsInput(text);
+          else setInput(text);
+        }}
+      />
 
       {error && <p className="error">{error}</p>}
 

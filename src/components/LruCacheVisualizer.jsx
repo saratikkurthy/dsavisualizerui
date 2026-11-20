@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -142,6 +143,14 @@ export default function LruCacheVisualizer({ initialInput }) {
   (solvedOps || ops).forEach((o) => {
     if (o.type === 'put') valueByKey[o.key] = o.value;
   });
+
+  // Saved inputs (Phase 19): the queued ops serialized the same
+  // way the share link does (opsToString); loading parses them
+  // back and replaces the queue (a bad string leaves it alone).
+  function loadSavedLru(text) {
+    const parsed = parseOps(text);
+    if (parsed.length > 0) setOps(parsed);
+  }
 
   function addOp() {
     const key = Number(keyInput.trim());
@@ -288,9 +297,16 @@ export default function LruCacheVisualizer({ initialInput }) {
             module: 'lru',
             capacity: capacityInput,
             words: opsToString(ops),
+            input: opsToString(ops),
           })}
         />
       </div>
+
+      <SavedInputsBar
+        moduleKey="lru"
+        currentInput={opsToString(ops)}
+        onLoad={loadSavedLru}
+      />
 
       {/* Queued ops */}
       <div className="input-row">

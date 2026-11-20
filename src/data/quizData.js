@@ -757,6 +757,52 @@ export const QUIZ_DATA = {
       explanation:
         'A set bit pattern can collide, so false positives happen — but a missing bit proves absence, so a word that was inserted is always found: no false negatives.',
     },
+    // Open Addressing (Phase 19) — table size 11, h(k) = k % 11.
+    // Keys 23, 45, 12, 34, 56 all hash to 1.
+    {
+      question:
+        'Insert 23, 45, 12, 34, 56 into an 11-slot table with linear probing (h(k) = k % 11). Which slots end up holding them?',
+      options: [
+        'Slots 1–5 hold [23, 45, 12, 34, 56]',
+        'Slots 0–4 hold [23, 45, 12, 34, 56]',
+        'Slots 1, 2, 5, 6, 10',
+        'Slots 1, 2, 3, 5, 8',
+      ],
+      answer: 0,
+      explanation:
+        'All five keys hash to 1, so linear probing walks forward and they cluster into slots 1, 2, 3, 4, 5 in insertion order.',
+    },
+    {
+      question:
+        'How many probes does linear probing take to insert 23, 45, 12, 34, 56 (table size 11)?',
+      options: ['9', '15', '11', '5'],
+      answer: 1,
+      explanation:
+        '23 takes 1 probe, 45 takes 2, 12 takes 3, 34 takes 4, 56 takes 5 — the cluster grows by one each time, for 15 probes in total.',
+    },
+    {
+      question:
+        'Same keys, quadratic probing (probe i²). How many probes in total?',
+      options: ['15', '14', '9', '20'],
+      answer: 0,
+      explanation:
+        'Quadratic probing also takes 15 here: per key 1, 2, 3, 4, 5 — 56 probes slots 2, 5 and 10 before landing in 6.',
+    },
+    {
+      question:
+        'Same keys, double hashing (h2(k) = 7 − (k % 7)). How many probes in total?',
+      options: ['15', '9', '11', '5'],
+      answer: 1,
+      explanation:
+        'Double hashing spreads the keys: per key 1, 2, 2, 2, 2 probes — 9 in total, because each key jumps a different distance.',
+    },
+    {
+      question: 'With double hashing, which slot does 34 land in?',
+      options: ['2', '4', '10', '6'],
+      answer: 0,
+      explanation:
+        'h(34) = 1 is occupied, and h2(34) = 7 − (34 % 7) = 1, so the first probe lands in slot 1 + 1 = 2.',
+    },
   ],
   Graph: [
     {
@@ -1601,6 +1647,236 @@ export const QUIZ_DATA = {
       answer: 2,
       explanation:
         'The knapsack table has one row per item (n) and one column per capacity (W). LCS and edit distance are O(m·n); coin change is O(amount · coins).',
+    },
+  ],
+  // Phase 19 — Strongly Connected Components (Kosaraju demo:
+  // finish order [2, 5, 4, 3, 1, 0, 7, 6]; SCCs
+  // [[6, 7], [0, 1, 2], [3, 4, 5]]).
+  'Strongly Connected Components': [
+    {
+      question:
+        'In the demo graph, which node finishes first in Kosaraju pass 1?',
+      options: ['0', '2', '6', '1'],
+      answer: 1,
+      explanation:
+        'DFS starts at the lowest unvisited node, 0, and dives 0 → 1 → 2; 2 has no unvisited neighbours, so it finishes first (order 1).',
+    },
+    {
+      question:
+        'How many strongly connected components does the demo graph have?',
+      options: ['2', '3', '4', '8'],
+      answer: 1,
+      explanation:
+        'Three: {6, 7}, {0, 1, 2} and {3, 4, 5}. Nodes 0, 1, 2 cycle together; 3, 4, 5 cycle together; 6 and 7 point at each other.',
+    },
+    {
+      question:
+        'Which nodes form the FIRST component discovered in pass 2?',
+      options: ['{6, 7}', '{0, 1, 2}', '{3, 4, 5}', '{1, 3}'],
+      answer: 0,
+      explanation:
+        'Pass 2 starts from the highest finish time — node 6, which finished last (order 8). Its DFS on the reversed graph reaches 7 and stops, so {6, 7} is the first SCC found.',
+    },
+    {
+      question:
+        'Are nodes 0, 1 and 2 in the same strongly connected component?',
+      options: [
+        'Yes — 0→1→2→0 is a cycle',
+        'No — 2 cannot reach 0',
+        'Yes — they share an edge',
+        'No — 0 has no path to 2',
+      ],
+      answer: 0,
+      explanation:
+        '0 reaches 1, 1 reaches 2, and 2 reaches 0 directly, so every node in {0, 1, 2} can reach every other — that is exactly what a strongly connected component means.',
+    },
+    {
+      question: 'Why does Kosaraju run DFS on the reversed graph in pass 2?',
+      options: [
+        'Because the reversed graph has fewer edges',
+        'So each DFS tree from the highest finish time stays inside one SCC',
+        'To sort the nodes by finish time',
+        'Because DFS only works on reversed graphs',
+      ],
+      answer: 1,
+      explanation:
+        'On the reversed graph, the node with the highest finish time is a source of its component but cannot reach outside it — so the DFS tree from it is exactly one SCC, and the next highest finish time starts the next one.',
+    },
+  ],
+  // Phase 19 — Huffman Coding ('banana': codes a=0, b=10, n=11;
+  // encoded 100110110, 9 bits vs 48. 'mississippi': s=0, m=100,
+  // p=101, i=11; 21 bits vs 88.)
+  'Huffman Coding': [
+    {
+      question: "In 'banana', what is the Huffman code of 'a'?",
+      options: ['0', '10', '11', '1'],
+      answer: 0,
+      explanation:
+        "'a' is the most frequent character (3 of 6), so it becomes the left child of the root and gets the shortest code, 0.",
+    },
+    {
+      question: "How many bits does the Huffman encoding of 'banana' take?",
+      options: ['9', '10', '48', '6'],
+      answer: 0,
+      explanation:
+        "b-a-n-a-n-a encodes as 10 0 11 0 11 0 = 100110110, which is 9 bits — against 48 bits for plain 8-bit ASCII.",
+    },
+    {
+      question:
+        'A word has k distinct characters. How many merges build its Huffman tree?',
+      options: ['k − 1', 'k', 'k + 1', '2k'],
+      answer: 0,
+      explanation:
+        'Each merge joins two nodes into one, so the node count drops by one per merge: k leaves need k − 1 merges to reach a single root. "banana" has 3 distinct characters and 2 merges.',
+    },
+    {
+      question: "In 'mississippi', what is the Huffman code of 's'?",
+      options: ['0', '100', '101', '11'],
+      answer: 0,
+      explanation:
+        "'s' and 'i' tie at frequency 4, the highest, and 's' ends up as the left child of the root, so its code is 0.",
+    },
+    {
+      question: 'Why is no Huffman code a prefix of another?',
+      options: [
+        'Codes are read off a tree, so each code is a unique root-to-leaf path — a prefix would mean one leaf sits on the path to another',
+        'Because all codes have the same length',
+        'Because frequencies are distinct',
+        'Because the tree is balanced',
+      ],
+      answer: 0,
+      explanation:
+        'Every character is a leaf, and a code is the path of left/right turns to reach it. If one code were a prefix of another, its leaf would be an internal node on the way to the other leaf — impossible, since leaves have no children.',
+    },
+  ],
+  // Phase 19 — Interview Problems (one per pattern area in
+  // §C1; the Strings area has no question here — 10 questions
+  // for 11 areas).
+  'Interview Problems': [
+    {
+      question:
+        'Two Sum: given an array and a target, find two numbers that add to the target. What is the O(n) idea?',
+      options: [
+        'Hash map from value to index; one pass',
+        'Sort the array, then binary search each complement',
+        'Two pointers after sorting',
+        'Check every pair',
+      ],
+      answer: 0,
+      explanation:
+        'As you walk the array, store each value with its index; for the current value, the complement (target − value) is a single hash lookup away.',
+    },
+    {
+      question:
+        'Valid Palindrome: how do two pointers check a string?',
+      options: [
+        'Pointers from both ends move inward, skipping non-alphanumerics, and compare',
+        'Reverse the string and compare the halves',
+        'Hash every character and compare counts',
+        'One pointer walks the string twice',
+      ],
+      answer: 0,
+      explanation:
+        'A left pointer and a right pointer walk toward each other; anything that is not a letter or digit is skipped, and a mismatch at any step means it is not a palindrome.',
+    },
+    {
+      question:
+        'Longest Substring Without Repeating Characters: what does the sliding window hold?',
+      options: [
+        'The current substring with all distinct characters',
+        'The whole string, sorted',
+        'The longest substring seen so far, frozen',
+        'Only the repeated characters',
+      ],
+      answer: 0,
+      explanation:
+        'The window is the longest stretch ending at the right pointer with no repeats; when a character repeats, the left edge jumps past its previous occurrence.',
+    },
+    {
+      question: 'Valid Parentheses: how does a stack validate the brackets?',
+      options: [
+        'Push opens; on a close, pop and check it matches',
+        'Count opens and closes and compare the totals',
+        'Sort the brackets, then check pairs',
+        'Push everything, then pop in reverse',
+      ],
+      answer: 0,
+      explanation:
+        'An opening bracket is pushed; a closing bracket must match whatever was pushed most recently, so it is popped and compared — a mismatch or an empty stack means invalid.',
+    },
+    {
+      question:
+        'Search in Rotated Sorted Array: how do you find the target?',
+      options: [
+        'Check which half is sorted, then decide which side can hold the target',
+        'Binary search the left half, then the right half',
+        'Find the rotation point by linear scan, then binary search',
+        'Sort the array first, then binary search',
+      ],
+      answer: 0,
+      explanation:
+        'At every midpoint at least one half is sorted. If the target lies inside the sorted half, search there; otherwise search the other half — still O(log n).',
+    },
+    {
+      question: 'Reverse Linked List: what is the iterative reversal built on?',
+      options: [
+        'Three pointers — prev, curr, next — flipping each link as you walk',
+        'Recursion to the end, then rewiring on the way back',
+        'Copying the values into an array and writing them back',
+        'Swapping the head and tail nodes',
+      ],
+      answer: 0,
+      explanation:
+        'Walk the list once, keeping prev (the reversed part so far) and next (the rest not yet visited); each step points curr at prev and advances all three.',
+    },
+    {
+      question: 'Invert Binary Tree: what does inverting mean?',
+      options: [
+        'Swap the left and right child at every node',
+        'Reverse the order of the levels',
+        'Mirror only the leaves',
+        'Rotate the tree 180 degrees',
+      ],
+      answer: 0,
+      explanation:
+        'A recursive swap at every node — left and right children exchange places — mirrors the whole tree. One line per node, O(n) total.',
+    },
+    {
+      question: 'Kth Largest Element: how does a min-heap of size k find it?',
+      options: [
+        'Keep the k largest seen; the heap top is the kth largest',
+        'Keep the k smallest seen; the heap top is the kth largest',
+        'Heapify the whole array and pop k times',
+        'Sort the array and index from the end',
+      ],
+      answer: 0,
+      explanation:
+        'Push each element, popping the smallest whenever the heap grows past k — the heap always holds the k largest, and its minimum is the kth largest overall.',
+    },
+    {
+      question: 'Number of Islands: counting islands in a grid is really…',
+      options: [
+        'Counting connected components with BFS/DFS flood fill',
+        'Counting the land cells and dividing by the average island size',
+        'Finding the shortest path between land cells',
+        'Sorting the cells by height',
+      ],
+      answer: 0,
+      explanation:
+        'Each island is one connected component of land cells. Flood-fill (BFS or DFS) from an unvisited land cell, mark everything it reaches, and count one island per fill.',
+    },
+    {
+      question:
+        'Climbing Stairs (1 or 2 steps at a time): what is the recurrence?',
+      options: [
+        'ways(n) = ways(n−1) + ways(n−2)',
+        'ways(n) = ways(n−1) × 2',
+        'ways(n) = ways(n−1) + 1',
+        'ways(n) = n × ways(n−1)',
+      ],
+      answer: 0,
+      explanation:
+        'The last step is either 1 stair (ways(n−1) ways to get there) or 2 stairs (ways(n−2) ways) — so the count is the Fibonacci recurrence, with ways(1) = 1 and ways(2) = 2.',
     },
   ],
 };

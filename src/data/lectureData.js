@@ -852,6 +852,54 @@ export const LECTURE_DATA = {
         ],
         tryIt: { module: 'hash', input: 'apple,banana,grape' },
       },
+      // Open Addressing (Phase 19) — same 11-slot table, three
+      // probe rules. Keys 23, 45, 12, 34, 56 all hash to 1.
+      {
+        title: 'Open addressing: one table, no chains',
+        body: 'Open addressing stores every key in the table itself — there are no chains. When the home bucket is taken, the probe rule decides where to look next: linear probing walks to the next bucket, quadratic probing jumps by 1, 4, 9…, and double hashing jumps by a second hash of the key. Searching works the same way: probe until you find the key or hit an empty bucket, which proves it is not there.',
+        bullets: [
+          'No chains — every key lives in a table slot.',
+          'A collision means probing for the next empty slot.',
+          'Search stops at the first empty bucket.',
+        ],
+      },
+      {
+        title: 'Linear probing — and clustering',
+        body: 'Linear probing checks h, h+1, h+2… until it finds an empty slot. It is simple, but it clusters: keys that hash near each other pile into one long run, and every new key in the run has to walk past all of them. Insert 23, 45, 12, 34, 56 — all five hash to 1 — and they land in slots 1, 2, 3, 4, 5, taking 1, 2, 3, 4, 5 probes: 15 in total. The cluster grows by one with every insert.',
+        bullets: [
+          'Probe rule: h, h+1, h+2, … (mod 11).',
+          '23, 45, 12, 34, 56 → slots 1–5, 15 probes.',
+          'Clusters grow: each new key walks the whole run.',
+        ],
+        tryIt: { module: 'hash', input: 'linear:23,45,12,34,56' },
+      },
+      {
+        title: 'Quadratic probing — jumping away',
+        body: 'Quadratic probing jumps by squares: h, h+1, h+4, h+9… The jumps spread keys out, so two keys that collide at first do not necessarily walk the same path afterwards. On the same five keys it also takes 15 probes here (1, 2, 3, 4, 5) — 56 has to probe slots 2, 5 and 10 before landing in 6 — but the final layout is different: {1: 23, 2: 45, 5: 12, 6: 56, 10: 34}. Same cost this time, less clustering next time.',
+        bullets: [
+          'Probe rule: h, h+1, h+4, h+9, … (mod 11).',
+          'Same keys: 15 probes, slots {1: 23, 2: 45, 5: 12, 6: 56, 10: 34}.',
+          'Keys that collide first diverge on the second probe.',
+        ],
+      },
+      {
+        title: 'Double hashing — a second hash',
+        body: 'Double hashing jumps by a second hash of the key: h2(k) = 7 − (k % 7), so the probe sequence is h, h+h2, h+2·h2… Every key gets its own stride, so collisions spread out instead of piling up. The same five keys take only 9 probes (1, 2, 2, 2, 2): 45 jumps 4 to slot 5, 12 jumps 2 to slot 3, 34 jumps 1 to slot 2, 56 jumps 7 to slot 8. The layout is {1: 23, 2: 34, 3: 12, 5: 45, 8: 56}.',
+        bullets: [
+          'Probe rule: h, h+h2, h+2·h2, … with h2(k) = 7 − (k % 7).',
+          'Same keys: 9 probes — 34 lands in slot 2.',
+          'Different strides per key means almost no clustering.',
+        ],
+      },
+      {
+        title: 'Clustering vs spreading',
+        body: 'The three rules are a trade-off between simplicity and spreading. Linear probing is the simplest and the most cache-friendly — neighbours sit next to each other — but it clusters worst. Quadratic probing breaks the clustering with jumps, at the cost of a subtler pattern. Double hashing spreads best and behaves closest to random probing, but needs a second hash function. All three are O(1) on average and O(n) worst case, when the table fills up and every probe walks the table.',
+        bullets: [
+          'Linear: simplest, worst clustering (15 probes here).',
+          'Quadratic: jumps spread keys (15 probes, different layout).',
+          'Double hashing: best spreading (9 probes here).',
+        ],
+      },
     ],
   },
 
@@ -1001,6 +1049,62 @@ export const LECTURE_DATA = {
           'A*: O(E) with a good heuristic; worst case O(b^d).',
           "Floyd-Warshall: O(V³) — all pairs at once.",
           'Union-find: near-O(1) amortised (inverse Ackermann).',
+        ],
+      },
+    ],
+  },
+
+  // Phase 19 — Kosaraju's strongly connected components.
+  // Demo edges: 0-1, 1-2, 2-0, 1-3, 3-4, 4-5, 5-3, 6-5, 6-7, 7-6.
+  // Finish order [2, 5, 4, 3, 1, 0, 7, 6]; SCCs
+  // [[6, 7], [0, 1, 2], [3, 4, 5]].
+  scc: {
+    title: 'Strongly Connected Components',
+    slides: [
+      {
+        title: 'What a strongly connected component is',
+        body: 'A strongly connected component (SCC) is a set of nodes where every node can reach every other node — there is a directed path both ways. In the demo graph, 0, 1 and 2 form one component because 0→1→2→0 is a cycle; 3, 4 and 5 form another; 6 and 7 form a third, pointing at each other. Node 1 can reach 3, but 3 cannot reach 1, so they are in different components. SCCs are the "tight knots" of a directed graph.',
+        bullets: [
+          'Every node reaches every other node in the component.',
+          'Demo: {0, 1, 2}, {3, 4, 5}, {6, 7} — 3 components.',
+          '1 reaches 3, but 3 cannot reach 1 — different components.',
+        ],
+        tryIt: { module: 'scc', input: '0-1,1-2,2-0,1-3,3-4,4-5,5-3,6-5,6-7,7-6' },
+      },
+      {
+        title: 'Kosaraju pass 1: finish times',
+        body: 'Kosaraju runs DFS and records when each node finishes — the order in which the recursion unwinds. Start at the lowest unvisited node (0), dive as deep as possible, and write down each node as it finishes. In the demo the finish order is [2, 5, 4, 3, 1, 0, 7, 6]: 2 finishes first because it has nowhere left to go, and 6 finishes last because it is only reached after everything else is done.',
+        bullets: [
+          'DFS from the lowest unvisited node, neighbours ascending.',
+          'Finish order: [2, 5, 4, 3, 1, 0, 7, 6].',
+          'The last node to finish is the "most upstream" one.',
+        ],
+      },
+      {
+        title: 'The reversed graph',
+        body: 'Now reverse every edge: an edge 0→1 becomes 1→0. Reversing does not change the components — a cycle stays a cycle when every arrow flips — but it changes which nodes can reach which. That is the trick: on the reversed graph, a node can only reach the nodes in its own component from the highest finish time, because every edge leaving the component now points the other way.',
+        bullets: [
+          'Flip every arrow; the components stay the same.',
+          'Reachability changes: exits become entrances.',
+          'The reversed graph is what makes pass 2 work.',
+        ],
+      },
+      {
+        title: 'Kosaraju pass 2: one DFS per component',
+        body: 'Walk the finish order backwards — highest first — and run DFS on the reversed graph from each unvisited node. Each DFS tree is exactly one component: from 6 (highest finish time) you reach only 7, so {6, 7} is the first SCC; from 0 you reach 1 and 2, so {0, 1, 2} is the second; from 3 you reach 4 and 5, so {3, 4, 5} is the third. Three DFS runs, three components, and every node is visited exactly once.',
+        bullets: [
+          'Reverse finish order: 6, 0, 3 — one DFS each.',
+          'First SCC found: {6, 7}; then {0, 1, 2}; then {3, 4, 5}.',
+          'Two DFS passes total: O(V + E).',
+        ],
+      },
+      {
+        title: 'Where SCCs are used',
+        body: 'SCCs show up wherever direction matters. A compiler groups mutually recursive functions into SCCs to compile them together; a package manager finds circular dependencies the same way; a web crawler treats a set of pages that all link to each other as one cluster. Condensing each SCC into a single node turns any directed graph into a DAG — a graph with no cycles — which can then be topologically sorted.',
+        bullets: [
+          'Compilers: mutually recursive functions.',
+          'Package managers: circular dependencies.',
+          'Condense each SCC to one node → the graph becomes a DAG.',
         ],
       },
     ],
@@ -1396,6 +1500,61 @@ export const LECTURE_DATA = {
           'Text search, genomics, compression, plagiarism detection.',
           'Build once, search many times.',
           'Same information as a suffix tree, in a plain array.',
+        ],
+      },
+    ],
+  },
+
+  // Phase 19 — Huffman coding. 'banana': codes a=0, b=10, n=11;
+  // encoded 100110110, 9 bits vs 48. 'mississippi': s=0, m=100,
+  // p=101, i=11; 21 bits vs 88.
+  huffman: {
+    title: 'Huffman Coding',
+    slides: [
+      {
+        title: 'Prefix codes: no code is a prefix of another',
+        body: 'A prefix code gives every character a bit string such that no code is the start of another code — so the encoded text decodes unambiguously, one bit at a time, with no separators. The trick is a binary tree: every character is a leaf, and its code is the path of left (0) and right (1) turns from the root. A leaf can never sit on the path to another leaf, so no code can be a prefix of another.',
+        bullets: [
+          'Every character is a leaf; its code is the root-to-leaf path.',
+          'Left = 0, right = 1.',
+          "'banana': a=0, b=10, n=11 — no code prefixes another.",
+        ],
+        tryIt: { module: 'huffman', input: 'banana' },
+      },
+      {
+        title: 'The frequency table',
+        body: 'Huffman coding starts by counting: how often does each character appear? In "banana", a appears 3 times, n twice, b once. Frequent characters deserve short codes, rare ones long codes — that is the whole optimisation. The frequencies decide the shape of the tree before a single merge happens, and the most frequent character always ends up closest to the root.',
+        bullets: [
+          "'banana': a=3, n=2, b=1.",
+          "'mississippi': i=4, s=4, p=2, m=1.",
+          'Frequent characters get short codes.',
+        ],
+      },
+      {
+        title: 'Merging the two smallest',
+        body: 'Build the tree bottom-up: take the two smallest frequencies, merge them into a node whose frequency is their sum, and put it back. Repeat until one node is left. For "banana": merge b(1) + n(2) into a node of 3, then merge a(3) + that node(3) into the root of 6 — 2 merges for 3 distinct characters. For "mississippi": m(1) + p(2) → 3, then node(3) + i(4) → 7, then s(4) + node(7) → 11 — 3 merges for 4 characters.',
+        bullets: [
+          'Always merge the two smallest frequencies.',
+          "'banana': (b:1 + n:2 → 3), then (a:3 + node:3 → 6).",
+          'k distinct characters need k − 1 merges.',
+        ],
+      },
+      {
+        title: 'Reading codes off the tree',
+        body: 'Once the tree is built, read each code by walking from the root to the leaf: left is 0, right is 1. In the "banana" tree, a is the left child of the root (code 0), b is left-then-right (10), and n is right-then-right (11). The encoded word is b-a-n-a-n-a = 10 0 11 0 11 0 = 100110110 — 9 bits, against 48 bits for plain 8-bit ASCII. In "mississippi" the codes are s=0, m=100, p=101, i=11, and the word takes 21 bits against 88.',
+        bullets: [
+          "'banana': a=0, b=10, n=11 → 100110110 (9 bits vs 48).",
+          "'mississippi': s=0, m=100, p=101, i=11 (21 bits vs 88).",
+          'Decoding walks the tree bit by bit until a leaf is hit.',
+        ],
+      },
+      {
+        title: 'Compression ratio',
+        body: 'Huffman coding is optimal among prefix codes: no other prefix code can beat its average length for the same frequencies. But it can only do so much — it squeezes out the redundancy in frequencies, not in patterns. Text with skewed frequencies ("banana", mostly a and n) compresses well; text where every character is equally likely barely compresses at all. Real compressors (ZIP, PNG, JPEG) use Huffman as one stage, after other stages have found the patterns.',
+        bullets: [
+          'Optimal among prefix codes for the given frequencies.',
+          "'banana': 9 bits vs 48 — about 5× smaller.",
+          'Skewed frequencies compress well; uniform ones do not.',
         ],
       },
     ],

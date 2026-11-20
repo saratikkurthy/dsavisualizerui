@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -163,9 +164,11 @@ export default function SuffixArrayVisualizer({ initialInput }) {
           {loading ? 'Loading…' : 'Build'}
         </button>
         <ShareButton
-          getParams={() => ({ module: 'suffixarray', word: wordInput })}
+          getParams={() => ({ module: 'suffixarray', word: wordInput, input: wordInput })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="suffixarray" currentInput={wordInput} onLoad={setWordInput} />
 
       {error && <p className="error">{error}</p>}
 

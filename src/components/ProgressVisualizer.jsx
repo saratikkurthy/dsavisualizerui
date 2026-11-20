@@ -8,6 +8,8 @@ import {
   todayString,
   setDailyGoal,
   addDays,
+  exportProgressData,
+  importProgressData,
 } from '../lib/progress.js';
 import { BADGES } from '../lib/badges.js';
 import { QUIZ_DATA } from '../data/quizData.js';
@@ -128,6 +130,10 @@ export default function ProgressVisualizer({ sharedProgress }) {
   const [nameDraft, setNameDraft] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimer = useRef(null);
+  // Progress export / import (Phase 19): the import message and
+  // the hidden file input the "Import progress" button opens.
+  const [importMessage, setImportMessage] = useState('');
+  const importFileRef = useRef(null);
   // Daily goal (Phase 16): the draft for the goal input.
   const [goalDraft, setGoalDraft] = useState('');
 
@@ -236,6 +242,52 @@ export default function ProgressVisualizer({ sharedProgress }) {
     clearTimeout(resetTimer.current);
     setResetArmed(false);
     setProgress(resetProgress());
+  }
+
+  // Progress export / import (Phase 19). Export downloads a
+  // versioned JSON snapshot (progress + saved inputs). Import
+  // reads the picked file, validates it through
+  // importProgressData, and replaces the current progress on
+  // success — the file picker is the only confirmation, per the
+  // design (no extra dialog).
+  function handleExportClick() {
+    setImportMessage('');
+    try {
+      const data = exportProgressData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dsa-visualizer-progress.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setImportMessage('Progress exported.');
+    } catch {
+      setImportMessage('Export failed — your browser blocked the download.');
+    }
+  }
+
+  async function handleImportFile(file) {
+    if (!file) return;
+    setImportMessage('');
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setImportMessage('Import failed — that file is not valid JSON.');
+      return;
+    }
+    const result = importProgressData(parsed);
+    if (!result.ok) {
+      setImportMessage(`Import failed — ${result.error}`);
+      return;
+    }
+    setProgress(loadProgress());
+    setImportMessage('Progress imported — it replaced your previous progress.');
   }
 
   // --- Account (Phase 8) ---
@@ -1318,6 +1370,46 @@ export default function ProgressVisualizer({ sharedProgress }) {
               challenge results, achievements, your streak, daily
               activity, goals and exam results.
             </span>
+          )}
+        </div>
+      )}
+
+      {/* Progress export / import (Phase 19) — hidden in the
+          shared view. Notes are not included in the file: they live
+          in your account (Firestore) when signed in, not in local
+          progress. Importing replaces the current progress. */}
+      {!shared && (
+        <div className="progress-reset">
+          <button type="button" onClick={handleExportClick}>
+            Export progress
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setImportMessage('');
+              importFileRef.current?.click();
+            }}
+          >
+            Import progress
+          </button>
+          <input
+            ref={importFileRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              handleImportFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <span className="progress-reset-hint">
+            Downloads or restores a progress file (quiz scores,
+            lectures, streak, exam history and saved inputs).
+            Notes are not included — they sync with your account.
+            Importing replaces your current progress.
+          </span>
+          {importMessage && (
+            <span className="progress-reset-hint">{importMessage}</span>
           )}
         </div>
       )}

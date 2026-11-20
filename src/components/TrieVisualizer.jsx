@@ -9,6 +9,7 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Trie (prefix tree) visualizer — Visualgo layout: canvas (SVG tree)
@@ -286,10 +287,13 @@ export default function TrieVisualizer({ initialInput }) {
           getParams={() => ({
             module: 'trie',
             words: input,
+            input,
             word: valueInput,
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="trie" currentInput={input} onLoad={setInput} />
 
       {error && <p className="error">{error}</p>}
 

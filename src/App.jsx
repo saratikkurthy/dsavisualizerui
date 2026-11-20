@@ -16,11 +16,13 @@ const SegmentTreeVisualizer = lazy(() => import('./components/SegmentTreeVisuali
 const HashTableVisualizer = lazy(() => import('./components/HashTableVisualizer.jsx'));
 const LruCacheVisualizer = lazy(() => import('./components/LruCacheVisualizer.jsx'));
 const GraphVisualizer = lazy(() => import('./components/GraphVisualizer.jsx'));
+const SccVisualizer = lazy(() => import('./components/SccVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
 const TrieVisualizer = lazy(() => import('./components/TrieVisualizer.jsx'));
 const StringMatchingVisualizer = lazy(() => import('./components/StringMatchingVisualizer.jsx'));
+const HuffmanVisualizer = lazy(() => import('./components/HuffmanVisualizer.jsx'));
 const SuffixArrayVisualizer = lazy(() => import('./components/SuffixArrayVisualizer.jsx'));
 const DPVisualizer = lazy(() => import('./components/DPVisualizer.jsx'));
 const BacktrackingVisualizer = lazy(() => import('./components/BacktrackingVisualizer.jsx'));
@@ -28,6 +30,7 @@ const ArrayVisualizer = lazy(() => import('./components/ArrayVisualizer.jsx'));
 const SkipListVisualizer = lazy(() => import('./components/SkipListVisualizer.jsx'));
 const FocusQuizVisualizer = lazy(() => import('./components/FocusQuizVisualizer.jsx'));
 const NotesVisualizer = lazy(() => import('./components/NotesVisualizer.jsx'));
+const ProblemsVisualizer = lazy(() => import('./components/ProblemsVisualizer.jsx'));
 const FlashcardsVisualizer = lazy(() => import('./components/FlashcardsVisualizer.jsx'));
 // 377.3 kB after the first pass — still above the 350 kB target —
 // so Lectures is lazy too (its LECTURE_DATA is ~99 kB of source).
@@ -57,11 +60,13 @@ const MODULES = [
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
+  { key: 'scc', label: 'SCC', Component: SccVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
   { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
+  { key: 'huffman', label: 'Huffman Coding', Component: HuffmanVisualizer },
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
@@ -76,6 +81,7 @@ const MODULES = [
   { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'flashcards', label: 'Flashcards', Component: FlashcardsVisualizer },
+  { key: 'problems', label: 'Interview Problems', Component: ProblemsVisualizer },
   { key: 'notes', label: 'Notes', Component: NotesVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
@@ -95,16 +101,68 @@ const INPUT_MODULES = new Set([
   'hash',
   'lru',
   'graph',
+  'scc',
   'pathfinding',
   'avl',
   'rbt',
   'trie',
   'string',
+  'huffman',
   'suffixarray',
   'dp',
   'backtracking',
   'search',
 ]);
+
+// Pure helpers (exported for headless testing) for the global
+// keyboard shortcuts and share-link inputs (Phase 19).
+// isShortcutTypingTarget is true when focus is in an element the
+// user types or activates in — a shortcut must never fire there
+// (Space on a button clicks it; 'r' in an input types it).
+// shortcutActionForEvent maps a keydown to an action ('toggle' |
+// 'stepForward' | 'stepBack' | 'reset') or null; modified keys
+// (Ctrl/Cmd/Alt) never map, so Ctrl+R still reloads the page.
+// getInitialShareTarget is the module + input a share link
+// (?module=<key>&input=<text>) opens on first load, or null — a
+// module-only link returns null and the normal last-module /
+// default logic decides instead.
+export function isShortcutTypingTarget(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  if (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    tag === 'BUTTON' ||
+    tag === 'A'
+  ) {
+    return true;
+  }
+  return !!target.isContentEditable;
+}
+
+export function shortcutActionForEvent(e) {
+  if (!e || e.metaKey || e.ctrlKey || e.altKey) return null;
+  if (e.code === 'Space') return 'toggle';
+  if (e.code === 'ArrowRight') return 'stepForward';
+  if (e.code === 'ArrowLeft') return 'stepBack';
+  if (e.code === 'KeyR') return 'reset';
+  return null;
+}
+
+export function getInitialShareTarget() {
+  const params = parseShareParams();
+  const sharedModule = params.module;
+  if (!sharedModule || !MODULES.some((m) => m.key === sharedModule)) {
+    return null;
+  }
+  if (!INPUT_MODULES.has(sharedModule)) return null;
+  const sharedInput = params.input;
+  if (typeof sharedInput !== 'string' || sharedInput.length === 0) {
+    return null;
+  }
+  return { module: sharedModule, input: sharedInput };
+}
 
 export default function App() {
   // Theme (Phase 11, auto-detect Phase 13, 4-theme cycle Phase 15):
@@ -214,6 +272,27 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Global keyboard shortcuts (Phase 19): one keydown listener
+  // for the whole app. Typing targets are ignored (see
+  // isShortcutTypingTarget) and the action is dispatched as a
+  // 'dsa-shortcut' CustomEvent — usePlayback listens for it, so
+  // only the mounted visualizer answers, and a shortcut can never
+  // fire twice. Space also preventDefaults so the page does not
+  // scroll when toggling play.
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (isShortcutTypingTarget(e.target)) return;
+      const action = shortcutActionForEvent(e);
+      if (!action) return;
+      if (action === 'toggle') e.preventDefault();
+      window.dispatchEvent(
+        new CustomEvent('dsa-shortcut', { detail: { action } }),
+      );
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // Shared progress (Phase 12): a ?shared= link opens My Progress
   // in a read-only, anonymous view (rendered from the URL, not
   // from local progress). A bad / unparseable param decodes to
@@ -264,12 +343,29 @@ export default function App() {
   // result's target the same way: a click sets them and bumps
   // the key, so the remounted Lectures / Quiz component starts
   // on that module / bank.
-  const [preset, setPreset] = useState({
-    module: null,
-    input: null,
-    key: 0,
-    searchModule: null,
-    searchBank: null,
+  const [preset, setPreset] = useState(() => {
+    // A share link with an input (?module=<key>&input=<text>,
+    // Phase 19) seeds the preset so the module mounts with that
+    // input — the same remount mechanism a lecture "Try it live"
+    // click uses. Without an input param the preset starts empty
+    // and the module uses its own default.
+    const shared = getInitialShareTarget();
+    if (shared) {
+      return {
+        module: shared.module,
+        input: shared.input,
+        key: 0,
+        searchModule: null,
+        searchBank: null,
+      };
+    }
+    return {
+      module: null,
+      input: null,
+      key: 0,
+      searchModule: null,
+      searchBank: null,
+    };
   });
 
   const active =
@@ -321,6 +417,21 @@ export default function App() {
       }));
       goToModule('quiz');
     }
+  }
+
+  // Interview Problems (Phase 19): a problem's "Quiz" button
+  // navigates to Quiz with that bank selected — the same remount
+  // mechanism as a search-result click (preset.searchBank →
+  // QuizVisualizer's initialBank prop).
+  function handleGoToQuizBank(bank) {
+    setPreset((p) => ({
+      module: 'quiz',
+      input: null,
+      key: p.key + 1,
+      searchModule: null,
+      searchBank: bank,
+    }));
+    goToModule('quiz');
   }
 
   // Only hand the preset input to the module it was meant for;
@@ -703,6 +814,7 @@ export default function App() {
             initialBank={initialBank}
             onTryIt={handleTryIt}
             onGoToModule={goToModule}
+            onGoToQuizBank={handleGoToQuizBank}
             sharedProgress={sharedProgress}
           />
         </Suspense>
@@ -733,6 +845,9 @@ export default function App() {
               </li>
               <li>
                 <kbd>←</kbd> / <kbd>→</kbd> — step back / forward
+              </li>
+              <li>
+                <kbd>R</kbd> — reset the trace
               </li>
               <li>
                 <kbd>?</kbd> — this help

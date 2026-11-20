@@ -9,6 +9,7 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // KMP string matching visualizer — Visualgo layout: canvas
@@ -512,10 +513,27 @@ export default function StringMatchingVisualizer({ initialInput }) {
           getParams={() => ({
             module: 'string',
             words: `${textInput},${patternInput}`,
+            input: `${textInput},${patternInput}`,
             problem,
           })}
         />
       </div>
+
+      {/* Saved inputs (Phase 19): one string, text,pattern — the
+          same first-comma split the initialWords initializer uses. */}
+      <SavedInputsBar
+        moduleKey="string"
+        currentInput={`${textInput},${patternInput}`}
+        onLoad={(text) => {
+          const comma = text.indexOf(',');
+          if (comma < 0) {
+            setTextInput(text);
+            return;
+          }
+          setTextInput(text.slice(0, comma));
+          setPatternInput(text.slice(comma + 1));
+        }}
+      />
 
       {error && <p className="error">{error}</p>}
 

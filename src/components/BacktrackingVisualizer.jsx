@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -207,9 +208,12 @@ export default function BacktrackingVisualizer({ initialInput }) {
           getParams={() => ({
             module: 'backtracking',
             value: nInput,
+            input: nInput,
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="backtracking" currentInput={nInput} onLoad={setNInput} />
 
       {error && <p className="error">{error}</p>}
 

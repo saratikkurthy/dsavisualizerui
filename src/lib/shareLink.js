@@ -38,6 +38,20 @@ export function buildShareUrl(module, params = {}) {
   return `${base}?${search.toString()}`;
 }
 
+// Share link that carries the visualizer's current input (Phase 19).
+// The link carries ?module=<key> as today plus
+// &input=<encodeURIComponent(input)> when an input is given, so
+// App.jsx can hand it to the module as its initialInput on load
+// (the same flow a lecture "Try it live" click uses). With no
+// input it is exactly the module-only link from buildShareUrl.
+export function buildShareLink(module, input) {
+  const params = {};
+  if (typeof input === 'string' && input.length > 0) {
+    params.input = input;
+  }
+  return buildShareUrl(module, params);
+}
+
 // --- Shared progress (Phase 12) ---
 //
 // buildSharedStats(progress) turns a progress object into a

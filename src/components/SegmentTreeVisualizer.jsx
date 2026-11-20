@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -666,6 +667,7 @@ export default function SegmentTreeVisualizer({ initialInput }) {
             module: 'segmenttree',
             mode,
             values: valuesInput,
+            input: valuesInput,
             index:
               mode === 'query'
                 ? leftInput
@@ -685,6 +687,8 @@ export default function SegmentTreeVisualizer({ initialInput }) {
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="segmenttree" currentInput={valuesInput} onLoad={setValuesInput} />
 
       {error && <p className="error">{error}</p>}
 

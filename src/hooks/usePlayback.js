@@ -18,9 +18,11 @@ import { useEffect, useRef, useState } from 'react';
 // caller is unchanged.
 //
 // Callers must call playback.reset() after loading a new trace, so
-// the index goes back to step 0. Keyboard: Space = play/pause,
-// ArrowRight = step forward, ArrowLeft = step back (ignored while
-// typing in an input, textarea or select).
+// the index goes back to step 0. Keyboard (Phase 19): App.jsx owns
+// the keydown listener and dispatches 'dsa-shortcut' events — Space
+// = play/pause, ArrowRight = step forward, ArrowLeft = step back,
+// R = reset (ignored while typing in an input, textarea, select,
+// button, link or contentEditable element).
 export default function usePlayback(steps, { keyboard = true } = {}) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -88,27 +90,34 @@ export default function usePlayback(steps, { keyboard = true } = {}) {
     setStepIndex(Math.max(0, Math.min(n, total - 1)));
   }
 
-  // Keyboard shortcuts (shared by all visualizers). Skipped
+// Keyboard shortcuts (shared by all visualizers). Skipped
   // when keyboard is false (Phase 12 Compare mode, second run).
+  // Phase 19: App.jsx owns the only keydown listener — it ignores
+  // typing targets (input / textarea / select / button / link /
+  // contentEditable) and dispatches a 'dsa-shortcut' CustomEvent
+  // with detail { action }. This hook only listens for that event,
+  // so a shortcut can never fire twice: the hook used to listen
+  // for keydown itself, and keeping both listeners would have
+  // toggled play twice (a no-op) and stepped twice per keypress.
+  // Only the mounted instance listens — a hidden component has no
+  // listener — and Quiz / Challenge never use this hook at all, so
+  // no shortcut can act on them.
   useEffect(() => {
     if (!keyboard) return undefined;
-    function onKeyDown(e) {
-      const target = e.target;
-      const tag = target && target.tagName ? target.tagName : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-        return;
-      }
-      if (e.code === 'Space') {
-        e.preventDefault();
+    function onShortcut(e) {
+      const action = e.detail && e.detail.action;
+      if (action === 'toggle') {
         togglePlay();
-      } else if (e.key === 'ArrowRight') {
+      } else if (action === 'stepForward') {
         stepForward();
-      } else if (e.key === 'ArrowLeft') {
+      } else if (action === 'stepBack') {
         stepBack();
+      } else if (action === 'reset') {
+        reset();
       }
     }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('dsa-shortcut', onShortcut);
+    return () => window.removeEventListener('dsa-shortcut', onShortcut);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total, keyboard]);
 

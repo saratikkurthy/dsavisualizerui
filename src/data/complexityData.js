@@ -44,7 +44,8 @@ export const COMPLEXITY_DATA = {
   bst:        { bst:        { label: 'BST',         time: { average: 'O(log n)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when keys arrive sorted — it becomes a line.' } },
   heap:       { heap:       { label: 'Heap',        time: 'O(log n) insert/delete · O(1) peek · O(n) build', space: 'O(n)' } },
   hash:       { hash:       { label: 'Hash Table',  time: { average: 'O(1)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when many keys collide.' },
-              bloom:      { label: 'Bloom Filter', time: { best: 'O(k)', average: 'O(k)', worst: 'O(k)' }, space: 'O(m) bits', note: 'k hash functions per insert/check; k = 2 here. Space is O(m) bits, m = 16.' } },
+              bloom:      { label: 'Bloom Filter', time: { best: 'O(k)', average: 'O(k)', worst: 'O(k)' }, space: 'O(m) bits', note: 'k hash functions per insert/check; k = 2 here. Space is O(m) bits, m = 16.' },
+              probing:    { label: 'Open Addressing', time: { best: 'O(1)', average: 'O(1)', worst: 'O(n)' }, space: 'O(n)', note: 'One probe per collision; a full table degrades to a scan.' } },
   graph: {
     bfs:           { label: 'BFS',           time: 'O(V+E)', space: 'O(V)' },
     dfs:           { label: 'DFS',           time: 'O(V+E)', space: 'O(V)' },
@@ -55,6 +56,7 @@ export const COMPLEXITY_DATA = {
     kruskal:       { label: "Kruskal's",     time: 'O(E log E)', space: 'O(V)' },
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
+    scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
   },
   pathfinding: {
     astar:         { label: 'A*',            time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Open + closed sets hold the frontier.' },
@@ -87,6 +89,7 @@ export const COMPLEXITY_DATA = {
     boyermoore: { label: 'Boyer-Moore', time: 'O(n/m) best · O(n·m) worst', space: 'O(m)', note: 'Compares from the right; the shift is the larger of the bad-character and good-suffix rules.' },
     zalgorithm: { label: 'Z-Algorithm', time: 'O(n + m)', space: 'O(n + m)', note: "One linear pass builds Z on pattern + '#' + text; matches are the positions with Z = pattern length." },
     suffixarray: { label: 'Suffix Array', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n² log n)' }, space: 'O(n)', note: 'Naive sort compares suffixes; prefix-doubling builds it in O(n log n).' },
+    huffman: { label: 'Huffman Coding', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' }, space: 'O(n)', note: 'Heap merges; n is the number of distinct characters.' },
   },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
   // Phase 17: the design doc's §A8 entries are shorthand

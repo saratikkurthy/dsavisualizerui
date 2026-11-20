@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -178,9 +179,11 @@ export default function SkipListVisualizer({ initialInput }) {
           {loading ? 'Loading…' : 'Insert'}
         </button>
         <ShareButton
-          getParams={() => ({ module: 'skiplist', values: input })}
+          getParams={() => ({ module: 'skiplist', values: input, input })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="skiplist" currentInput={input} onLoad={setInput} />
 
       {error && <p className="error">{error}</p>}
 

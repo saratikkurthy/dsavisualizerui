@@ -9,6 +9,7 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Dynamic Programming visualizer — Visualgo layout: canvas (DP
@@ -247,6 +248,46 @@ export default function DPVisualizer({ initialInput }) {
     }
     return DEFAULT_MCM;
   });
+  // Saved inputs (Phase 19): one string per problem — the primary
+  // input, or the two strings joined with a comma (the share-link
+  // `words` format the initializers already split on).
+  const dpSavedInput =
+    problem === 'knapsack'
+      ? weightsInput
+      : problem === 'lcs'
+        ? `${s1Input},${s2Input}`
+        : problem === 'coinchange'
+          ? coinsInput
+          : problem === 'editdistance'
+            ? `${edS1Input},${edS2Input}`
+            : problem === 'lps'
+              ? lpsInput
+              : problem === 'lis'
+                ? lisInput
+                : mcmInput;
+
+  function loadSavedDp(text) {
+    if (problem === 'knapsack') {
+      setWeightsInput(text);
+    } else if (problem === 'lcs') {
+      const comma = text.indexOf(',');
+      setS1Input(comma >= 0 ? text.slice(0, comma) : text);
+      setS2Input(comma >= 0 ? text.slice(comma + 1) : '');
+    } else if (problem === 'coinchange') {
+      setCoinsInput(text);
+    } else if (problem === 'editdistance') {
+      const comma = text.indexOf(',');
+      setEdS1Input(comma >= 0 ? text.slice(0, comma) : text);
+      setEdS2Input(comma >= 0 ? text.slice(comma + 1) : '');
+    } else if (problem === 'lps') {
+      setLpsInput(text);
+    } else if (problem === 'lis') {
+      setLisInput(text);
+    } else {
+      setMcmInput(text);
+    }
+  }
+
   const [steps, setSteps] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -726,6 +767,12 @@ export default function DPVisualizer({ initialInput }) {
         ))}
       </div>
 
+      <SavedInputsBar
+        moduleKey="dp"
+        currentInput={dpSavedInput}
+        onLoad={loadSavedDp}
+      />
+
       {/* Input row — one per problem */}
       {problem === 'knapsack' && (
         <div className="input-row">
@@ -772,6 +819,7 @@ export default function DPVisualizer({ initialInput }) {
               weights: weightsInput,
               values: valuesInput,
               capacity: capacityInput,
+              input: weightsInput,
             })}
           />
         </div>
@@ -810,6 +858,7 @@ export default function DPVisualizer({ initialInput }) {
               module: 'dp',
               problem: 'lcs',
               words: `${s1Input},${s2Input}`,
+              input: `${s1Input},${s2Input}`,
             })}
           />
         </div>
@@ -850,6 +899,7 @@ export default function DPVisualizer({ initialInput }) {
               problem: 'coinchange',
               values: coinsInput,
               target: amountInput,
+              input: coinsInput,
             })}
           />
         </div>
@@ -888,6 +938,7 @@ export default function DPVisualizer({ initialInput }) {
               module: 'dp',
               problem: 'editdistance',
               words: `${edS1Input},${edS2Input}`,
+              input: `${edS1Input},${edS2Input}`,
             })}
           />
         </div>
@@ -917,6 +968,7 @@ export default function DPVisualizer({ initialInput }) {
               module: 'dp',
               problem: 'lps',
               words: lpsInput,
+              input: lpsInput,
             })}
           />
         </div>
@@ -946,6 +998,7 @@ export default function DPVisualizer({ initialInput }) {
               module: 'dp',
               problem: 'lis',
               values: lisInput,
+              input: lisInput,
             })}
           />
         </div>
@@ -975,6 +1028,7 @@ export default function DPVisualizer({ initialInput }) {
               module: 'dp',
               problem: 'mcm',
               values: mcmInput,
+              input: mcmInput,
             })}
           />
         </div>

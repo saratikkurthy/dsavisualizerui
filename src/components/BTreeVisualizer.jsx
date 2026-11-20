@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -230,10 +231,22 @@ export default function BTreeVisualizer({ initialInput }) {
 
   const shareParamsForMode =
     mode === 'search'
-      ? { module: 'btree', mode, values: input, target: targetInput }
+      ? {
+          module: 'btree',
+          mode,
+          values: input,
+          target: targetInput,
+          input: `${input},${targetInput}`,
+        }
       : mode === 'delete'
-        ? { module: 'btree', mode, values: input, value: valueInput }
-        : { module: 'btree', mode, values: input };
+        ? {
+            module: 'btree',
+            mode,
+            values: input,
+            value: valueInput,
+            input: `${input},${valueInput}`,
+          }
+        : { module: 'btree', mode, values: input, input };
 
   return (
     <section className="visualizer">
@@ -309,6 +322,34 @@ export default function BTreeVisualizer({ initialInput }) {
         </button>
         <ShareButton getParams={() => shareParamsForMode} />
       </div>
+
+      {/* Saved inputs (Phase 19): insert saves just the values;
+          search/delete save values,target (or values,value) — the
+          tryIt format splitTryIt reads, split on the last comma. */}
+      <SavedInputsBar
+        moduleKey="btree"
+        currentInput={
+          mode === 'search'
+            ? `${input},${targetInput}`
+            : mode === 'delete'
+              ? `${input},${valueInput}`
+              : input
+        }
+        onLoad={(text) => {
+          if (mode === 'insert') {
+            setInput(text);
+            return;
+          }
+          const split = splitTryIt(text);
+          if (!split) {
+            setInput(text);
+            return;
+          }
+          setInput(split.values);
+          if (mode === 'search') setTargetInput(split.last);
+          else setValueInput(split.last);
+        }}
+      />
 
       {error && <p className="error">{error}</p>}
 

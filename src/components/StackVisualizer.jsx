@@ -8,6 +8,7 @@ import PseudocodePanel from './PseudocodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -192,10 +193,13 @@ export default function StackVisualizer({ initialInput }) {
           getParams={() => ({
             module: 'stack',
             values: input,
+            input,
             value: valueInput,
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="stack" currentInput={input} onLoad={setInput} />
 
       {error && <p className="error">{error}</p>}
 

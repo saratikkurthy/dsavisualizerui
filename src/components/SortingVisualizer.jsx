@@ -10,6 +10,7 @@ import CopyTraceButton from './CopyTraceButton.jsx';
 import AuxPanel from './AuxPanel.jsx';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
 // Sorting visualizer — Visualgo layout: algorithm chips on top,
@@ -633,11 +634,14 @@ export default function SortingVisualizer({ initialInput }) {
             module: 'sorting',
             algo: algorithm,
             values: input,
+            input,
             ...(algorithm === 'quickselect' ? { k: kInput } : {}),
             ...(compareOn ? { compare: compareAlgorithm } : {}),
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="sorting" currentInput={input} onLoad={setInput} />
 
       {error && <p className="error">{error}</p>}
 

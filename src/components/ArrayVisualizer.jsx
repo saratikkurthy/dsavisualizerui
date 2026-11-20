@@ -8,6 +8,7 @@ import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import Confetti from './Confetti.jsx';
 import ShareButton from './ShareButton.jsx';
+import SavedInputsBar from './SavedInputsBar.jsx';
 import CopyTraceButton from './CopyTraceButton.jsx';
 import { parseShareParams } from '../lib/shareLink.js';
 
@@ -219,10 +220,13 @@ export default function ArrayVisualizer({ initialInput }) {
             module: 'search',
             algo: mode,
             values: input,
+            input,
             target: targetInput,
           })}
         />
       </div>
+
+      <SavedInputsBar moduleKey="search" currentInput={input} onLoad={setInput} />
 
       {error && <p className="error">{error}</p>}
 

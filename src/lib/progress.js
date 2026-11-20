@@ -24,6 +24,7 @@ import {
 } from './sync.js';
 import { BADGES, evaluateBadges } from './badges.js';
 import { QUIZ_DATA } from '../data/quizData.js';
+import { loadSavedInputs, replaceSavedInputs } from './savedInputs.js';
 
 const STORAGE_KEY = 'dsa-visualizer-progress-v1';
 
@@ -75,6 +76,20 @@ export const PROGRESS_MODULES = [
   // row — no row for them.
   { key: 'suffixarray', quizKey: 'Suffix Array', lectureKey: 'suffixarray', label: 'Suffix Array' },
   { key: 'skiplist', quizKey: 'Skip List', lectureKey: 'skiplist', label: 'Skip List' },
+  // Phase 19: Strongly Connected Components and Huffman Coding —
+  // rows in My Progress, not Learning Path steps (same precedent
+  // as Fenwick in Phase 16). Open-addressing probing shares the
+  // existing 'hash' row — no row for it. The problems module gets
+  // NO row (it has no lecture module of its own — see §C2).
+  { key: 'scc', quizKey: 'Strongly Connected Components', lectureKey: 'scc', label: 'Strongly Connected Components' },
+  { key: 'huffman', quizKey: 'Huffman Coding', lectureKey: 'huffman', label: 'Huffman Coding' },
+  // Phase 19 fix (folded in before delivery): the 'Interview Problems'
+  // bank has a quiz but no lecture module, so lectureKey is null —
+  // the 'trace' row above is the precedent for a null lectureKey.
+  // Without this row QuizVisualizer could not record scores for the
+  // bank (appKeyForQuizModule returned null) and Focus Quiz could
+  // never pick it as a weakest bank.
+  { key: 'interview', quizKey: 'Interview Problems', lectureKey: null, label: 'Interview Problems' },
 ];
 
 export function emptyProgress() {
@@ -1057,6 +1072,61 @@ export function resetProgress() {
     deleteCloudProgress(user.uid).catch(() => {});
   }
   return emptyProgress();
+}
+
+// --- Progress export / import (Phase 19) ---
+//
+// exportProgressData() returns a versioned snapshot: the sanitized
+// progress object (loadProgress() already runs sanitize) plus the
+// saved inputs. Notes are NOT included — they live in Firestore
+// under `notes/{uid}` when signed in, not in local progress, so a
+// file export can never carry them; the UI says so, not a comment.
+// importProgressData(obj) returns { ok: true } or
+// { ok: false, error } — it rejects a missing/wrong version or a
+// non-object progress, runs the result through the existing
+// sanitize() before replacing stored progress, and persists (which
+// also triggers the debounced cloud save when signed in). A
+// present, well-formed savedInputs object replaces the local saved
+// inputs; a missing or malformed one leaves them alone.
+export function exportProgressData() {
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    progress: loadProgress(),
+    savedInputs: loadSavedInputs(),
+  };
+}
+
+export function importProgressData(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return {
+      ok: false,
+      error: 'Not a progress file: expected a JSON object.',
+    };
+  }
+  if (obj.version !== 1) {
+    return {
+      ok: false,
+      error: `Unsupported progress file version: expected 1, got ${String(obj.version)}.`,
+    };
+  }
+  if (
+    !obj.progress ||
+    typeof obj.progress !== 'object' ||
+    Array.isArray(obj.progress)
+  ) {
+    return { ok: false, error: 'Missing or invalid progress data.' };
+  }
+  const clean = sanitize(obj.progress);
+  saveProgress(clean);
+  if (
+    obj.savedInputs &&
+    typeof obj.savedInputs === 'object' &&
+    !Array.isArray(obj.savedInputs)
+  ) {
+    replaceSavedInputs(obj.savedInputs);
+  }
+  return { ok: true };
 }
 
 // Map a quiz-bank module name (e.g. 'Linked List') to the app key
