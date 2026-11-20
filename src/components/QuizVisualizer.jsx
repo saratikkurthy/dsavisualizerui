@@ -30,9 +30,15 @@ function shuffled(list) {
   return copy;
 }
 
-export default function QuizVisualizer() {
+export default function QuizVisualizer({ initialBank }) {
+  // `initialBank` (Phase 18, search): an optional starting bank —
+  // App passes it when a search result is clicked, and the remount
+  // key App sets makes it take effect. Invalid values fall back to
+  // the first bank.
   const [mode, setMode] = useState('bank'); // 'bank' | 'trace'
-  const [module, setModule] = useState(MODULES[0]);
+  const [module, setModule] = useState(
+    initialBank && QUIZ_DATA[initialBank] ? initialBank : MODULES[0],
+  );
   const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
   const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);

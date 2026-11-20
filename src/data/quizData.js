@@ -219,6 +219,61 @@ export const QUIZ_DATA = {
         'You must rewire the previous node to point past the deleted node.',
     },
   ],
+  // Skip List (Phase 18) — demo uses a fixed seed (Random(42)):
+  // values [3, 6, 7, 9, 12] draw levels {3: 1, 6: 1, 7: 3,
+  // 9: 1, 12: 4}; tower cells = 10.
+  'Skip List': [
+    {
+      question:
+        'Insert 3, 6, 7, 9, 12 into a skip list (fixed seed 42). What level does 7 reach?',
+      options: ['3', '1', '2', '4'],
+      answer: 0,
+      explanation:
+        'The levels are {3: 1, 6: 1, 7: 3, 9: 1, 12: 4} — 7 flips heads twice, so its tower is 3 high.',
+    },
+    {
+      question:
+        'In the same demo, what level does 12 reach?',
+      options: ['4', '3', '2', '1'],
+      answer: 0,
+      explanation:
+        '12 flips heads three times, so its tower reaches level 4 — the tallest in the demo and the max level.',
+    },
+    {
+      question:
+        'How many tower cells does the 5-key demo (3, 6, 7, 9, 12) build in total?',
+      options: ['10', '5', '9', '12'],
+      answer: 0,
+      explanation:
+        'One cell per level per key: 1 + 1 + 3 + 1 + 4 = 10 cells.',
+    },
+    {
+      question:
+        'What is the expected time to search a skip list, and why?',
+      options: [
+        'O(log n) — each level skips about half the keys, like binary search',
+        'O(1) — it is a hash table',
+        'O(n) — it is a linked list',
+        'O(n log n) — it sorts on every insert',
+      ],
+      answer: 0,
+      explanation:
+        'A search descends the towers, skipping about half the remaining keys at each level, so the expected walk is O(log n) steps.',
+    },
+    {
+      question:
+        'What is the worst case for a skip list, and when does it happen?',
+      options: [
+        'O(n) — when every key draws level 1, it is a plain linked list',
+        'O(n²) — when keys arrive sorted',
+        'O(log n) — it can never degrade',
+        'O(1) — the header always finds the key',
+      ],
+      answer: 0,
+      explanation:
+        'Levels are random: if every coin flip lands tails, every tower is height 1 and a search walks the whole list. The chance of that is tiny, which is why the expected time is O(log n).',
+    },
+  ],
   BST: [
     {
       question: 'What order does an in-order traversal of a binary search tree produce?',
@@ -442,6 +497,163 @@ export const QUIZ_DATA = {
         'A range sum is the difference of two prefix sums: prefix(4) = 16 and prefix(1) = 1, so the sum of positions 2..4 (values 3 + 5 + 7) is 16 − 1 = 15.',
     },
   ],
+  // LRU Cache (Phase 17) — bank key is the display label 'LRU
+  // Cache', the convention every other bank follows; the
+  // PROGRESS_MODULES quizKey in progress.js matches it.
+  'LRU Cache': [
+    {
+      question:
+        'Capacity 3. Run put 1 10, put 2 20, put 3 30, get 1, put 4 40. Which key is evicted by put 4?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      explanation:
+        'After get(1) the order is [1, 3, 2], so 2 is the least recently used — put(4, 40) evicts 2 and the cache becomes [4, 1, 3].',
+    },
+    {
+      question:
+        'Capacity 3. Run the full demo: put 1 10, put 2 20, put 3 30, get 1, put 4 40, get 2, put 5 50, get 3, get 4. What is the final cache, most recent first?',
+      options: ['[4, 5, 1]', '[5, 4, 1]', '[1, 4, 5]', '[4, 1, 5]'],
+      answer: 0,
+      explanation:
+        'put(5, 50) evicts 3 leaving [5, 4, 1], get(3) misses, and get(4) hits and moves 4 to the front, giving [4, 5, 1].',
+    },
+    {
+      question:
+        'Capacity 3, cache [4, 1, 3] after put(4, 40) evicted 2. What does get(2) return?',
+      options: [
+        'A hit returning 20',
+        'A miss — the cache is unchanged',
+        'A hit returning 40',
+        'An error — the key was never inserted',
+      ],
+      answer: 1,
+      explanation:
+        '2 was evicted by put(4, 40), so it is no longer in the cache: get(2) is a miss and the cache stays [4, 1, 3].',
+    },
+    {
+      question:
+        'Capacity 3. After put 1 10, put 2 20, put 3 30, what does get(1) do to the cache order?',
+      options: ['[1, 3, 2]', '[3, 2, 1]', '[2, 1, 3]', '[1, 2, 3]'],
+      answer: 0,
+      explanation:
+        'get(1) is a hit returning 10 and moves 1 to the front (most recently used), so the order becomes [1, 3, 2].',
+    },
+    {
+      question:
+        'What are the get and put times of an LRU cache built from a hash map plus a doubly linked list?',
+      options: ['O(1)', 'O(n)', 'O(log n)', 'O(capacity)'],
+      answer: 0,
+      explanation:
+        'The hash map finds the node in O(1) and the doubly linked list moves it to the front in O(1) — no list walk is ever needed.',
+    },
+  ],
+  // B-Tree (Phase 17) — bank key is the display label 'B-Tree';
+  // the PROGRESS_MODULES quizKey in progress.js matches it.
+  'B-Tree': [
+    {
+      question:
+        'Insert 10, 20, 5, 6 into a B-tree with t = 2. What is the root after inserting 6?',
+      options: ['[10]', '[5, 10, 20]', '[6]', '[10, 20]'],
+      answer: 0,
+      explanation:
+        'Inserting 6 fills the root [5, 10, 20], so it splits around the median 10: the new root is [10] with children [5, 6] and [20].',
+    },
+    {
+      question:
+        'Insert 10, 20, 5, 6, 12, 30, 7, 17 into a B-tree with t = 2. What is the final root?',
+      options: ['[10, 20]', '[10]', '[20]', '[5, 6, 7]'],
+      answer: 0,
+      explanation:
+        'Inserting 17 splits [12, 20, 30] around the median 20, which moves up into the root, so the final root is [10, 20] with children [5, 6, 7], [12, 17] and [30].',
+    },
+    {
+      question:
+        'A B-tree node [12, 20, 30] is full (t = 2) and must split. Which key is the median that moves up to the parent?',
+      options: ['12', '20', '30', '17'],
+      answer: 1,
+      explanation:
+        'The middle key of a full 3-key node splits it: 20 moves up, leaving [12] on the left and [30] on the right (17 then joins the left side).',
+    },
+    {
+      question:
+        'What is the height of the final B-tree after inserting 10, 20, 5, 6, 12, 30, 7, 17 (root at depth 0)?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      explanation:
+        'The final tree has two levels below the root — [10, 20] at depth 0 and [5, 6, 7], [12, 17], [30] at depth 1 — so its height is 2.',
+    },
+    {
+      question:
+        'In a B-tree with minimum degree t = 2, what is the most keys a node can hold?',
+      options: ['2', '3', '4', '5'],
+      answer: 1,
+      explanation:
+        'A node holds at most 2t − 1 keys, so with t = 2 the maximum is 3; a node with 3 keys splits on the next insert.',
+    },
+    // B-Tree search & delete (Phase 18) — tree built from
+    // 10, 20, 5, 6, 12, 30, 7, 17: [10, 20] | [5, 6, 7]
+    // [12, 17] [30].
+    {
+      question:
+        'Build the B-tree from 10, 20, 5, 6, 12, 30, 7, 17, then search for 17. Where is it found?',
+      options: [
+        'In node [12, 17] at position 1',
+        'In node [10, 20] at position 1',
+        'In node [5, 6, 7] at position 1',
+        'It is not found',
+      ],
+      answer: 0,
+      explanation:
+        '17 is greater than 10 and less than 20, so the search follows the middle child to [12, 17], where 17 is the second key (index 1).',
+    },
+    {
+      question:
+        'Search for 15 in the same B-tree ([10, 20] | [5, 6, 7] [12, 17] [30]). What happens?',
+      options: [
+        'Found in [12, 17]',
+        'Not found — 15 would sit between 12 and 17 in leaf [12, 17]',
+        'Found in [10, 20]',
+        'The root splits',
+      ],
+      answer: 1,
+      explanation:
+        '15 is greater than 10 and less than 20, so the search goes to [12, 17]; 15 sits between 12 and 17, but the leaf is reached without finding it, so 15 is not in the tree.',
+    },
+    {
+      question:
+        'Delete 6 from the same B-tree. What does its leaf become?',
+      options: ['[5, 7]', '[5, 6]', '[7]', '[5, 6, 7]'],
+      answer: 0,
+      explanation:
+        '6 is in leaf [5, 6, 7]; removing it leaves [5, 7], which still has enough keys, so the tree is [10, 20] | [5, 7] [12, 17] [30].',
+    },
+    {
+      question:
+        'Delete 20 from the same B-tree. 20 is an internal key (in the root) — what replaces it?',
+      options: [
+        'Its predecessor 17',
+        'Its successor 30',
+        'Its predecessor 12',
+        'Nothing — the root shrinks to [10]',
+      ],
+      answer: 0,
+      explanation:
+        'An internal key is replaced by its predecessor — the largest key smaller than it, which is 17 in [12, 17]. Then 17 is deleted from its leaf, leaving [12], so the tree is [10, 17] | [5, 6, 7] [12] [30].',
+    },
+    {
+      question:
+        'Delete 30 from the same B-tree. Its leaf [30] has only 1 key — what happens?',
+      options: [
+        'It borrows from [12, 17]: 17 moves up, 20 moves down; the tree becomes [10, 17] | [5, 6, 7] [12] [20]',
+        'It merges with [12, 17] into one leaf',
+        'The root splits',
+        '30 is removed and the tree is [10, 20] | [5, 6, 7] [12, 17]',
+      ],
+      answer: 0,
+      explanation:
+        'A leaf with 1 key cannot just lose it, so it borrows from its left sibling [12, 17]: 17 moves up into the root (replacing 20) and 20 moves down into the leaf, which becomes [20].',
+    },
+  ],
   'Hash Table': [
     {
       question: 'What does a hash function map a key to?',
@@ -487,6 +699,63 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         '16 hashes to bucket 5, which already holds 5, so linear probing moves it to bucket 6.',
+    },
+    // Bloom Filter (Phase 17) — 16 bits, 2 hashes: h1(w) = sum
+    // of char codes % 16, h2(w) = weighted sum % 16.
+    {
+      question:
+        "Insert 'apple' into the 16-bit Bloom filter. Which bits does it set?",
+      options: ['{2, 10}', '{1, 14}', '{2, 14}', '{1, 10}'],
+      answer: 0,
+      explanation:
+        "For 'apple', h1 = sum of char codes % 16 = 2 and h2 = weighted sum % 16 = 10, so bits 2 and 10 are set.",
+    },
+    {
+      question:
+        "After inserting 'apple' and then 'banana', which bits are set in the Bloom filter?",
+      options: ['{1, 2, 10, 14}', '{1, 2, 10}', '{2, 10, 14}', '{1, 10, 14}'],
+      answer: 0,
+      explanation:
+        "'banana' hashes to h1 = 1 and h2 = 14, adding bits 1 and 14 to apple's {2, 10}, so the set bits are {1, 2, 10, 14}.",
+    },
+    {
+      question:
+        "Insert 'apple' and 'banana', then check 'peach' (h1 = 1, h2 = 1). What is the result?",
+      options: [
+        'Definitely absent',
+        'Possibly present — a false positive',
+        'Definitely present',
+        'An error — peach was never inserted',
+      ],
+      answer: 1,
+      explanation:
+        "'peach' hashes twice to bit 1, which 'banana' already set, so both checked bits are 1 — the filter says possibly present, but 'peach' was never inserted, so this is a false positive.",
+    },
+    {
+      question:
+        "Insert 'apple' and 'banana', then check 'grape' (h1 = 15, h2 = 7). What is the result?",
+      options: [
+        'Definitely absent',
+        'Possibly present',
+        'Definitely present',
+        'A false positive',
+      ],
+      answer: 0,
+      explanation:
+        "'grape' checks bits 15 and 7, both of which are 0, so the filter can say with certainty that 'grape' was never inserted.",
+    },
+    {
+      question:
+        'What can a Bloom filter NEVER do wrong?',
+      options: [
+        'It never has false negatives',
+        'It never has false positives',
+        'It never uses extra memory',
+        'It never needs a hash function',
+      ],
+      answer: 0,
+      explanation:
+        'A set bit pattern can collide, so false positives happen — but a missing bit proves absence, so a word that was inserted is always found: no false negatives.',
     },
   ],
   Graph: [
@@ -1012,6 +1281,74 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         "S = 'aab#aabcaabxaaaz'. Z[4] = 3 because S[4..6] = 'aab' matches the prefix. The positions with Z = 3 (the pattern length) are S indices 4 and 8, which are text indices 0 and 4.",
+    },
+  ],
+  // Suffix Array (Phase 18) — word 'banana': SA = [5, 3, 1, 0,
+  // 4, 2]; LCP = [1, 3, 0, 0, 2]; sorted suffixes = [a, ana,
+  // anana, banana, na, nana].
+  'Suffix Array': [
+    {
+      question: "What is the suffix array of 'banana'?",
+      options: [
+        '[5, 3, 1, 0, 4, 2]',
+        '[0, 1, 2, 3, 4, 5]',
+        '[5, 3, 1, 4, 0, 2]',
+        '[3, 5, 1, 0, 4, 2]',
+      ],
+      answer: 0,
+      explanation:
+        "The suffixes sorted alphabetically are 'a' (5), 'ana' (3), 'anana' (1), 'banana' (0), 'na' (4), 'nana' (2) — their starting indices are [5, 3, 1, 0, 4, 2].",
+    },
+    {
+      question:
+        "For 'banana', the LCP array is [1, 3, 0, 0, 2]. What is LCP[1], and which two suffixes does it compare?",
+      options: [
+        "3 — 'ana' and 'anana'",
+        "1 — 'a' and 'ana'",
+        "0 — 'anana' and 'banana'",
+        "2 — 'na' and 'nana'",
+      ],
+      answer: 0,
+      explanation:
+        "LCP[1] compares the suffixes at ranks 1 and 2 — 'ana' and 'anana' — which share 'ana', 3 characters.",
+    },
+    {
+      question:
+        "What is the first suffix in the sorted order of 'banana', and at which index does it start?",
+      options: [
+        "'a' at index 5",
+        "'anana' at index 1",
+        "'banana' at index 0",
+        "'na' at index 4",
+      ],
+      answer: 0,
+      explanation:
+        "'a' is the smallest suffix alphabetically (a shorter suffix that is a prefix of a longer one comes first), and it starts at index 5.",
+    },
+    {
+      question:
+        'How do you search for a pattern using a suffix array?',
+      options: [
+        'Binary search the sorted suffixes for the pattern as a prefix',
+        'Scan every suffix from the start',
+        'Hash the pattern and look it up',
+        'Compare the pattern with the LCP array only',
+      ],
+      answer: 0,
+      explanation:
+        'The suffixes are sorted, so binary search finds the range of suffixes starting with the pattern in O(m log n) — and every suffix in that range is an occurrence.',
+    },
+    {
+      question: 'What does the LCP array store?',
+      options: [
+        'For each pair of neighbouring suffixes in sorted order, the length of their longest common prefix',
+        'The length of each suffix',
+        'The number of distinct suffixes',
+        'The positions where the pattern occurs',
+      ],
+      answer: 0,
+      explanation:
+        "LCP[r] is the longest common prefix of the suffixes at ranks r and r + 1. For 'banana' it is [1, 3, 0, 0, 2] — the longest shared prefix anywhere is LCP[1] = 3 ('ana' and 'anana').",
     },
   ],
   DP: [

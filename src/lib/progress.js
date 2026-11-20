@@ -63,6 +63,18 @@ export const PROGRESS_MODULES = [
   // 'String Matching'); lectureKey is the lecture module key
   // (lowercase id, like 'segmenttree').
   { key: 'fenwick', quizKey: 'Fenwick Tree', lectureKey: 'fenwick', label: 'Fenwick Tree' },
+  // Phase 17: LRU Cache and B-Tree — rows in My Progress, not
+  // Learning Path steps (same precedent as Fenwick in Phase 16).
+  // Bloom shares the existing 'hash' row (quizKey 'Hash Table',
+  // lectureKey 'hash') — no Bloom row.
+  { key: 'lru', quizKey: 'LRU Cache', lectureKey: 'lru', label: 'LRU Cache' },
+  { key: 'btree', quizKey: 'B-Tree', lectureKey: 'btree', label: 'B-Tree' },
+  // Phase 18: Suffix Array and Skip List — rows in My Progress,
+  // not Learning Path steps (same precedent as Fenwick in
+  // Phase 16). B-tree search/delete share the existing 'btree'
+  // row — no row for them.
+  { key: 'suffixarray', quizKey: 'Suffix Array', lectureKey: 'suffixarray', label: 'Suffix Array' },
+  { key: 'skiplist', quizKey: 'Skip List', lectureKey: 'skiplist', label: 'Skip List' },
 ];
 
 export function emptyProgress() {
@@ -99,9 +111,10 @@ export function emptyProgress() {
     // and a correct answer at the top step graduates the
     // question — it leaves both `missed` and `srs`.
     srs: {},
-    // Exam mode (Phase 16): best score /20, attempts, last
-    // score and the date of the last attempt.
-    exam: { best: 0, attempts: 0, lastScore: 0, lastDate: null },
+    // Exam mode (Phase 16): best score, attempts, last score and
+    // the date of the last attempt. History (Phase 18): the last
+    // 20 attempts as { score, total, date }.
+    exam: { best: 0, attempts: 0, lastScore: 0, lastDate: null, history: [] },
     updatedAt: null,
   };
 }
@@ -425,26 +438,52 @@ function sanitize(parsed) {
       }
     }
   }
-  // Exam (Phase 16): best and last score clamped to 0..20,
-  // attempts a non-negative integer, lastDate a YYYY-MM-DD
-  // string or null.
+  // Exam (Phase 16): best and last score clamped to 0..(the
+  // current exam total — number of quiz banks + 1), attempts a
+  // non-negative integer, lastDate a YYYY-MM-DD string or null.
+  // History (Phase 18): the last 20 attempts as
+  // { score, total, date }; malformed entries are dropped.
   if (parsed.exam && typeof parsed.exam === 'object') {
     const e = parsed.exam;
+    const examTotal = Object.keys(QUIZ_DATA).length + 1;
+    const history = [];
+    if (Array.isArray(e.history)) {
+      for (const entry of e.history) {
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          Number.isInteger(entry.score) &&
+          entry.score >= 0 &&
+          Number.isInteger(entry.total) &&
+          entry.total > 0 &&
+          entry.score <= entry.total &&
+          typeof entry.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
+        ) {
+          history.push({
+            score: entry.score,
+            total: entry.total,
+            date: entry.date,
+          });
+        }
+      }
+    }
     out.exam = {
       best: Number.isFinite(e.best)
-        ? Math.max(0, Math.min(20, Math.floor(e.best)))
+        ? Math.max(0, Math.min(examTotal, Math.floor(e.best)))
         : 0,
       attempts: Number.isFinite(e.attempts)
         ? Math.max(0, Math.floor(e.attempts))
         : 0,
       lastScore: Number.isFinite(e.lastScore)
-        ? Math.max(0, Math.min(20, Math.floor(e.lastScore)))
+        ? Math.max(0, Math.min(examTotal, Math.floor(e.lastScore)))
         : 0,
       lastDate:
         typeof e.lastDate === 'string' &&
         /^\d{4}-\d{2}-\d{2}$/.test(e.lastDate)
           ? e.lastDate
           : null,
+      history: history.slice(-20),
     };
   }
   return out;
@@ -641,6 +680,30 @@ export async function mergeCloudProgress(uid) {
   const cloudDate =
     typeof cloudExam.lastDate === 'string' ? cloudExam.lastDate : '';
   const latestIsLocal = localDate >= cloudDate;
+  // Exam history (Phase 18): union of both histories, deduped
+  // on date+score+total, oldest first, capped at the last 20.
+  // Both copies are sanitized by now, so entries are well-formed.
+  const localHistory = Array.isArray(localExam.history)
+    ? localExam.history
+    : [];
+  const cloudHistory = Array.isArray(cloudExam.history)
+    ? cloudExam.history
+    : [];
+  const seenHistory = new Set();
+  const mergedHistory = [];
+  for (const entry of [...localHistory, ...cloudHistory]) {
+    const key = `${entry.date}|${entry.score}|${entry.total}`;
+    if (seenHistory.has(key)) continue;
+    seenHistory.add(key);
+    mergedHistory.push({
+      score: entry.score,
+      total: entry.total,
+      date: entry.date,
+    });
+  }
+  mergedHistory.sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  );
   merged.exam = {
     best: Math.max(localExam.best || 0, cloudExam.best || 0),
     attempts: (localExam.attempts || 0) + (cloudExam.attempts || 0),
@@ -650,6 +713,7 @@ export async function mergeCloudProgress(uid) {
     lastDate: latestIsLocal
       ? localExam.lastDate || null
       : cloudExam.lastDate || null,
+    history: mergedHistory.slice(-20),
   };
   saveProgress(merged);
   return merged;
@@ -882,27 +946,38 @@ export function setDailyGoal(n) {
   return progress;
 }
 
-// Record a finished exam (Phase 16). Keeps the BEST score (/20),
-// counts attempts, and stamps the last score + date. An exam does
-// not add to the daily activity counts (the design counts quiz
-// rounds and completed lectures only). Returns the updated
-// progress.
-export function recordExamResult(score) {
+// Record a finished exam (Phase 16; history added Phase 18).
+// Keeps the BEST score, counts attempts, and stamps the last
+// score + date. The score is clamped to `total` — the exam's
+// question count at the time it was taken. The old hard clamp
+// to 20 was wrong once the exam grew past 20 questions (it is
+// 24 in Phase 18). Every attempt is appended to `history`,
+// capped at the last 20. An exam does not add to the daily
+// activity counts (the design counts quiz rounds and completed
+// lectures only). Returns the updated progress.
+export function recordExamResult(score, total) {
   const progress = loadProgress();
+  const examTotal = Object.keys(QUIZ_DATA).length + 1;
+  const safeTotal =
+    Number.isFinite(total) && total > 0 ? Math.floor(total) : examTotal;
   const safe = Number.isFinite(score)
-    ? Math.max(0, Math.min(20, Math.floor(score)))
+    ? Math.max(0, Math.min(safeTotal, Math.floor(score)))
     : 0;
   const exam = progress.exam || {
     best: 0,
     attempts: 0,
     lastScore: 0,
     lastDate: null,
+    history: [],
   };
+  const history = Array.isArray(exam.history) ? [...exam.history] : [];
+  history.push({ score: safe, total: safeTotal, date: todayString() });
   progress.exam = {
     best: Math.max(exam.best || 0, safe),
     attempts: (exam.attempts || 0) + 1,
     lastScore: safe,
     lastDate: todayString(),
+    history: history.slice(-20),
   };
   saveProgress(progress);
   return progress;

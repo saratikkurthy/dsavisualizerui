@@ -10,6 +10,7 @@ import {
   addDays,
 } from '../lib/progress.js';
 import { BADGES } from '../lib/badges.js';
+import { QUIZ_DATA } from '../data/quizData.js';
 import ShareButton from './ShareButton.jsx';
 import StreakCalendar from './StreakCalendar.jsx';
 import {
@@ -45,6 +46,11 @@ import {
 // says so in one line.
 
 const QUIZ_TOTAL = 5;
+
+// Exam total (Phase 17, §C2): derived from QUIZ_DATA the same way
+// the exam derives it — number of banks + 1. Stored bests keep
+// their score; only the denominator changes when a bank is added.
+const EXAM_TOTAL = Object.keys(QUIZ_DATA).length + 1;
 
 // Completion certificate (Phase 13) — draws a 1200x850 PNG on a
 // 2D canvas and downloads it as dsa-visualizer-certificate.png.
@@ -956,16 +962,94 @@ export default function ProgressVisualizer({ sharedProgress }) {
         )}
         {/* Best exam (Phase 16) — only when an exam has been
             attempted. The shared payload carries no exam stats, so
-            this never renders in the shared view. */}
+            this never renders in the shared view. The total is
+            derived from QUIZ_DATA (Phase 17): a best recorded
+            under the old 20-question exam keeps its score. */}
         {!shared && progress.exam && progress.exam.attempts > 0 && (
           <div className="progress-stat">
             <span className="progress-stat-value">
-              {progress.exam.best} / 20
+              {progress.exam.best} / {EXAM_TOTAL}
             </span>
             <span className="progress-stat-label">best exam</span>
           </div>
         )}
       </div>
+
+      {/* Exam history (Phase 18) — one bar per attempt, oldest
+          first. The shared payload carries no exam stats, so this
+          never renders in the shared view. History starts empty
+          for exams taken before Phase 18 (old records kept no
+          per-attempt list). */}
+      {!shared && (
+        <div className="quiz-card">
+          <h3>Exam history</h3>
+          {progress.exam &&
+          Array.isArray(progress.exam.history) &&
+          progress.exam.history.length > 0 ? (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-end',
+                gap: '6px',
+                height: '120px',
+              }}
+              role="img"
+              aria-label={`Exam history: ${progress.exam.history
+                .map((a) => `${a.date} ${a.score} of ${a.total}`)
+                .join(', ')}`}
+            >
+              {progress.exam.history.map((attempt, i) => (
+                <div
+                  key={`${attempt.date}-${attempt.score}-${i}`}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '100%',
+                      maxWidth: '32px',
+                      height: `${Math.max(
+                        4,
+                        Math.round(
+                          (attempt.score / attempt.total) * 100,
+                        ),
+                      )}%`,
+                      background: 'var(--accent)',
+                      borderRadius: '3px 3px 0 0',
+                    }}
+                    title={`${formatEarnedDate(attempt.date)}: ${
+                      attempt.score
+                    }/${attempt.total}`}
+                  />
+                  <span style={{ fontSize: '11px', marginTop: '4px' }}>
+                    {attempt.score}/{attempt.total}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {formatEarnedDate(attempt.date)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="note">
+              No exam attempts yet — history starts with your next
+              exam.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Daily streak (Phase 12) */}
       <div className="progress-stats" role="group" aria-label="Daily streak">

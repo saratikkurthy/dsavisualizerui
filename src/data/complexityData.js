@@ -40,9 +40,11 @@ export const COMPLEXITY_DATA = {
   stack:      { stack:      { label: 'Stack',       time: 'O(1) push / pop / peek', space: 'O(n)' } },
   queue:      { queue:      { label: 'Queue',       time: 'O(1) enqueue / dequeue', space: 'O(n)' } },
   list:       { list:       { label: 'Linked List', time: 'O(n) search · O(1) insert/delete at head', space: 'O(n)' } },
+  skiplist:   { skiplist:   { label: 'Skip List',   time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(n)' }, space: 'O(n)', note: 'Expected height is log n; worst case is a plain linked list when every level is 1.' } },
   bst:        { bst:        { label: 'BST',         time: { average: 'O(log n)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when keys arrive sorted — it becomes a line.' } },
   heap:       { heap:       { label: 'Heap',        time: 'O(log n) insert/delete · O(1) peek · O(n) build', space: 'O(n)' } },
-  hash:       { hash:       { label: 'Hash Table',  time: { average: 'O(1)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when many keys collide.' } },
+  hash:       { hash:       { label: 'Hash Table',  time: { average: 'O(1)', worst: 'O(n)' }, space: 'O(n)', note: 'Worst case when many keys collide.' },
+              bloom:      { label: 'Bloom Filter', time: { best: 'O(k)', average: 'O(k)', worst: 'O(k)' }, space: 'O(m) bits', note: 'k hash functions per insert/check; k = 2 here. Space is O(m) bits, m = 16.' } },
   graph: {
     bfs:           { label: 'BFS',           time: 'O(V+E)', space: 'O(V)' },
     dfs:           { label: 'DFS',           time: 'O(V+E)', space: 'O(V)' },
@@ -84,8 +86,18 @@ export const COMPLEXITY_DATA = {
     rabinkarp: { label: 'Rabin-Karp', time: 'O(n + m) average · O(n·m) worst', space: 'O(1)', note: 'A hash match still needs a character check — window 6 in the demo matches the hash but not the text.' },
     boyermoore: { label: 'Boyer-Moore', time: 'O(n/m) best · O(n·m) worst', space: 'O(m)', note: 'Compares from the right; the shift is the larger of the bad-character and good-suffix rules.' },
     zalgorithm: { label: 'Z-Algorithm', time: 'O(n + m)', space: 'O(n + m)', note: "One linear pass builds Z on pattern + '#' + text; matches are the positions with Z = pattern length." },
+    suffixarray: { label: 'Suffix Array', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n² log n)' }, space: 'O(n)', note: 'Naive sort compares suffixes; prefix-doubling builds it in O(n log n).' },
   },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
+  // Phase 17: the design doc's §A8 entries are shorthand
+  // ({best, average, worst, note}); they are written here in the
+  // file's established shape (label, time, space, note) so the
+  // ComplexityCard renders them — the time values and notes are
+  // verbatim from §A8.
+  lru:        { lru:        { label: 'LRU Cache',   time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' }, space: 'O(capacity)', note: 'Hash map + doubly linked list: get and put are O(1); worst case is O(capacity) only if the list is walked, which it is not.' } },
+  btree:      { btree:      { label: 'B-Tree',      time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'Height is log_t(n); every level is a binary search inside a node of at most 3 keys.' },
+              search:     { label: 'B-Tree Search', time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'One node per level; height is log_t(n).' },
+              delete:     { label: 'B-Tree Delete', time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'Walk down once; borrow or merge is O(1) nodes per level.' } },
 };
 
 export function getComplexity(moduleKey, algoKey) {

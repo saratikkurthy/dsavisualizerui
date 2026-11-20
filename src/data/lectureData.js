@@ -298,6 +298,61 @@ export const LECTURE_DATA = {
     ],
   },
 
+  // Skip List (Phase 18) — module key 'skiplist'; the
+  // PROGRESS_MODULES lectureKey in progress.js matches it
+  // (added by the product agent this phase).
+  skiplist: {
+    title: 'Skip List',
+    slides: [
+      {
+        title: 'The idea: a linked list with express lanes',
+        body: 'A sorted linked list is slow to search — you walk node by node. A skip list adds express lanes: higher levels skip ahead, so a search descends like binary search, checking a few nodes per level. The bottom level is the full sorted list; every level above it is a sparser shortcut. In the demo, 12 reaches level 4, so it is the express lane; 3, 6 and 9 stop at level 1 and only appear on the bottom lane.',
+        bullets: [
+          'Level 1 is the full sorted list; higher levels are shortcuts.',
+          'Search descends: move right while the next key is smaller, drop down when it is not.',
+          'Each level skips about half the remaining keys.',
+        ],
+        tryIt: { module: 'skiplist', input: '3,6,7,9,12' },
+      },
+      {
+        title: 'Random levels: flip a coin',
+        body: "Each key's height is random — start at level 1, flip a coin: heads, go one level higher; tails, stop. Half the keys reach level 2, a quarter reach level 3, an eighth reach level 4, so the towers get rarer as they get taller. The demo uses a fixed seed (42) so the trace is reproducible: 3, 6 and 9 stop at 1, 7 reaches 3, 12 reaches 4. In a real skip list the heights differ on every run — the demo freezes them so you can follow the trace.",
+        bullets: [
+          'Start at level 1; heads = one level higher, tails = stop.',
+          'Half reach level 2, a quarter reach level 3, an eighth reach level 4.',
+          'Demo heights (seed 42): 3→1, 6→1, 7→3, 9→1, 12→4.',
+        ],
+      },
+      {
+        title: 'Search: descend the towers',
+        body: 'Start at the header on the top level, move right while the next key is smaller than the target, and drop down a level when it is not — the same walk the visualizer shows for insert. Each level skips about half the remaining keys, so the expected walk is O(log n) steps, the same as a balanced tree. Searching for 7 in the demo: start at the header on level 4, drop to level 3 (12 is too big), move to 7 — found.',
+        bullets: [
+          'Move right while the next key is smaller; drop down when it is not.',
+          'One level skips about half the keys — O(log n) expected.',
+          'The header column is the starting point at every level.',
+        ],
+      },
+      {
+        title: 'Insert: link in at every level',
+        body: 'Insert walks like a search, finding the predecessor at each level, then links the new key in at every level up to its height. Insert 7 (level 3): it links after 6 at level 1, and levels 2–3 start at the header — no earlier key reaches that high yet, so the header is the predecessor there. Insert 12 (level 4) later: it links after 9 at level 1, after 7 at levels 2–3, and level 4 starts at the header. Each level is just a linked-list insert once the predecessor is known.',
+        bullets: [
+          'Find the predecessor at each level, then link in.',
+          'Insert 7 (level 3): after 6 at level 1; levels 2–3 start at the header.',
+          'Insert 12 (level 4): after 9 at level 1, after 7 at levels 2–3.',
+        ],
+      },
+      {
+        title: 'Skip list vs balanced trees',
+        body: 'A skip list gives the same expected O(log n) as an AVL or red-black tree, but the code is far simpler — no rotations, no rebalancing cases, just coin flips. The price is randomness: the worst case is O(n) if every key draws level 1 (vanishingly unlikely), and it uses more memory than a plain list — one cell per level per key. Redis and LevelDB use skip lists for their sorted sets, and the idea of "express lanes over a sorted list" is the same one behind unrolled linked lists and B-trees.',
+        bullets: [
+          'Same expected O(log n) as AVL / red-black, much simpler code.',
+          'Worst case O(n) if every key draws level 1 — vanishingly unlikely.',
+          'Used in Redis and LevelDB sorted sets.',
+        ],
+      },
+    ],
+  },
+
   bst: {
     title: 'Binary Search Tree',
     slides: [
@@ -537,6 +592,166 @@ export const LECTURE_DATA = {
     ],
   },
 
+  // LRU Cache (Phase 17) — module key 'lru'; the
+  // PROGRESS_MODULES lectureKey in progress.js matches it.
+  lru: {
+    title: 'LRU Cache',
+    slides: [
+      {
+        title: 'What an LRU cache is',
+        body: 'An LRU cache holds a fixed number of items and, when it is full, throws out the least recently used one to make room. "Recently used" means read or written most recently — every get and every put refreshes an item. The idea is simple and everywhere: a cache only helps if it keeps the items you are about to ask for again, and recency is the best cheap predictor of that.',
+        bullets: [
+          'Fixed capacity; full means something must be evicted.',
+          'Eviction victim: the least recently used item.',
+          'Every get and put counts as "using" the item.',
+        ],
+      },
+      {
+        title: 'Hash map + doubly linked list',
+        body: 'An LRU cache is two structures working together. A hash map goes from key to node in O(1), so a get never searches. A doubly linked list keeps the nodes in recency order — most recently used at the front, least recently used at the back. Moving a node to the front is O(1) because a doubly linked list can unlink and relink a node when you already hold it. That is why get and put are both O(1), with no walk ever needed.',
+        bullets: [
+          'Hash map: key → node in O(1).',
+          'Doubly linked list: recency order, front = MRU, back = LRU.',
+          'Moving a node to the front is O(1) — no list walk.',
+        ],
+      },
+      {
+        title: 'Get: hit moves to the front',
+        body: 'Capacity 3. Put 1 → 10, put 2 → 20, put 3 → 30: the cache is [3, 2, 1], most recent first. Get 1 is a hit returning 10 — and 1 moves to the front, so the cache becomes [1, 3, 2]. That move is the whole point: 1 was just used, so it is now the safest item in the cache. A get of a missing key is a miss and changes nothing.',
+        bullets: [
+          'Hit: return the value and move the key to the front.',
+          'After get(1): [1, 3, 2].',
+          'Miss: the cache is unchanged.',
+        ],
+        tryIt: { module: 'lru', input: 'put 1 10,put 2 20,put 3 30,get 1,put 4 40' },
+      },
+      {
+        title: 'Put and eviction',
+        body: 'Put has three cases. A new key goes at the front; if the cache is over capacity, the back item — the least recently used — is evicted. An existing key updates its value and moves to the front, with no eviction. From [1, 3, 2], put 4 → 40 inserts 4 at the front and evicts 2, giving [4, 1, 3]. A later get(2) is a miss: 2 is gone. Then put 5 → 50 evicts 3, giving [5, 4, 1]; get(3) misses, and get(4) hits and moves 4 to the front: [4, 5, 1].',
+        bullets: [
+          'New key: insert at the front; evict the LRU if over capacity.',
+          'Existing key: update the value, move to the front.',
+          'put(4, 40) evicts 2; put(5, 50) evicts 3.',
+        ],
+        tryIt: { module: 'lru', input: 'put 1 10,put 2 20,put 3 30,get 1,put 4 40' },
+      },
+      {
+        title: 'Complexity & where it is used',
+        body: 'Get and put are O(1) — the hash map plus the doubly linked list make every operation constant time, and the worst case is O(capacity) only if the list is walked, which it is not. Space is O(capacity): one node per cached item. Real uses: database buffer pools, web caches, operating-system page caches, and memoizing expensive function calls. The capacity is the trade-off: bigger means more hits and more memory.',
+        bullets: [
+          'Get and put: O(1). Space: O(capacity).',
+          'Used in database buffer pools, web caches, page caches.',
+          'Capacity trades hit rate against memory.',
+        ],
+      },
+    ],
+  },
+
+  // B-Tree (Phase 17) — module key 'btree'; the
+  // PROGRESS_MODULES lectureKey in progress.js matches it.
+  btree: {
+    title: 'B-Tree',
+    slides: [
+      {
+        title: 'Why B-trees: disk access',
+        body: 'A B-tree is a search tree built for disk. Reading from disk is slow — each node read is one seek — so the tree must be as shallow as possible. A binary tree holding a million keys is about 20 levels deep; a B-tree with up to 3 keys per node is about 10 levels deep, and with the wider nodes real databases use (hundreds of keys), it is 3 or 4. Fewer levels means fewer disk reads, which is why databases and filesystems index with B-trees.',
+        bullets: [
+          'Disk reads are slow — one node read is one seek.',
+          'Wide nodes make the tree shallow: fewer seeks per lookup.',
+          'Used in database indexes and filesystems.',
+        ],
+      },
+      {
+        title: 'The t = 2 rules',
+        body: 'This visualizer uses minimum degree t = 2. Every node holds at most 2t − 1 = 3 keys and at least t − 1 = 1 key, except the root, which may hold just 1. Keys inside a node are sorted, and the children sit between them: a child between keys a and b holds keys greater than a and less than b. Every leaf is at the same depth — the tree grows by splitting, never by growing one side longer.',
+        bullets: [
+          'At most 3 keys per node, at least 1 (except the root).',
+          'Keys sorted inside a node; children sit between keys.',
+          'All leaves at the same depth — the tree stays balanced.',
+        ],
+      },
+      {
+        title: 'Insert: find the leaf',
+        body: 'Inserting a key walks down from the root, choosing the child between the keys at each node, until it reaches a leaf — then the key is inserted into the leaf in sorted order. Insert 10, then 20: the root is [10, 20]. Insert 5: the root becomes [5, 10, 20]. As long as the leaf has room, an insert is just a sorted insert into one node.',
+        bullets: [
+          'Walk down, following the child between keys.',
+          'Insert into the leaf in sorted order.',
+          'Insert 10, 20, 5 → root [5, 10, 20].',
+        ],
+        tryIt: { module: 'btree', input: '10,20,5,6,12,30,7,17' },
+      },
+      {
+        title: 'Split: the median moves up',
+        body: 'A full node (3 keys) cannot take another key, so it splits around its median. Insert 6 into the full root [5, 10, 20]: the median 10 moves up into a new root [10], with children [5, 6] and [20]. The tree grows taller only by splitting the root. Later, inserting 17 fills [12, 20, 30], which splits around 20 — 20 moves up into the root, making it [10, 20], with children [5, 6, 7], [12, 17] and [30].',
+        bullets: [
+          'A full node splits around its median key.',
+          'The median moves up to the parent; the root split grows a new root.',
+          '[5, 10, 20] splits around 10; [12, 20, 30] splits around 20.',
+        ],
+        tryIt: { module: 'btree', input: '10,20,5,6,12,30,7,17' },
+      },
+      {
+        title: 'Search & complexity',
+        body: 'Searching a B-tree starts at the root, binary-searches inside the node (at most 3 keys here), and follows the child between the keys — one node read per level. The height is log_t(n), so search, insert and delete are all O(log n), and the tree stays balanced because growth happens only through splits. The same idea with wider nodes (t in the hundreds) is the B+ tree that real database indexes use.',
+        bullets: [
+          'Search: binary search inside each node, one level at a time.',
+          'Height is log_t(n); search, insert and delete are O(log n).',
+          'Wider nodes (large t) are what real database indexes use.',
+        ],
+      },
+      // B-Tree search & delete (Phase 18) — tree built from
+      // 10, 20, 5, 6, 12, 30, 7, 17: [10, 20] | [5, 6, 7]
+      // [12, 17] [30].
+      {
+        title: 'Search: walk down one node at a time',
+        body: 'Searching starts at the root: binary-search inside the node (at most 3 keys here), then follow the child between the keys — one node per level, one disk read per level. Search for 17 in [10, 20] | [5, 6, 7] [12, 17] [30]: 17 is greater than 10 and less than 20, so follow the middle child to [12, 17], where 17 is the second key — found at position 1. Search for 15 the same way: it would sit between 12 and 17, but the leaf is reached without finding it, so 15 is not in the tree.',
+        bullets: [
+          'Binary search inside the node, follow the child between keys.',
+          '17: root [10, 20] → middle child [12, 17] → found at index 1.',
+          '15: same path, leaf reached — not found.',
+        ],
+        tryIt: { module: 'btree', input: '10,20,5,6,12,30,7,17,17' },
+      },
+      {
+        title: 'Delete from a leaf',
+        body: 'Deleting a key that sits in a leaf is the easy case: just remove it, as long as the leaf keeps at least 1 key. Delete 6 from the tree: 6 is in leaf [5, 6, 7], so removing it leaves [5, 7] and the tree becomes [10, 20] | [5, 7] [12, 17] [30]. Nothing else changes — no split, no merge, no key moves up. The rule that makes this safe is the same one that makes it hard elsewhere: every node except the root must keep at least t − 1 = 1 key.',
+        bullets: [
+          'Leaf delete: remove the key if the leaf keeps at least 1 key.',
+          'Delete 6 from [5, 6, 7] → [5, 7].',
+          'No other node changes.',
+        ],
+        tryIt: { module: 'btree', input: '10,20,5,6,12,30,7,17,6' },
+      },
+      {
+        title: 'Delete an internal key: use the predecessor',
+        body: 'A key in an internal node cannot just vanish — it separates two subtrees, so something must take its place. The replacement is its predecessor: the largest key in its left subtree. Delete 20 from the root [10, 20]: its predecessor is 17 (the largest key in the left subtree, in [12, 17]). 17 moves up into the root, and then 17 is deleted from its leaf, which becomes [12]. The tree is now [10, 17] | [5, 6, 7] [12] [30]. (The successor works too when the left child is short — the predecessor is the path this demo uses.)',
+        bullets: [
+          'Internal key: replace it with its predecessor.',
+          'Delete 20 → predecessor 17 moves up; delete 17 from [12, 17] → [12].',
+          'The tree stays balanced and every node keeps its keys.',
+        ],
+      },
+      {
+        title: 'Borrow: a short leaf takes from a sibling',
+        body: 'A leaf with 1 key cannot lose it — it would be empty, breaking the t − 1 rule. So it borrows from a sibling that has at least 2 keys. Delete 30: its leaf [30] has only 1 key, and its left sibling [12, 17] has 2. The sibling lends a key through the parent: 17 moves up into the root (replacing 20) and 20 moves down into the leaf, which becomes [20]. The tree is now [10, 17] | [5, 6, 7] [12] [20] — same height, every node legal.',
+        bullets: [
+          'A 1-key leaf borrows from a sibling with 2+ keys.',
+          'Delete 30: 17 moves up, 20 moves down → leaf [20].',
+          'Borrowing rotates one key through the parent.',
+        ],
+      },
+      {
+        title: 'Merge: when both siblings are short',
+        body: 'When the leaf and both of its siblings have only 1 key each, there is nothing to borrow — so they merge. Values 10, 20, 5, 6, 7, 3 build [6, 10] | [3, 5] [7] [20] (inserting 3 splits [5, 6, 7] around 6). Now delete 10 from the root: both of its children, [7] and [20], hold only 1 key each, so the merge rule applies — [7], 10 and [20] join into one leaf [7, 10, 20], and then 10 is deleted from that leaf, leaving [7, 20]. The root loses 10 and becomes [6]. Final tree: [6] | [3, 5] [7, 20]. A merge can empty the root — if the root ever loses its last key, its single child becomes the new root and the tree gets shorter, the only way a B-tree loses height.',
+        bullets: [
+          'No sibling to borrow from: merge the leaf, the parent key and the sibling.',
+          'Delete 10: [7], 10 and [20] merge into [7, 10, 20], then 10 is removed → [7, 20].',
+          'A merge can empty the root — the only way the tree shrinks.',
+        ],
+      },
+    ],
+  },
+
   hash: {
     title: 'Hash Table',
     slides: [
@@ -586,6 +801,56 @@ export const LECTURE_DATA = {
           'Ordered keys, range queries: BST / AVL.',
           'A bad hash function makes the table degrade to a list.',
         ],
+      },
+      // Bloom Filter (Phase 17) — 16 bits, 2 hashes. The tryIt
+      // input is comma-separated with the LAST item the check
+      // word: everything before it is inserted.
+      {
+        title: 'The Bloom filter idea',
+        body: 'A Bloom filter answers one question — "have I seen this word before?" — with just 16 bits and no storage of the words themselves. It hashes each word to a couple of bit positions and sets those bits. Checking a word reads the same bits: if any is 0, the word was definitely never inserted; if all are 1, it was probably inserted. Probably, not certainly — that one-way uncertainty is the whole trade-off.',
+        bullets: [
+          '16 bits stand in for a whole set of words.',
+          'Insert: set the hashed bits. Check: read the hashed bits.',
+          'A 0 bit proves absence; all-1 bits only suggest presence.',
+        ],
+      },
+      {
+        title: 'The two hash functions',
+        body: 'This filter uses two hashes, both modulo 16. h1(w) adds up the character codes: for apple, 97 + 112 + 112 + 108 + 101 = 530, and 530 % 16 = 2. h2(w) is a weighted sum — the first character counts once, the second twice, and so on: for apple that is 97×1 + 112×2 + 112×3 + 108×4 + 101×5 = 1594, and 1594 % 16 = 10. Two different hashes spread the bits out so unrelated words rarely collide on both.',
+        bullets: [
+          'h1(w) = sum of char codes % 16.',
+          'h2(w) = weighted sum (char × (position + 1)) % 16.',
+          "apple: h1 = 2, h2 = 10 — bits {2, 10}.",
+        ],
+      },
+      {
+        title: 'Inserting words',
+        body: "Inserting a word sets its two bit positions to 1. Insert apple: bits 2 and 10 turn on. Insert banana: h1 = 1 and h2 = 14, so bits 1 and 14 turn on too. The filter now holds bits {1, 2, 10, 14} — four bits for two words, and the words themselves are gone. Bits are never cleared by an insert; once a bit is 1 it stays 1, which is why the filter can never say a word is absent once its bits are set by others.",
+        bullets: [
+          'Insert sets the two hashed bits to 1.',
+          "apple sets {2, 10}; banana adds {1, 14}.",
+          'Bits are never cleared — the filter only grows.',
+        ],
+      },
+      {
+        title: 'Checking, and false positives',
+        body: "To check a word, read its two bits. Check peach: h1 = 1 and h2 = 1 — both land on bit 1, which banana already set. The filter says possibly present, but peach was never inserted: a false positive. Two hashes make this rarer than one, but it can never be eliminated — any 16-bit filter holding enough words will eventually have all its bits set. The guarantee runs one way only: a 0 bit is proof of absence.",
+        bullets: [
+          "peach: h1 = h2 = 1, bit 1 is set — possibly present, but a false positive.",
+          'False positives are possible; false negatives are not.',
+          'More bits and more hashes reduce the false-positive rate.',
+        ],
+        tryIt: { module: 'hash', input: 'apple,banana,peach' },
+      },
+      {
+        title: 'Definitely absent, and where it is used',
+        body: "Check grape: h1 = 15 and h2 = 7 — both bits are 0, so the filter answers definitely not present, with certainty. That certain 'no' is what makes Bloom filters useful: a database checks the filter before reading from disk and skips the read when the answer is no; a web cache checks before fetching; a spell checker flags a word as misspelled when the filter says no. You pay a few bits and accept occasional false positives to avoid expensive work most of the time.",
+        bullets: [
+          "grape: h1 = 15, h2 = 7 — both bits 0, definitely absent.",
+          'Use it to skip expensive work: disk reads, network fetches.',
+          'Cost: a few bits per item, plus some false positives.',
+        ],
+        tryIt: { module: 'hash', input: 'apple,banana,grape' },
       },
     ],
   },
@@ -1076,6 +1341,61 @@ export const LECTURE_DATA = {
           'Naive: O(n · m) worst case — "AAAA" vs "AAAB".',
           'Build the LPS once, reuse it across many texts.',
           'Short patterns with early mismatches: naive is fine.',
+        ],
+      },
+    ],
+  },
+
+  // Suffix Array (Phase 18) — module key 'suffixarray'; the
+  // PROGRESS_MODULES lectureKey in progress.js matches it
+  // (added by the product agent this phase).
+  suffixarray: {
+    title: 'Suffix Array',
+    slides: [
+      {
+        title: 'What a suffix array is',
+        body: "The suffix array of a word is the list of the starting indices of all its suffixes, sorted alphabetically. For 'banana' the suffixes are banana(0), anana(1), nana(2), ana(3), na(4), a(5); sorted they are a(5), ana(3), anana(1), banana(0), na(4), nana(2) — so the suffix array is [5, 3, 1, 0, 4, 2]. It is just an array of numbers, but it turns a text into a searchable index: once it is built, any pattern can be found by binary search.",
+        bullets: [
+          'One entry per suffix: its starting index, in alphabetical order.',
+          "'banana' → [5, 3, 1, 0, 4, 2]: a, ana, anana, banana, na, nana.",
+          'Build it once, search it many times.',
+        ],
+        tryIt: { module: 'suffixarray', input: 'banana' },
+      },
+      {
+        title: 'Sorting the suffixes',
+        body: "Sorting suffixes is just sorting strings: compare them character by character, and a shorter suffix that is a prefix of a longer one comes first ('a' before 'ana'). The naive way compares suffixes, each up to n characters long, so it costs O(n² log n) — fine for a demo word, too slow for a genome. Prefix-doubling sorts by 1 character, then 2, then 4, then 8, doubling the compared prefix each round, and builds the array in O(n log n).",
+        bullets: [
+          'Compare character by character; a prefix comes first.',
+          'Naive sort: O(n² log n) — each comparison costs up to n.',
+          'Prefix-doubling: O(n log n) — double the prefix each round.',
+        ],
+      },
+      {
+        title: 'LCP: neighbours share prefixes',
+        body: "The LCP array records, for each pair of neighbouring suffixes in sorted order, how many characters they share. For 'banana' it is [1, 3, 0, 0, 2]: 'a' and 'ana' share 1 ('a'), 'ana' and 'anana' share 3, 'anana' and 'banana' share 0, 'banana' and 'na' share 0, 'na' and 'nana' share 2. LCP[1] = 3 is the longest shared prefix in the whole array — it tells you 'ana' and 'anana' are near-duplicates of each other.",
+        bullets: [
+          'LCP[r]: shared prefix length of the suffixes at ranks r and r + 1.',
+          "'banana' LCP: [1, 3, 0, 0, 2]; LCP[1] = 3 is the longest.",
+          'LCP is computed in O(n) by the Kasai algorithm.',
+        ],
+      },
+      {
+        title: 'Searching with a suffix array',
+        body: 'Because the suffixes are sorted, a pattern is found by binary search: compare the pattern with the middle suffix, discard half, repeat — O(m log n) for a pattern of length m. Every suffix starting with the pattern is an occurrence, so one search finds all matches, not just the first. The LCP array speeds the comparisons up further by skipping characters already known to match. Searching "ana" in "banana" finds the suffixes at ranks 1 and 2 — indices 3 and 1.',
+        bullets: [
+          'Binary search the sorted suffixes for the pattern as a prefix.',
+          'One search finds every occurrence, not just the first.',
+          'LCP skips characters already known to match.',
+        ],
+      },
+      {
+        title: 'Where suffix arrays are used',
+        body: 'Anywhere a text is searched many times, building the index once pays off: text search in editors and grep-like tools, genomics (finding a short DNA read inside a whole genome), data compression (the Burrows-Wheeler transform is a suffix array in disguise), and plagiarism detection (long shared substrings between documents are neighbouring suffixes). A suffix array plus its LCP array is the classic companion to a suffix tree — the same information, in a plain array that fits in memory.',
+        bullets: [
+          'Text search, genomics, compression, plagiarism detection.',
+          'Build once, search many times.',
+          'Same information as a suffix tree, in a plain array.',
         ],
       },
     ],

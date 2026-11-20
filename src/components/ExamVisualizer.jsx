@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
-import { loadProgress, recordExamResult } from '../lib/progress.js';
+import {
+  loadProgress,
+  recordExamResult,
+  recordMissedQuestions,
+} from '../lib/progress.js';
 
-// Exam mode (Phase 16) — a timed 20-question exam across all quiz
-// banks: exactly 1 question from each bank, plus 1 extra from a
-// random bank (never repeating a question already picked). 30:00
-// on the clock; one question at a time, no immediate feedback —
-// answers are recorded, not judged, until the end. At 0:00 the
-// exam auto-submits.
+// Exam mode (Phase 16) — a timed exam across all quiz banks:
+// exactly 1 question from each bank, plus 1 extra from a random
+// bank (never repeating a question already picked). 30:00 on the
+// clock; one question at a time, no immediate feedback — answers
+// are recorded, not judged, until the end. At 0:00 the exam
+// auto-submits.
 //
-// Results: score /20, pass mark 16 (80%), a per-bank breakdown,
-// and a full review of every question (your answer vs the correct
-// answer, with the explanation). At >= 16 a "Download certificate"
+// The totals are DERIVED from QUIZ_DATA (Phase 17), never
+// hardcoded: total = number of banks + 1, pass mark =
+// ceil(80% of total). Adding a bank grows the exam automatically.
+//
+// Results: score / total, a per-bank breakdown, and a full review
+// of every question (your answer vs the correct answer, with the
+// explanation). Every WRONG answer is also recorded as a missed
+// question, so it appears in Review mode under spaced repetition
+// (Phase 17, §C2). At >= pass mark a "Download certificate"
 // button renders an exam certificate (canvas PNG, same 1200x850
 // shape as the Learning Path one). A "Retake" button starts a
 // fresh exam (new sample, timer reset).
@@ -24,9 +34,9 @@ import { loadProgress, recordExamResult } from '../lib/progress.js';
 // PROGRESS_MODULES entry. Results are recorded through
 // recordExamResult in progress.js (best / attempts / last score).
 
-const EXAM_COUNT = 20;
+const EXAM_COUNT = Object.keys(QUIZ_DATA).length + 1;
 const EXAM_SECONDS = 30 * 60;
-const PASS_MARK = 16;
+const PASS_MARK = Math.ceil(0.8 * EXAM_COUNT);
 
 // Fisher-Yates shuffle of a copy (same helper as QuizVisualizer).
 function shuffled(list) {
@@ -111,7 +121,7 @@ function downloadExamCertificate(name, score) {
   ctx.fillText(name, 600, 500);
   ctx.fillStyle = '#8b949e';
   ctx.font = '28px Georgia, serif';
-  ctx.fillText(`has passed the DSA Visualizer exam with ${score}/20`, 600, 560);
+  ctx.fillText(`has passed the DSA Visualizer exam with ${score}/${EXAM_COUNT}`, 600, 560);
   const date = new Date().toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -135,6 +145,10 @@ export default function ExamVisualizer() {
   const [answers, setAnswers] = useState([]); // option index or null per question
   const [timeLeft, setTimeLeft] = useState(EXAM_SECONDS);
   const [finalScore, setFinalScore] = useState(0);
+  // How many questions were wrong in the finished exam — shown
+  // on the results screen (they were added to Review for spaced
+  // repetition). Reset on every new exam.
+  const [missedAdded, setMissedAdded] = useState(0);
   const [examStats, setExamStats] = useState(
     () =>
       loadProgress().exam || {
@@ -183,6 +197,7 @@ export default function ExamVisualizer() {
     setIndex(0);
     setTimeLeft(EXAM_SECONDS);
     setFinalScore(0);
+    setMissedAdded(0);
     setPhase('playing');
   }
 
@@ -193,7 +208,20 @@ export default function ExamVisualizer() {
       (sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0),
       0,
     );
-    const updated = recordExamResult(score);
+    // Exam review (Phase 17, §C2): every wrong answer goes into
+    // Review as a missed question (due tomorrow, step 0 — the
+    // existing recordMissedQuestions behaviour), so it comes back
+    // under spaced repetition. `module` is the quiz bank key and
+    // `bankIndex` the question's index within that bank.
+    let missed = 0;
+    questions.forEach((q, i) => {
+      if (answers[i] !== q.answer) {
+        recordMissedQuestions(q.module, [q.bankIndex]);
+        missed += 1;
+      }
+    });
+    setMissedAdded(missed);
+    const updated = recordExamResult(score, EXAM_COUNT);
     setExamStats(
       updated.exam || { best: 0, attempts: 0, lastScore: 0, lastDate: null },
     );
@@ -349,6 +377,12 @@ export default function ExamVisualizer() {
             Personal best: <strong>{examStats.best} / {EXAM_COUNT}</strong>{' '}
             ({examStats.attempts} {examStats.attempts === 1 ? 'attempt' : 'attempts'}).
           </p>
+          {missedAdded > 0 && (
+            <p>
+              {missedAdded} question{missedAdded === 1 ? '' : 's'} added
+              to Review for spaced repetition.
+            </p>
+          )}
           {passed && (
             <p>
               <button

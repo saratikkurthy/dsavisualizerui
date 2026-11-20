@@ -32,8 +32,16 @@ const MODULE_LABELS = {
   search: 'Search',
 };
 
-export default function LectureVisualizer({ onTryIt }) {
-  const [lectureKey, setLectureKey] = useState(LECTURE_MODULES[0]);
+export default function LectureVisualizer({ onTryIt, initialModule }) {
+  // `initialModule` (Phase 18, search): an optional starting
+  // module — App passes it when a search result is clicked, and
+  // the remount key App sets makes it take effect. Invalid values
+  // fall back to the first module.
+  const [lectureKey, setLectureKey] = useState(
+    initialModule && LECTURE_DATA[initialModule]
+      ? initialModule
+      : LECTURE_MODULES[0],
+  );
   const [slideIndex, setSlideIndex] = useState(0);
 
   const lecture = LECTURE_DATA[lectureKey];

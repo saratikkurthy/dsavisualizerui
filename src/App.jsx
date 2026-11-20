@@ -1,21 +1,38 @@
-import { useEffect, useState } from 'react';
-import SortingVisualizer from './components/SortingVisualizer.jsx';
-import StackVisualizer from './components/StackVisualizer.jsx';
-import QueueVisualizer from './components/QueueVisualizer.jsx';
-import LinkedListVisualizer from './components/LinkedListVisualizer.jsx';
-import BstVisualizer from './components/BstVisualizer.jsx';
-import HeapVisualizer from './components/HeapVisualizer.jsx';
-import SegmentTreeVisualizer from './components/SegmentTreeVisualizer.jsx';
-import HashTableVisualizer from './components/HashTableVisualizer.jsx';
-import GraphVisualizer from './components/GraphVisualizer.jsx';
-import PathfindingVisualizer from './components/PathfindingVisualizer.jsx';
-import AvlVisualizer from './components/AvlVisualizer.jsx';
-import RedBlackVisualizer from './components/RedBlackVisualizer.jsx';
-import TrieVisualizer from './components/TrieVisualizer.jsx';
-import StringMatchingVisualizer from './components/StringMatchingVisualizer.jsx';
-import DPVisualizer from './components/DPVisualizer.jsx';
-import BacktrackingVisualizer from './components/BacktrackingVisualizer.jsx';
-import ArrayVisualizer from './components/ArrayVisualizer.jsx';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+// Algorithm visualizers are lazy-loaded (Phase 17, Track B): each
+// one becomes its own chunk, fetched on first visit, so the initial
+// chunk stays well under the 500 kB ceiling. The shell (quiz,
+// challenge, exam, review, learning path, analytics, complexity,
+// progress) stays eager; lectures joined the lazy set when the
+// first pass still measured 377 kB (see below).
+const SortingVisualizer = lazy(() => import('./components/SortingVisualizer.jsx'));
+const StackVisualizer = lazy(() => import('./components/StackVisualizer.jsx'));
+const QueueVisualizer = lazy(() => import('./components/QueueVisualizer.jsx'));
+const LinkedListVisualizer = lazy(() => import('./components/LinkedListVisualizer.jsx'));
+const BstVisualizer = lazy(() => import('./components/BstVisualizer.jsx'));
+const BTreeVisualizer = lazy(() => import('./components/BTreeVisualizer.jsx'));
+const HeapVisualizer = lazy(() => import('./components/HeapVisualizer.jsx'));
+const SegmentTreeVisualizer = lazy(() => import('./components/SegmentTreeVisualizer.jsx'));
+const HashTableVisualizer = lazy(() => import('./components/HashTableVisualizer.jsx'));
+const LruCacheVisualizer = lazy(() => import('./components/LruCacheVisualizer.jsx'));
+const GraphVisualizer = lazy(() => import('./components/GraphVisualizer.jsx'));
+const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
+const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
+const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
+const TrieVisualizer = lazy(() => import('./components/TrieVisualizer.jsx'));
+const StringMatchingVisualizer = lazy(() => import('./components/StringMatchingVisualizer.jsx'));
+const SuffixArrayVisualizer = lazy(() => import('./components/SuffixArrayVisualizer.jsx'));
+const DPVisualizer = lazy(() => import('./components/DPVisualizer.jsx'));
+const BacktrackingVisualizer = lazy(() => import('./components/BacktrackingVisualizer.jsx'));
+const ArrayVisualizer = lazy(() => import('./components/ArrayVisualizer.jsx'));
+const SkipListVisualizer = lazy(() => import('./components/SkipListVisualizer.jsx'));
+const FocusQuizVisualizer = lazy(() => import('./components/FocusQuizVisualizer.jsx'));
+const NotesVisualizer = lazy(() => import('./components/NotesVisualizer.jsx'));
+const FlashcardsVisualizer = lazy(() => import('./components/FlashcardsVisualizer.jsx'));
+// 377.3 kB after the first pass — still above the 350 kB target —
+// so Lectures is lazy too (its LECTURE_DATA is ~99 kB of source).
+// It is only rendered when the lectures tab is open.
+const LectureVisualizer = lazy(() => import('./components/LectureVisualizer.jsx'));
 import QuizVisualizer from './components/QuizVisualizer.jsx';
 import ChallengeVisualizer from './components/ChallengeVisualizer.jsx';
 import ExamVisualizer from './components/ExamVisualizer.jsx';
@@ -23,7 +40,6 @@ import ReviewVisualizer from './components/ReviewVisualizer.jsx';
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
 import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
-import LectureVisualizer from './components/LectureVisualizer.jsx';
 import ProgressVisualizer from './components/ProgressVisualizer.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
 import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
@@ -33,20 +49,25 @@ const MODULES = [
   { key: 'stack', label: 'Stack', Component: StackVisualizer },
   { key: 'queue', label: 'Queue', Component: QueueVisualizer },
   { key: 'list', label: 'Linked List', Component: LinkedListVisualizer },
+  { key: 'skiplist', label: 'Skip List', Component: SkipListVisualizer },
   { key: 'bst', label: 'BST', Component: BstVisualizer },
+  { key: 'btree', label: 'B-Tree', Component: BTreeVisualizer },
   { key: 'heap', label: 'Heap', Component: HeapVisualizer },
   { key: 'segmenttree', label: 'Segment Tree', Component: SegmentTreeVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
+  { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
   { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
+  { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
+  { key: 'focus', label: 'Focus Quiz', Component: FocusQuizVisualizer },
   { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
   { key: 'exam', label: 'Exam', Component: ExamVisualizer },
   { key: 'review', label: 'Review', Component: ReviewVisualizer },
@@ -54,6 +75,8 @@ const MODULES = [
   { key: 'analytics', label: 'Analytics', Component: AnalyticsVisualizer },
   { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
+  { key: 'flashcards', label: 'Flashcards', Component: FlashcardsVisualizer },
+  { key: 'notes', label: 'Notes', Component: NotesVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
 ];
 
@@ -64,16 +87,20 @@ const INPUT_MODULES = new Set([
   'stack',
   'queue',
   'list',
+  'skiplist',
   'bst',
+  'btree',
   'heap',
   'segmenttree',
   'hash',
+  'lru',
   'graph',
   'pathfinding',
   'avl',
   'rbt',
   'trie',
   'string',
+  'suffixarray',
   'dp',
   'backtracking',
   'search',
@@ -233,7 +260,17 @@ export default function App() {
   // counter that increments on every Try-it click; passing it as
   // the visualizer's React key forces a remount, which is what
   // makes the new initialInput take effect (no useEffect needed).
-  const [preset, setPreset] = useState({ module: null, input: null, key: 0 });
+  // `searchModule` / `searchBank` (Phase 18) carry a search
+  // result's target the same way: a click sets them and bumps
+  // the key, so the remounted Lectures / Quiz component starts
+  // on that module / bank.
+  const [preset, setPreset] = useState({
+    module: null,
+    input: null,
+    key: 0,
+    searchModule: null,
+    searchBank: null,
+  });
 
   const active =
     MODULES.find((m) => m.key === module) ?? MODULES[0];
@@ -245,8 +282,45 @@ export default function App() {
   }
 
   function handleTryIt(targetModule, input) {
-    setPreset((p) => ({ module: targetModule, input, key: p.key + 1 }));
+    setPreset((p) => ({
+      module: targetModule,
+      input,
+      key: p.key + 1,
+      searchModule: null,
+      searchBank: null,
+    }));
     goToModule(targetModule);
+  }
+
+  // Search (Phase 18): a search result click navigates to the
+  // module and selects the module / bank, via the same remount
+  // mechanism as Try-it. Exact-slide selection is not supported
+  // (LectureVisualizer has no initial-slide prop) — the result
+  // snippet names the slide, and the module opens on its first
+  // slide.
+  function handleSearchSelect(result) {
+    setSearchQuery('');
+    setSearchResults(null);
+    setSearchOpen(false);
+    if (result.kind === 'lecture') {
+      setPreset((p) => ({
+        module: 'lectures',
+        input: null,
+        key: p.key + 1,
+        searchModule: result.moduleKey,
+        searchBank: null,
+      }));
+      goToModule('lectures');
+    } else {
+      setPreset((p) => ({
+        module: 'quiz',
+        input: null,
+        key: p.key + 1,
+        searchModule: null,
+        searchBank: result.bank,
+      }));
+      goToModule('quiz');
+    }
   }
 
   // Only hand the preset input to the module it was meant for;
@@ -255,6 +329,119 @@ export default function App() {
     preset.module === module && INPUT_MODULES.has(module)
       ? preset.input
       : undefined;
+
+  // Search target (Phase 18): only for the module the search
+  // result pointed at; every other module ignores it.
+  const initialModule =
+    preset.module === 'lectures' && preset.searchModule
+      ? preset.searchModule
+      : undefined;
+  const initialBank =
+    preset.module === 'quiz' && preset.searchBank
+      ? preset.searchBank
+      : undefined;
+
+  // --- Search (Phase 18) ---
+  //
+  // Case-insensitive substring search over lecture slide titles +
+  // bodies + bullets and quiz question text. The index is built
+  // lazily on the first query (dynamic import) so the ~99 kB
+  // LECTURE_DATA stays out of the initial chunk — the search box
+  // itself costs nothing until it is used. Results: up to 5
+  // lectures + up to 5 quiz questions, grouped.
+  const searchIndexRef = useRef(null);
+  const latestQueryRef = useRef('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  async function loadSearchIndex() {
+    if (searchIndexRef.current) return searchIndexRef.current;
+    const [{ LECTURE_DATA }, { QUIZ_DATA }] = await Promise.all([
+      import('./data/lectureData.js'),
+      import('./data/quizData.js'),
+    ]);
+    const lectures = [];
+    for (const [moduleKey, lecture] of Object.entries(LECTURE_DATA)) {
+      for (let i = 0; i < lecture.slides.length; i += 1) {
+        const slide = lecture.slides[i];
+        lectures.push({
+          kind: 'lecture',
+          moduleKey,
+          moduleLabel: lecture.title,
+          slideIndex: i,
+          slideTitle: slide.title,
+          fields: [slide.title, slide.body, ...(slide.bullets || [])].filter(
+            Boolean,
+          ),
+        });
+      }
+    }
+    const quiz = [];
+    for (const [bank, questions] of Object.entries(QUIZ_DATA)) {
+      for (let i = 0; i < questions.length; i += 1) {
+        quiz.push({ kind: 'quiz', bank, index: i, text: questions[i].question });
+      }
+    }
+    searchIndexRef.current = { lectures, quiz };
+    return searchIndexRef.current;
+  }
+
+  // Snippet around the first match in `text` (up to ~90 chars),
+  // with ellipses when the match is mid-text.
+  function searchSnippet(text, query) {
+    const lower = text.toLowerCase();
+    const at = lower.indexOf(query);
+    if (at === -1) {
+      return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+    }
+    const start = Math.max(0, at - 30);
+    const piece = text.slice(start, start + 90);
+    return (
+      (start > 0 ? '…' : '') +
+      piece +
+      (start + 90 < text.length ? '…' : '')
+    );
+  }
+
+  async function handleSearchChange(value) {
+    latestQueryRef.current = value;
+    setSearchQuery(value);
+    const query = value.trim().toLowerCase();
+    if (query.length < 2) {
+      setSearchResults(null);
+      setSearchLoading(false);
+      setSearchOpen(false);
+      return;
+    }
+    setSearchOpen(true);
+    setSearchLoading(true);
+    const index = await loadSearchIndex();
+    // A newer keystroke superseded this query while the index
+    // was loading — drop these results, the newer call re-runs.
+    if (latestQueryRef.current !== value) return;
+    const lectures = index.lectures
+      .filter((entry) =>
+        entry.fields.some((field) =>
+          field.toLowerCase().includes(query),
+        ),
+      )
+      .slice(0, 5)
+      .map((entry) => {
+        const matching =
+          entry.fields.find((field) =>
+            field.toLowerCase().includes(query),
+          ) || entry.fields[0];
+        return { ...entry, snippet: searchSnippet(matching, query) };
+      });
+    const quiz = index.quiz
+      .filter((entry) => entry.text.toLowerCase().includes(query))
+      .slice(0, 5)
+      .map((entry) => ({ ...entry, snippet: searchSnippet(entry.text, query) }));
+    setSearchResults({ lectures, quiz });
+    setSearchLoading(false);
+  }
 
   return (
     <div className="app">
@@ -297,6 +484,165 @@ export default function App() {
               {nextThemeLabel}
             </button>
           </div>
+        </div>
+        {/* Search (Phase 18): lectures + quiz, top 10 grouped.
+            The dropdown closes on selection, Escape, or blur
+            (the 120 ms blur delay lets a result mousedown land
+            first). Inline styles only — no new App.css classes. */}
+        <div
+          style={{
+            position: 'relative',
+            margin: '0 0 12px',
+            maxWidth: '480px',
+          }}
+        >
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setSearchQuery('');
+                setSearchResults(null);
+                setSearchOpen(false);
+              }
+            }}
+            onFocus={() => {
+              if (searchQuery.trim().length >= 2) setSearchOpen(true);
+            }}
+            onBlur={() => {
+              setTimeout(() => setSearchOpen(false), 120);
+            }}
+            placeholder="Search lectures & quiz…"
+            aria-label="Search lectures and quiz questions"
+            style={{
+              width: '100%',
+              padding: '8px 10px',
+              boxSizing: 'border-box',
+              background: 'var(--surface-2)',
+              color: 'var(--text)',
+              border: '1px solid var(--border)',
+              borderRadius: '6px',
+              fontSize: '15px',
+            }}
+          />
+          {searchOpen && (searchLoading || searchResults) && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                left: 0,
+                right: 0,
+                zIndex: 30,
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: '6px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+                maxHeight: '320px',
+                overflowY: 'auto',
+                textAlign: 'left',
+              }}
+            >
+              {searchLoading ? (
+                <p className="note" style={{ padding: '8px 12px' }}>
+                  Searching…
+                </p>
+              ) : searchResults.lectures.length === 0 &&
+                searchResults.quiz.length === 0 ? (
+                <p className="note" style={{ padding: '8px 12px' }}>
+                  No matches for “{searchQuery.trim()}”.
+                </p>
+              ) : (
+                <>
+                  {searchResults.lectures.length > 0 && (
+                    <div>
+                      <p
+                        className="note"
+                        style={{
+                          padding: '8px 12px 2px',
+                          margin: 0,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Lectures
+                      </p>
+                      {searchResults.lectures.map((result, i) => (
+                        <button
+                          key={`${result.moduleKey}-${result.slideIndex}-${i}`}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSearchSelect(result);
+                          }}
+                          style={{
+                            display: 'block',
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '8px 12px',
+                            background: 'transparent',
+                            color: 'var(--text)',
+                            border: 'none',
+                            borderBottom: '1px solid var(--border)',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                          }}
+                        >
+                          <strong>{result.moduleLabel}</strong> —{' '}
+                          {result.slideTitle}
+                          <br />
+                          <span style={{ color: 'var(--text-muted)' }}>
+                            {result.snippet}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {searchResults.quiz.length > 0 && (
+                    <div>
+                      <p
+                        className="note"
+                        style={{
+                          padding: '8px 12px 2px',
+                          margin: 0,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Quiz
+                      </p>
+                      {searchResults.quiz.map((result, i) => (
+                        <button
+                          key={`${result.bank}-${result.index}-${i}`}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSearchSelect(result);
+                          }}
+                          style={{
+                            display: 'block',
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '8px 12px',
+                            background: 'transparent',
+                            color: 'var(--text)',
+                            border: 'none',
+                            borderBottom: '1px solid var(--border)',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                          }}
+                        >
+                          <strong>{result.bank}</strong>
+                          <br />
+                          <span style={{ color: 'var(--text-muted)' }}>
+                            {result.snippet}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
         <nav className="tabs" aria-label="Topics">
           {MODULES.map((m) => (
@@ -347,13 +693,19 @@ export default function App() {
       </header>
 
       <main className="app-main">
-        <ActiveComponent
-          key={preset.key}
-          initialInput={initialInput}
-          onTryIt={handleTryIt}
-          onGoToModule={goToModule}
-          sharedProgress={sharedProgress}
-        />
+        {/* Lazy visualizers (Phase 17): a plain "Loading…" panel
+            while the chunk for the module loads. */}
+        <Suspense fallback={<p className="note">Loading…</p>}>
+          <ActiveComponent
+            key={preset.key}
+            initialInput={initialInput}
+            initialModule={initialModule}
+            initialBank={initialBank}
+            onTryIt={handleTryIt}
+            onGoToModule={goToModule}
+            sharedProgress={sharedProgress}
+          />
+        </Suspense>
       </main>
 
       <footer className="app-footer">
