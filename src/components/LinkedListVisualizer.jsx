@@ -5,6 +5,7 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
@@ -314,6 +315,8 @@ export default function LinkedListVisualizer({ initialInput }) {
               activeLine={activeLine}
             />
           </div>
+
+          <CodePanel moduleKey='list' subKey={action} currentLine={steps[playback.stepIndex]?.line ?? 0} />
 
           {/* Status line */}
           <p className="message">{step.message}</p>

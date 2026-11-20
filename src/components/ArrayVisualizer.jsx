@@ -4,6 +4,7 @@ import usePlayback from '../hooks/usePlayback.js';
 import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import Confetti from './Confetti.jsx';
@@ -268,6 +269,8 @@ export default function ArrayVisualizer({ initialInput }) {
               activeLine={activeLine}
             />
           </div>
+
+          <CodePanel moduleKey='search' subKey={mode} currentLine={steps[playback.stepIndex]?.line ?? 0} />
 
           {/* Status line */}
           <p className="message">{step.message}</p>

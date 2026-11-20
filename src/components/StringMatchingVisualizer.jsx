@@ -5,6 +5,7 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import CopyTraceButton from './CopyTraceButton.jsx';
@@ -727,6 +728,8 @@ export default function StringMatchingVisualizer({ initialInput }) {
               activeLine={activeLine}
             />
           </div>
+
+          <CodePanel moduleKey='string' subKey={problem} currentLine={steps[playback.stepIndex]?.line ?? 0} />
 
           {/* Status line */}
           <p className="message">{step.message}</p>

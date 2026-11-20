@@ -90,6 +90,12 @@ export const PROGRESS_MODULES = [
   // bank (appKeyForQuizModule returned null) and Focus Quiz could
   // never pick it as a weakest bank.
   { key: 'interview', quizKey: 'Interview Problems', lectureKey: null, label: 'Interview Problems' },
+  // Phase 20: Max Flow, LFU Cache and Sudoku Solver — rows in My
+  // Progress, not Learning Path steps (same precedent as Fenwick
+  // in Phase 16).
+  { key: 'maxflow', quizKey: 'Max Flow', lectureKey: 'maxflow', label: 'Max Flow' },
+  { key: 'lfu', quizKey: 'LFU Cache', lectureKey: 'lfu', label: 'LFU Cache' },
+  { key: 'sudoku', quizKey: 'Sudoku Solver', lectureKey: 'sudoku', label: 'Sudoku Solver' },
 ];
 
 export function emptyProgress() {

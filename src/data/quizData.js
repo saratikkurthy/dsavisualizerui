@@ -1878,6 +1878,204 @@ export const QUIZ_DATA = {
       explanation:
         'The last step is either 1 stair (ways(n−1) ways to get there) or 2 stairs (ways(n−2) ways) — so the count is the Fibonacci recurrence, with ways(1) = 1 and ways(2) = 2.',
     },
+    {
+      question: 'Valid Anagram: how do you check two strings are anagrams in O(n)?',
+      options: [
+        'Count characters with a frequency map in one pass, then compare the counts',
+        'Sort both strings and compare them',
+        'For each character of the first string, check it appears in the second',
+        'Hash both strings and compare the hashes',
+      ],
+      answer: 0,
+      explanation:
+        'One pass counts every character of the first string, a second pass subtracts the second string — any non-zero count means not an anagram. Sorting is O(n log n), the contains-check is O(n²), and a hash only tells you the strings differ, not how.',
+    },
+  ],
+  // Phase 20 — Max Flow (CLRS demo: max flow 23; paths [0,1,3,5]
+  // bottleneck 12, [0,2,4,5] bottleneck 4, [0,2,4,3,5]
+  // bottleneck 7; 21 steps).
+  'Max Flow': [
+    {
+      question: 'What is the maximum flow of the CLRS demo network (source 0, sink 5)?',
+      options: ['16', '20', '23', '27'],
+      answer: 2,
+      explanation:
+        'Three augmenting paths carry 12 + 4 + 7 = 23 units: [0,1,3,5] bottleneck 12, [0,2,4,5] bottleneck 4, [0,2,4,3,5] bottleneck 7. After the third, no path remains in the residual network.',
+    },
+    {
+      question:
+        'The first augmenting path is [0, 1, 3, 5]. What is its bottleneck, and which edge limits it?',
+      options: [
+        '12, limited by 1→3 (capacity 12)',
+        '16, limited by 0→1 (capacity 16)',
+        '20, limited by 3→5 (capacity 20)',
+        '4, limited by 4→5 (capacity 4)',
+      ],
+      answer: 0,
+      explanation:
+        'The bottleneck is the smallest residual on the path: min(16 on 0→1, 12 on 1→3, 20 on 3→5) = 12, so edge 1→3 saturates first and carries exactly 12 units.',
+    },
+    {
+      question: 'Why does Edmonds-Karp pick the augmenting path with BFS (fewest edges) instead of any DFS path?',
+      options: [
+        'BFS finds the largest bottleneck on every round',
+        'Shortest paths keep the number of augmentations bounded, giving O(V·E²)',
+        'BFS uses less memory than DFS on a residual network',
+        'DFS cannot follow reverse residual edges',
+      ],
+      answer: 1,
+      explanation:
+        'With shortest paths, the distance from source to sink never decreases, and each augmentation saturates at least one edge — so there are at most O(V·E) augmentations, each costing O(E) for the BFS: O(V·E²) total. Plain DFS (Ford-Fulkerson) has no such bound.',
+    },
+    {
+      question:
+        'After pushing 12 units along 0→1→3→5, what is the residual capacity of the reverse edge 1→0?',
+      options: ['0', '4', '12', '16'],
+      answer: 2,
+      explanation:
+        'The reverse residual equals the flow pushed: 12. It is what lets a later augmenting path "undo" flow — the third path [0,2,4,3,5] relies on reverse edges to reroute flow through 4→3.',
+    },
+    {
+      question:
+        'The second augmenting path is [0, 2, 4, 5]. What is its bottleneck?',
+      options: ['13', '14', '4', '7'],
+      answer: 2,
+      explanation:
+        'min(13 on 0→2, 14 on 2→4, 4 on 4→5) = 4 — the edge into the sink, 4→5, saturates. After it, the running flow is 12 + 4 = 16.',
+    },
+  ],
+  // Phase 20 — LFU Cache (LeetCode 460 demo, capacity 2: get
+  // returns [1, -1, 3, -1, 3, 4]; evictions [None, None, 2, 1];
+  // final cache {3: (3, 3), 4: (4, 2)}; 11 steps).
+  'LFU Cache': [
+    {
+      question:
+        'After the 10 demo ops (capacity 2), which keys remain in the cache, and with what frequencies?',
+      options: [
+        '{3: freq 3, 4: freq 2}',
+        '{1: freq 2, 4: freq 2}',
+        '{2: freq 1, 3: freq 3}',
+        '{3: freq 2, 4: freq 3}',
+      ],
+      answer: 0,
+      explanation:
+        'Key 3 is put once then got twice (freq 3); key 4 is put once then got once (freq 2). Keys 1 and 2 were both evicted — 2 when 3 was put, 1 when 4 was put.',
+    },
+    {
+      question:
+        'In the demo, "put 3 3" evicts which key — and why that one?',
+      options: [
+        'Key 2 — it has the lowest frequency (1) after get 1 bumped key 1 to 2',
+        'Key 1 — it was put first, so it is the oldest',
+        'Key 3 — the cache refuses a third key',
+        'Nothing is evicted; the cache grows to 3',
+      ],
+      answer: 0,
+      explanation:
+        'After put 1, put 2, get 1, the frequencies are 1→2 and 2→1. The cache is full, so put 3 evicts the lowest frequency — key 2 at freq 1 — not the oldest key.',
+    },
+    {
+      question: 'Two keys sit at the same lowest frequency. Which one is evicted?',
+      options: [
+        'The least recently used of the two',
+        'The most recently used of the two',
+        'The one with the smaller key',
+        'The one with the larger key',
+      ],
+      answer: 0,
+      explanation:
+        'LFU breaks frequency ties by recency — the least-recently-used key within the lowest frequency goes. That is what keeps a key that was just touched from being evicted over a stale key with the same count.',
+    },
+    {
+      question: 'What does "get" on a missing key do to the cache state?',
+      options: [
+        'Returns -1 and changes nothing',
+        'Returns -1 and inserts the key with frequency 1',
+        'Returns -1 and evicts the lowest-frequency key',
+        'Returns -1 and bumps every frequency by 1',
+      ],
+      answer: 0,
+      explanation:
+        'A miss is a pure read: it returns -1 and touches no frequencies, no recency order, and no eviction. In the demo, "get 2" after the eviction returns -1 and the cache is unchanged.',
+    },
+    {
+      question: 'What happens on "put" for a key that is already in the cache?',
+      options: [
+        'The value is updated, the frequency bumps, and nothing is evicted',
+        'A second copy of the key is inserted',
+        'The lowest-frequency key is evicted first, then the key is inserted',
+        'The frequency resets to 1',
+      ],
+      answer: 0,
+      explanation:
+        'An update is not an insertion: the key already occupies a slot, so the value is replaced and the frequency increments — the same as a get-hit plus a write. No eviction happens because the cache size does not grow.',
+    },
+  ],
+  // Phase 20 — Sudoku Solver (Norvig easy puzzle with (1,5)
+  // blanked: 52 empties, 55 tries, 3 backtracks, 59 steps;
+  // unique solution).
+  'Sudoku Solver': [
+    {
+      question: 'MRV picks the next cell to try. What does MRV stand for, and what does it pick?',
+      options: [
+        'Minimum Remaining Values — the empty cell with the fewest candidates',
+        'Most Recent Value — the cell filled most recently',
+        'Maximum Row Variance — the row with the most empty cells',
+        'Minimum Row Value — the first empty cell, row-major',
+      ],
+      answer: 0,
+      explanation:
+        'MRV always tries the most constrained empty cell — the one with the fewest digits that fit its row, column and box. Fewer candidates means fewer branches, so dead ends are found sooner and the search tree shrinks.',
+    },
+    {
+      question: 'The demo puzzle takes how many placement tries and backtracks?',
+      options: [
+        '55 tries, 3 backtracks',
+        '52 tries, 0 backtracks',
+        '59 tries, 3 backtracks',
+        '81 tries, 3 backtracks',
+      ],
+      answer: 0,
+      explanation:
+        '55 placements are tried and 3 are undone, plus the final solved step: 55 + 3 + 1 = 59 steps. The 52 is the number of empty cells, not the number of tries — MRV revisits cells after backtracking.',
+    },
+    {
+      question:
+        'Why does the demo blank cell (1,5) in addition to the Norvig "easy" puzzle?',
+      options: [
+        'So a backtrack is visible — the plain puzzle solves with 0 backtracks under MRV',
+        'To make the puzzle harder to solve at all',
+        'To make the solution unique',
+        'To reduce the number of placement tries',
+      ],
+      answer: 0,
+      explanation:
+        'The plain easy puzzle solves with 0 backtracks under MRV, so the demo would never show an undo — the interesting step. Blanking (1,5) forces 3 backtracks while keeping the solution unique, so the trace shows both placing and erasing.',
+    },
+    {
+      question: 'What constrains the candidate digits for an empty cell?',
+      options: [
+        'Its row, its column, and its 3×3 box',
+        'Its row and column only',
+        'Its 3×3 box only',
+        'Its row only — columns and boxes are checked later',
+      ],
+      answer: 0,
+      explanation:
+        'A digit must not already appear in the cell’s row, its column, or its 3×3 box — all three at once. A digit that passes one check but fails another is not a candidate.',
+    },
+    {
+      question: 'The solver is O(9^m). What is m?',
+      options: [
+        'The number of empty cells (52 in the demo)',
+        'The grid size, 81',
+        'The number of givens (50 in the demo)',
+        'The number of candidates in the most constrained cell',
+      ],
+      answer: 0,
+      explanation:
+        'Each empty cell tries up to 9 digits, so the worst case branches 9 ways per empty cell: 9^m with m empty cells. MRV and the row/column/box checks prune that tree hard in practice — the demo finishes in 55 tries, not 9^52.',
+    },
   ],
 };
 

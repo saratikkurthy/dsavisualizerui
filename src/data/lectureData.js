@@ -1847,6 +1847,168 @@ export const LECTURE_DATA = {
       },
     ],
   },
+  // Phase 20 — Max Flow (CLRS demo: max flow 23; paths [0,1,3,5]
+  // bottleneck 12, [0,2,4,5] bottleneck 4, [0,2,4,3,5]
+  // bottleneck 7; 21 steps).
+  maxflow: {
+    title: 'Max Flow',
+    slides: [
+      {
+        title: 'What max flow is',
+        body: 'A flow network has a source that produces flow, a sink that consumes it, and directed edges with capacities — the most flow each edge can carry. The max flow is the largest total that can be pushed from source to sink without exceeding any capacity. In the CLRS demo network, source 0 feeds sink 5 through 10 edges, and the answer is 23 units.',
+        bullets: [
+          'Source produces, sink consumes, edges cap the flow.',
+          'Demo: CLRS network, source 0 → sink 5, max flow 23.',
+          'Flow on an edge can never exceed its capacity.',
+        ],
+        tryIt: { module: 'maxflow', input: '0-1:16,0-2:13,1-2:10,1-3:12,2-1:4,2-4:14,3-2:9,3-5:20,4-3:7,4-5:4' },
+      },
+      {
+        title: 'Residual networks and reverse edges',
+        body: 'After pushing flow along an edge, the forward residual capacity shrinks by that amount — and a reverse residual edge grows by the same amount. The reverse edge is the key idea: it records flow that a later path is allowed to "undo" and reroute. In the demo, pushing 12 along 0→1→3→5 creates reverse capacity 12 on 1→0, 3→1 and 5→3, and the third augmenting path uses a reverse edge to reroute flow through 4→3.',
+        bullets: [
+          'Forward residual = capacity − flow; reverse residual = flow.',
+          'Reverse edges let later paths reroute earlier flow.',
+          'The third demo path relies on a reverse edge (4→3).',
+        ],
+      },
+      {
+        title: 'Edmonds-Karp: BFS finds the path',
+        body: 'Edmonds-Karp is Ford-Fulkerson with one rule: every augmenting path is found by BFS, so it is the shortest path (fewest edges) in the residual network. The bottleneck of a path is the smallest residual capacity along it — that is how much flow the path can carry, and at least one edge saturates. BFS stops as soon as the sink is first discovered, so the path is the shortest one available.',
+        bullets: [
+          'BFS = shortest augmenting path, fewest edges.',
+          'Bottleneck = smallest residual on the path.',
+          'At least one edge saturates on every augmentation.',
+        ],
+      },
+      {
+        title: 'The three augmenting paths',
+        body: 'The demo runs in three rounds. Path one, [0,1,3,5], is limited by 1→3 (capacity 12) and pushes 12. Path two, [0,2,4,5], is limited by 4→5 (capacity 4) and pushes 4 — running flow 16. Path three, [0,2,4,3,5], is limited by 4→3 (capacity 7) and pushes 7 — running flow 23. A final BFS finds no path to the sink, so 23 is maximal.',
+        bullets: [
+          '[0,1,3,5] by 12 — edge 1→3 saturates.',
+          '[0,2,4,5] by 4 — edge 4→5 saturates; flow 16.',
+          '[0,2,4,3,5] by 7 — edge 4→3 saturates; flow 23.',
+        ],
+      },
+      {
+        title: 'Why it stops, and the cost',
+        body: 'When BFS cannot reach the sink, no augmenting path exists — and the max-flow min-cut theorem says the flow is then maximal: the saturated edges form a cut whose capacity equals the flow. The cost is O(V·E²): BFS is O(E), and the shortest-path rule bounds the number of augmentations to O(V·E). Plain DFS (Ford-Fulkerson) has no such bound, which is why the BFS rule matters.',
+        bullets: [
+          'No path left → the flow is maximal (max-flow min-cut).',
+          'O(V·E²): O(E) per BFS × O(V·E) augmentations.',
+          'DFS-based Ford-Fulkerson has no such bound.',
+        ],
+      },
+    ],
+  },
+  // Phase 20 — LFU Cache (LeetCode 460 demo, capacity 2: get
+  // returns [1, -1, 3, -1, 3, 4]; evictions [None, None, 2, 1];
+  // final cache {3: (3, 3), 4: (4, 2)}; 11 steps).
+  lfu: {
+    title: 'LFU Cache',
+    slides: [
+      {
+        title: 'What LFU evicts',
+        body: 'LFU — Least Frequently Used — evicts the key that has been used fewest times. When several keys tie at the lowest frequency, the least-recently-used of them goes. That is the whole difference from LRU: LRU only remembers recency, LFU remembers counts. In the LeetCode 460 demo (capacity 2), "put 3 3" evicts key 2, not key 1, because get 1 had bumped key 1 to frequency 2 while key 2 sat at 1.',
+        bullets: [
+          'Evict the lowest frequency; ties → least recently used.',
+          'Demo: put 3 evicts key 2 (freq 1), not key 1 (freq 2).',
+          'LRU remembers recency only; LFU remembers counts.',
+        ],
+        tryIt: { module: 'lfu', input: 'put 1 1,put 2 2,get 1,put 3 3,get 2,get 3,put 4 4,get 1,get 3,get 4' },
+      },
+      {
+        title: 'Frequency lists',
+        body: 'The classic implementation keeps one list per frequency: all keys used once sit in the freq-1 list, all keys used twice in the freq-2 list, and so on, each list ordered by recency. A minFreq pointer tracks the lowest frequency that still has keys, so the eviction victim is always the head of the minFreq list — O(1), no scan. Every get or put moves the key to the next frequency list.',
+        bullets: [
+          'One list per frequency, each ordered by recency.',
+          'minFreq points at the lowest non-empty list.',
+          'The victim is the head of the minFreq list — O(1).',
+        ],
+      },
+      {
+        title: 'Get bumps frequency',
+        body: 'A get-hit returns the value and bumps the key to the next frequency list — the key becomes safer, not more exposed. A get-miss returns -1 and changes nothing: no frequency is bumped, no order changes, nothing is evicted. In the demo, "get 2" after the eviction returns -1 and the cache is untouched; "get 3" later returns 3 and moves key 3 to frequency 3.',
+        bullets: [
+          'Get-hit: return the value, bump the frequency.',
+          'Get-miss: return -1, change nothing.',
+          'Demo: get 3 bumps key 3 to freq 3.',
+        ],
+      },
+      {
+        title: 'Put evicts, put updates',
+        body: 'A put for a new key into a full cache evicts the LFU victim first, then inserts the key at frequency 1. A put for a key that is already there is an update, not an insertion: the value is replaced, the frequency bumps, and nothing is evicted, because the cache does not grow. That distinction is the most common LFU interview trap — candidates who evict on an update get the demo wrong.',
+        bullets: [
+          'Put new into a full cache: evict, then insert at freq 1.',
+          'Put existing key: update the value, bump frequency.',
+          'An update never evicts — the size does not grow.',
+        ],
+      },
+      {
+        title: 'LFU vs LRU',
+        body: 'LFU beats LRU when the same keys are hot over a long time: a one-time scan of new keys cannot flush the hot set, because the newcomers sit at frequency 1 and are evicted first. LRU wins on simplicity and on workloads where recency is the signal — a key used once long ago is still "frequently" used under LFU. Both are O(1) per operation. LeetCode 460 (LFU Cache) is a Hard precisely because the frequency lists and the minFreq pointer are fiddly to get right.',
+        bullets: [
+          'LFU resists one-hit scans; LRU is simpler.',
+          'Both get and put are O(1).',
+          'LeetCode 460 is a Hard — the minFreq pointer is the fiddly part.',
+        ],
+      },
+    ],
+  },
+  // Phase 20 — Sudoku Solver (Norvig easy puzzle with (1,5)
+  // blanked: 52 empties, 55 tries, 3 backtracks, 59 steps;
+  // unique solution).
+  sudoku: {
+    title: 'Sudoku Solver',
+    slides: [
+      {
+        title: 'The puzzle and the rules',
+        body: 'A Sudoku grid is 9×9. Every row, every column and every 3×3 box must contain the digits 1–9 exactly once. The solver is given a partial grid — the givens, shown bold — and must fill the rest. The demo puzzle is the classic Norvig "easy" with one extra cell blanked at (1,5): 52 empty cells, one unique solution.',
+        bullets: [
+          'Rows, columns and 3×3 boxes each hold 1–9 once.',
+          'Demo: 52 empty cells, one unique solution.',
+          'Bold digits are givens; plain digits are the solver’s.',
+        ],
+        tryIt: { module: 'sudoku', input: '530070000600190000098000060800060003400803001700020006060000280000419005000080079' },
+      },
+      {
+        title: 'MRV: the most constrained cell first',
+        body: 'The solver does not fill cells left-to-right. It picks the empty cell with the fewest candidates — the Minimum Remaining Values heuristic. A cell with one candidate is forced; a cell with two candidates branches only twice. Trying the tightest cell first finds dead ends early, before the search has invested in a dozen placements that all have to be undone.',
+        bullets: [
+          'MRV = fewest candidates first, not left-to-right.',
+          'A one-candidate cell is forced — no branching.',
+          'Dead ends are found early, before deep investment.',
+        ],
+      },
+      {
+        title: 'Try, recurse, backtrack',
+        body: 'For the chosen cell, the solver tries each candidate digit in order 1–9: place it, recurse on the new grid. If the recursion solves the puzzle, that digit stays. If every digit for some later cell fails, the solver erases the digit it just placed and tries the next one — that erase is a backtrack, and it is the only way the search escapes a wrong guess.',
+        bullets: [
+          'Place a digit, recurse; keep it if the recursion solves.',
+          'A dead end erases the digit — that is a backtrack.',
+          'Digits are tried in order 1–9.',
+        ],
+      },
+      {
+        title: 'The demo: 55 tries, 3 backtracks',
+        body: 'The demo solves in 55 placement tries and 3 backtracks — 59 steps including the final solved step. The 3 backtracks are the point of the demo: the plain Norvig easy puzzle solves with 0 backtracks under MRV, so it would never show an undo. Blanking (1,5) as well forces the solver down a wrong branch three times while keeping the solution unique.',
+        bullets: [
+          '55 tries + 3 backtracks + final step = 59 steps.',
+          'The plain puzzle has 0 backtracks — no undo to show.',
+          'The extra blank at (1,5) forces 3 wrong branches.',
+        ],
+      },
+      {
+        title: 'Complexity',
+        body: 'Worst case is O(9^m) with m empty cells — each empty cell tries up to 9 digits, so the tree branches 9 ways per cell. In practice MRV plus the row/column/box checks prune that tree to almost nothing on real puzzles: the demo finishes in 55 tries, not 9^52. The solver stops at the first solution, and a 5000-step safety cap stops runaway searches on adversarial grids.',
+        bullets: [
+          'O(9^m): 9 digits per empty cell, m empty cells.',
+          'Demo: 55 tries, not 9^52 — MRV prunes hard.',
+          'Stops at the first solution; 5000-step safety cap.',
+        ],
+      },
+    ],
+  },
 };
 
 export const LECTURE_MODULES = Object.keys(LECTURE_DATA);

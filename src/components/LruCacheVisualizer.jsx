@@ -5,6 +5,7 @@ import useCelebration from '../hooks/useCelebration.js';
 import PlayerControls from './PlayerControls.jsx';
 import Confetti from './Confetti.jsx';
 import PseudocodePanel from './PseudocodePanel.jsx';
+import CodePanel from './CodePanel.jsx';
 import ComplexityCard from './ComplexityCard.jsx';
 import { getComplexity } from '../data/complexityData.js';
 import ShareButton from './ShareButton.jsx';
@@ -391,6 +392,8 @@ export default function LruCacheVisualizer({ initialInput }) {
               activeLine={activeLine}
             />
           </div>
+
+          <CodePanel moduleKey='lru' subKey='lru' currentLine={steps[playback.stepIndex]?.line ?? 0} />
 
           {/* Status line */}
           <p className="message">{step.message}</p>

@@ -15,8 +15,10 @@ const HeapVisualizer = lazy(() => import('./components/HeapVisualizer.jsx'));
 const SegmentTreeVisualizer = lazy(() => import('./components/SegmentTreeVisualizer.jsx'));
 const HashTableVisualizer = lazy(() => import('./components/HashTableVisualizer.jsx'));
 const LruCacheVisualizer = lazy(() => import('./components/LruCacheVisualizer.jsx'));
+const LfuCacheVisualizer = lazy(() => import('./components/LfuCacheVisualizer.jsx'));
 const GraphVisualizer = lazy(() => import('./components/GraphVisualizer.jsx'));
 const SccVisualizer = lazy(() => import('./components/SccVisualizer.jsx'));
+const MaxFlowVisualizer = lazy(() => import('./components/MaxFlowVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -26,6 +28,7 @@ const HuffmanVisualizer = lazy(() => import('./components/HuffmanVisualizer.jsx'
 const SuffixArrayVisualizer = lazy(() => import('./components/SuffixArrayVisualizer.jsx'));
 const DPVisualizer = lazy(() => import('./components/DPVisualizer.jsx'));
 const BacktrackingVisualizer = lazy(() => import('./components/BacktrackingVisualizer.jsx'));
+const SudokuVisualizer = lazy(() => import('./components/SudokuVisualizer.jsx'));
 const ArrayVisualizer = lazy(() => import('./components/ArrayVisualizer.jsx'));
 const SkipListVisualizer = lazy(() => import('./components/SkipListVisualizer.jsx'));
 const FocusQuizVisualizer = lazy(() => import('./components/FocusQuizVisualizer.jsx'));
@@ -59,8 +62,10 @@ const MODULES = [
   { key: 'segmenttree', label: 'Segment Tree', Component: SegmentTreeVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
+  { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'scc', label: 'SCC', Component: SccVisualizer },
+  { key: 'maxflow', label: 'Max Flow', Component: MaxFlowVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
@@ -70,6 +75,7 @@ const MODULES = [
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
+  { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'focus', label: 'Focus Quiz', Component: FocusQuizVisualizer },
@@ -100,8 +106,10 @@ const INPUT_MODULES = new Set([
   'segmenttree',
   'hash',
   'lru',
+  'lfu',
   'graph',
   'scc',
+  'maxflow',
   'pathfinding',
   'avl',
   'rbt',
@@ -111,6 +119,7 @@ const INPUT_MODULES = new Set([
   'suffixarray',
   'dp',
   'backtracking',
+  'sudoku',
   'search',
 ]);
 

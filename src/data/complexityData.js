@@ -57,6 +57,7 @@ export const COMPLEXITY_DATA = {
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
+    maxflow:       { label: 'Max Flow (Edmonds-Karp)', time: { best: 'O(V·E²)', average: 'O(V·E²)', worst: 'O(V·E²)' }, space: 'O(V + E)', note: 'BFS finds each augmenting path; every augmentation saturates at least one edge, so there are O(V·E) of them.' },
   },
   pathfinding: {
     astar:         { label: 'A*',            time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Open + closed sets hold the frontier.' },
@@ -91,13 +92,15 @@ export const COMPLEXITY_DATA = {
     suffixarray: { label: 'Suffix Array', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n² log n)' }, space: 'O(n)', note: 'Naive sort compares suffixes; prefix-doubling builds it in O(n log n).' },
     huffman: { label: 'Huffman Coding', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' }, space: 'O(n)', note: 'Heap merges; n is the number of distinct characters.' },
   },
-  backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' } },
+  backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' },
+                  sudoku: { label: 'Sudoku Solver', time: 'O(9^m)', space: 'O(m)', note: 'm = empty cells (52 in the demo); each cell tries up to 9 digits. MRV picks the most constrained cell first, which prunes the search hard.' } },
   // Phase 17: the design doc's §A8 entries are shorthand
   // ({best, average, worst, note}); they are written here in the
   // file's established shape (label, time, space, note) so the
   // ComplexityCard renders them — the time values and notes are
   // verbatim from §A8.
   lru:        { lru:        { label: 'LRU Cache',   time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' }, space: 'O(capacity)', note: 'Hash map + doubly linked list: get and put are O(1); worst case is O(capacity) only if the list is walked, which it is not.' } },
+  lfu:        { lfu:        { label: 'LFU Cache',   time: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' }, space: 'O(capacity)', note: 'Hash maps + frequency lists: get and put are O(1); eviction is the lowest frequency, ties broken by least-recently-used.' } },
   btree:      { btree:      { label: 'B-Tree',      time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'Height is log_t(n); every level is a binary search inside a node of at most 3 keys.' },
               search:     { label: 'B-Tree Search', time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'One node per level; height is log_t(n).' },
               delete:     { label: 'B-Tree Delete', time: { best: 'O(log n)', average: 'O(log n)', worst: 'O(log n)' }, space: 'O(n)', note: 'Walk down once; borrow or merge is O(1) nodes per level.' } },
