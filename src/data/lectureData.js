@@ -526,7 +526,350 @@ export const LECTURE_DATA = {
     ],
   },
 
-  // Phase 25: advanced trees — after the 'segmenttree' module.
+  // Phase 26: range queries v2 — after the 'segmenttree' module.
+  sqrtdecomp: {
+    title: 'Sqrt Decomposition',
+    slides: [
+      {
+        title: 'What sqrt decomposition is',
+        body: 'Sqrt decomposition answers range queries with a deliberately simple idea: split the array into blocks of about √n and store one aggregate per block — the sum, the minimum, whatever the query needs. A range query then adds the whole blocks inside the range by their block sums and only walks element by element through the two partial blocks at the ends. A point update rewrites one element and adjusts its block sum by the delta, so it costs O(1). It is slower than a segment tree (O(√n) vs O(log n) per query) but far less code — and the block idea is the same one Mo\'s algorithm and sqrt-decomposition tricks build on.',
+        bullets: [
+          'Blocks of ⌈√n⌉ with one aggregate (sum, min, …) each.',
+          'Query: whole blocks by block sum, partial blocks element by element.',
+          'Update: rewrite one element, adjust its block sum by the delta — O(1).',
+          'Simpler than a segment tree; slower per query (O(√n) vs O(log n)).',
+        ],
+      },
+      {
+        title: 'Blocks and block sums',
+        body: 'For [3, 1, 4, 1, 5, 9, 2, 6] with n = 8, the block size is ⌈√8⌉ = 3: block 0 is indices 0–2, block 1 is indices 3–5, block 2 is indices 6–7. The last block is short — only 2 elements — and that is fine, it is still one sum. The block sums are 3 + 1 + 4 = 8, 1 + 5 + 9 = 15, and 2 + 6 = 8: [8, 15, 8]. Building is O(n): one pass that adds each element to its block sum.',
+        bullets: [
+          'Block size ⌈√n⌉ = 3 for n = 8; blocks [0–2], [3–5], [6–7].',
+          'Block sums [8, 15, 8]: 3+1+4, 1+5+9, 2+6.',
+          'The last block may be short — still one sum.',
+          'Build is O(n): one pass over the array.',
+        ],
+        tryIt: { module: 'sqrtdecomp', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'How a query works',
+        body: 'To answer [2, 6]: index 2 is the tail of block 0, so it is a partial block — add a[2] = 4 directly. Indices 3–5 are the whole of block 1 — add its block sum, 15, without looking inside. Index 6 is the head of block 2, another partial block — add a[6] = 2. Total: 4 + 15 + 2 = 21. A query touches at most two partial blocks (up to 2√n elements) plus the whole blocks between them (at most √n blocks), so it is O(√n).',
+        bullets: [
+          '[2, 6] = a[2] + block 1 + a[6] = 4 + 15 + 2 = 21.',
+          'Partial blocks: add elements. Whole blocks: add the block sum.',
+          'At most two partial blocks and √n whole blocks per query.',
+          'Time: O(√n).',
+        ],
+        tryIt: { module: 'sqrtdecomp', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'How an update works',
+        body: 'To change a[3] from 1 to 7: write 7 into the array, then adjust block 1 by the delta (+6) — its sum goes from 15 to 21. The other two block sums are untouched, and no other element moves. That is the whole update: O(1). Run the same query [2, 6] afterwards and it is now 4 + 21 + 2 = 27. If you recomputed the block sum from scratch instead of adding the delta, the update would cost O(√n) — the delta is what makes it constant time.',
+        bullets: [
+          'a[3] = 7 (was 1): delta +6, block 1 sum 15 → 21.',
+          'Other blocks untouched; nothing else moves.',
+          'Query [2, 6] afterwards: 4 + 21 + 2 = 27.',
+          'The delta trick is what makes the update O(1).',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Build is O(n), a query is O(√n), an update is O(1) with the delta, and the memory is O(n) for the array plus O(√n) block sums. Compare with a segment tree: O(log n) per query and update, but more code and a 2n array. Use sqrt decomposition when the queries are simple, the code must stay short, or the operation is not easily expressed as a tree (range mode, for example, is a classic sqrt-decomposition problem). When the data never changes, a prefix sum answers in O(1) and is simpler still.',
+        bullets: [
+          'Build O(n), query O(√n), update O(1), memory O(n).',
+          'Segment tree: O(log n) per query — faster, more code.',
+          'Good for simple queries and operations that resist a tree.',
+          'Static data → prefix sums (O(1) query) instead.',
+        ],
+      },
+    ],
+  },
+  mos: {
+    title: "Mo's Algorithm",
+    slides: [
+      {
+        title: "What Mo's algorithm is",
+        body: "Mo's algorithm answers many range queries offline — all the ranges are known before you start. The trick is to sort the queries so that one sliding window can travel from one query to the next with as few moves as possible, adding or removing one element at either end per move. A frequency map over the window keeps the answer (distinct count, mode, and similar) up to date in O(1) per move. It never builds a tree or a table: the whole algorithm is a sort plus a window.",
+        bullets: [
+          'Offline: all queries known up front.',
+          'Sort the queries, then slide one window between them.',
+          'One add/remove per move; a frequency map tracks the answer.',
+          'No tree, no table — a sort plus a window.',
+        ],
+      },
+      {
+        title: 'Sorting the queries',
+        body: 'With block size 3, sort by the block of the left bound; inside a block, sort by the right bound — ascending in even blocks, descending in odd blocks (the odd-even trick). For the demo queries (4,7), (0,3), (1,6), (2,5) in input order: (0,3), (1,6) and (2,5) have l in block 0, (4,7) has l in block 1. Inside block 0 the right ends ascend: (0,3), (2,5), (1,6). Block 1 comes last: (4,7). In input-order indices the processing order is [1, 3, 2, 0].',
+        bullets: [
+          'Sort by block of l; r ascending in even blocks, descending in odd.',
+          'Demo: (0,3), (2,5), (1,6), (4,7) — indices [1, 3, 2, 0].',
+          'The input order is deliberately unsorted so the sort does visible work.',
+          'Odd-even keeps the right end from sweeping back between blocks.',
+        ],
+        tryIt: { module: 'mos', input: '1,2,1,3,2,1,4,2' },
+      },
+      {
+        title: 'Sliding the window',
+        body: 'The window starts empty, [0, −1]. To reach (0,3) add a[0], a[1], a[2], a[3] at the right — 4 moves, distinct 3. To reach (2,5) add a[4], a[5] at the right, then remove a[0], a[1] at the left — 4 more moves, distinct 3. To reach (1,6) add a[1] at the left and a[6] at the right — 2 moves, distinct 4. To reach (4,7) add a[7] at the right, then remove a[1], a[2], a[3] at the left — 4 moves, distinct 3. Total: 14 moves for 4 queries.',
+        bullets: [
+          '(0,3): 4 adds right → distinct 3.',
+          '(2,5): 2 adds right, 2 removes left → distinct 3.',
+          '(1,6): 1 add left, 1 add right → distinct 4.',
+          '(4,7): 1 add right, 3 removes left → distinct 3. Total 14 moves.',
+        ],
+        tryIt: { module: 'mos', input: '1,2,1,3,2,1,4,2' },
+      },
+      {
+        title: 'The frequency map',
+        body: 'The window [1, 6] holds 2, 1, 3, 2, 1, 4. The frequency map is 1×2, 2×2, 3×1, 4×1 — four keys, so the distinct count is 4. Adding an element increments its counter (a new key means distinct + 1); removing decrements it (a counter reaching 0 means distinct − 1). The map is the whole query answer: the window itself is just the interval, and the map is what you read the answer from. The same idea answers other questions — the mode (the most frequent key), or how many values appear exactly twice.',
+        bullets: [
+          'Window [1, 6] → 1×2, 2×2, 3×1, 4×1 → distinct 4.',
+          'Add: counter + 1 (new key → distinct + 1).',
+          'Remove: counter − 1 (key hits 0 → distinct − 1).',
+          'The map answers distinct count, mode, and more.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'With block size √n, the total movement is O((n + q)√n) for q queries over n elements — each move is O(1) with the frequency map, and the sort costs O(q log q). It is slower than a segment tree for a handful of queries, but it shines when there are many queries and the answer is a property of the multiset (distinct count, mode) that no tree stores cheaply. The hard limit: it is offline only. If the queries arrive one at a time, you cannot sort them — use a segment tree or a sqrt decomposition instead.',
+        bullets: [
+          'Total: O((n + q)√n) moves, O(1) per move, sort O(q log q).',
+          'Best for many queries about the multiset (distinct, mode).',
+          'Offline only — queries must all be known up front.',
+          'Online queries → segment tree or sqrt decomposition.',
+        ],
+      },
+    ],
+  },
+  sparsetable: {
+    title: 'Sparse Table',
+    slides: [
+      {
+        title: 'What a sparse table is',
+        body: 'A sparse table precomputes the answer for every interval whose length is a power of two: st[k][i] is the minimum (or maximum, or GCD) over [i, i + 2^k). Building takes O(n log n) — one level per k, each level one pass. Then any query [l, r] is answered in O(1): take k = ⌊log2(len)⌋ and return min(st[k][l], st[k][r − 2^k + 1]) — two overlapping intervals that cover the range exactly. The overlap is the catch: it only works for operations where doing the same part twice changes nothing.',
+        bullets: [
+          'st[k][i] = the aggregate over [i, i + 2^k).',
+          'Build O(n log n); query O(1) with two overlapping intervals.',
+          'k = ⌊log2(len)⌋; intervals [l, l + 2^k − 1] and [r − 2^k + 1, r].',
+          'Only idempotent operations: min, max, GCD — not sum.',
+        ],
+      },
+      {
+        title: 'Building the levels',
+        body: 'For [3, 1, 4, 1, 5, 9, 2, 6]: st[0] is the array itself. st[1][i] = min(a[i], a[i+1]): [1, 1, 1, 1, 5, 2, 2]. st[2][i] = min(st[1][i], st[1][i+2]): [1, 1, 1, 1, 2]. st[3][0] = min(st[2][0], st[2][4]) = min(1, 2) = 1. Each level halves in length (8, 7, 5, 1), so the whole table holds n log n numbers — the O(n log n) memory is the price of O(1) queries.',
+        bullets: [
+          'st[0] = [3, 1, 4, 1, 5, 9, 2, 6].',
+          'st[1] = [1, 1, 1, 1, 5, 2, 2]; st[2] = [1, 1, 1, 1, 2]; st[3] = [1].',
+          'st[k][i] = min(st[k−1][i], st[k−1][i + 2^(k−1)]).',
+          'Memory O(n log n) — the price of O(1) queries.',
+        ],
+        tryIt: { module: 'sparsetable', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Answering a query',
+        body: 'Query [2, 6]: the length is 5, so k = 2 (2² = 4). The two intervals are [2, 5] and [3, 6]. Their minima are st[2][2] = 1 and st[2][3] = 1, so the answer is min(1, 1) = 1. The intervals overlap on [3, 5] — that overlap is exactly why the operation must be idempotent: the 1 at index 3 is counted in both intervals, and min(1, 1) is still 1. A sum would count it twice and give the wrong answer.',
+        bullets: [
+          '[2, 6]: length 5, k = 2, intervals [2, 5] and [3, 6].',
+          'min(st[2][2], st[2][3]) = min(1, 1) = 1.',
+          'The intervals overlap on [3, 5] — harmless for min.',
+          'A sum would double-count the overlap.',
+        ],
+        tryIt: { module: 'sparsetable', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'The coinciding-intervals edge case',
+        body: 'Query [0, 7]: the length is 8, so k = 3 and 2³ = 8. Both intervals are [0, 7] — they coincide exactly, and the overlap is total. The answer is st[3][0] = 1 either way. This is the edge case to remember when you implement it: the second interval starts at r − 2^k + 1 = 0, the same as the first, and nothing breaks — but it is also the clearest proof that the method only works for idempotent operations, because here the entire range is counted twice.',
+        bullets: [
+          '[0, 7]: length 8, k = 3, both intervals [0, 7].',
+          'The overlap is total — min is still 1.',
+          'Second interval starts at r − 2^k + 1 = 0.',
+          'The clearest proof that only idempotent operations work.',
+        ],
+      },
+      {
+        title: 'Complexity & limits',
+        body: 'Build O(n log n), query O(1), memory O(n log n). Compare with a segment tree: O(log n) per query, O(n) memory, and it handles updates — a sparse table cannot be updated without rebuilding, so it is for static data only. Compare with sqrt decomposition: O(√n) per query, O(n) memory, updates O(1). Use a sparse table when the data never changes, the queries are range minima/maxima/GCD, and there are so many of them that O(1) per query matters — classic examples are LCA via Euler tour + RMQ, and offline range-minimum benchmarks.',
+        bullets: [
+          'Build O(n log n), query O(1), memory O(n log n).',
+          'Static data only — no updates without a rebuild.',
+          'Segment tree: O(log n) query, O(n) memory, updates work.',
+          'Classic use: LCA via Euler tour + RMQ.',
+        ],
+      },
+    ],
+  },
+  // Phase 27: range queries v3 — after the 'sparsetable' module.
+  lazyseg: {
+    title: 'Lazy Segment Tree',
+    slides: [
+      {
+        title: 'What lazy propagation is',
+        body: 'A plain segment tree answers a range query in O(log n), but a range update that rewrites every leaf in the range costs O(n) — the update has to visit the leaves. Lazy propagation fixes that with one idea: when an update fully covers a node, update that node in place (its sum grows by add × segment length) and leave a lazy tag on it, then stop — do not visit the children at all. The tag is a promise: "my children are all add behind". It is pushed down only when a later operation actually needs the children. A query that meets a tagged node just uses its (already correct) sum.',
+        bullets: [
+          'A fully covered node is updated in place and tagged; the children are never visited.',
+          'The tag is pushed down only when a later operation needs the children.',
+          'A query meeting a tagged node uses its sum directly.',
+          'Range update and range query both become O(log n).',
+        ],
+      },
+      {
+        title: 'The demo update: +10 to [2, 5]',
+        body: 'On [1, 2, 3, 4, 5, 6, 7, 8] the tree has root 36, [0, 3] = 10 and [4, 7] = 26. Adding +10 to [2, 5] descends from the root: node 2 ([0, 3]) is only partly in range, so it descends to node 5 ([2, 3]), which is fully inside — sum 7 → 27, lazy 10. Node 3 ([4, 7]) is partly in range, so it descends to node 6 ([4, 5]), fully inside — sum 11 → 31, lazy 10. Nodes 4 and 7 are outside the range and are never touched. The pulls on the way back up are node 2 → 30 (3 + 27), node 3 → 46 (31 + 15), root → 76.',
+        bullets: [
+          'FULL nodes: 5 ([2,3]: 7 → 27, lazy 10) and 6 ([4,5]: 11 → 31, lazy 10).',
+          'Pulls: node 2 → 30, node 3 → 46, root → 76.',
+          'Nodes 4 and 7 are outside [2, 5] and are never touched.',
+          'The array is now [1, 2, 13, 14, 15, 16, 7, 8].',
+        ],
+        tryIt: { module: 'lazyseg', input: '1,2,3,4,5,6,7,8' },
+      },
+      {
+        title: 'Pushing a tag down',
+        body: 'A lazy tag is a debt. When an operation descends into a tagged node, it first pushes the tag: each child\'s sum grows by tag × child length and each child\'s own lazy tag grows by tag, then the parent\'s tag is cleared to 0. The push is what makes the children correct again — until the push, the children still hold their old sums and the parent holds the only correct total. In the demo the tags on nodes 5 and 6 are never pushed during the two queries, because both queries are answered by the tagged nodes themselves without descending into them.',
+        bullets: [
+          'Push: child sum += tag × child length; child lazy += tag; parent lazy = 0.',
+          'Until the push, only the tagged node holds the correct sum.',
+          'The demo queries never push — nodes 5 and 6 answer them directly.',
+          'Forgetting to push before descending is the classic lazy-tree bug.',
+        ],
+      },
+      {
+        title: 'Answering the demo queries',
+        body: 'Query sum [0, 7] is the whole array, so it is answered by the root alone: 76. Query sum [2, 5] is exactly nodes 5 ([2, 3]) and 6 ([4, 5]) — both are fully inside the range, so their sums are added: 27 + 31 = 58. Neither query descends below a tagged node, which is the whole point: the lazy tags did the work at update time, and the queries reap it. If the query had been [2, 4] instead, it would have descended into node 5 (pushing its tag first) and node 6, visiting three nodes instead of two.',
+        bullets: [
+          'sum [0, 7] = 76 — answered by the root alone.',
+          'sum [2, 5] = 27 + 31 = 58 — nodes 5 and 6.',
+          'Neither query descends below a tagged node.',
+          'A narrower query would push first, then descend.',
+        ],
+        tryIt: { module: 'lazyseg', input: '1,2,3,4,5,6,7,8' },
+      },
+      {
+        title: 'Complexity & limits',
+        body: 'Build O(n), range update O(log n), range query O(log n), memory O(n) — the tree plus one lazy tag per node. Lazy propagation works for any operation that distributes over the segment: range add with range sum (the demo), range add with range min/max, range assign with range sum. It does not work when the update does not distribute — for example a range "set to x" combined with a range sum needs a different lazy value (an assignment flag, not an addition), and a range multiply needs care with the existing tags. The segment tree beats sqrt decomposition (O(log n) vs O(√n)) at the cost of more code — and the lazy version is the one interviewers ask for.',
+        bullets: [
+          'Build O(n); range update and query O(log n); memory O(n).',
+          'Works when the update distributes over the segment (add, assign-with-flag, multiply).',
+          'Segment tree beats sqrt decomposition (O(log n) vs O(√n)) with more code.',
+          'The lazy version is the one interviewers ask for.',
+        ],
+      },
+    ],
+  },
+  pstkth: {
+    title: 'Persistent Segment Tree: K-th Smallest',
+    slides: [
+      {
+        title: 'One version per prefix',
+        body: 'A persistent segment tree keeps every version of the tree: version i is the tree over the first i elements. Building version i from version i−1 copies only the O(log n) nodes on the path to the new element and shares all the rest — so n versions cost O(n log n) nodes instead of O(n²). On the demo [3, 1, 4, 1, 5, 9, 2, 6] the values compress to [1, 2, 3, 4, 5, 6, 9] (7 distinct values, so the tree has 7 leaves), the version roots are [0, 1, 5, 9, 13, 17, 21, 24, 28], and the whole structure holds 32 nodes. Version 8 — the tree over the whole array — has 13 nodes.',
+        bullets: [
+          'Version i = the tree over the first i elements.',
+          'Each update copies O(log n) nodes on the path; the rest is shared.',
+          'Demo roots: [0, 1, 5, 9, 13, 17, 21, 24, 28]; 32 nodes total.',
+          'Version 8 has 13 nodes; the values compress to [1, 2, 3, 4, 5, 6, 9].',
+        ],
+      },
+      {
+        title: 'The k-th smallest trick',
+        body: 'The k-th smallest in [l, r] is found by walking two versions side by side: version r+1 (the prefix up to r) and version l (the prefix before l). At each node, leftCount = count(left[v]) − count(left[u]) is how many elements of [l, r] fall in the left half. If k ≤ leftCount, the answer is in the left half — go left with k unchanged. Otherwise it is in the right half — go right with k − leftCount. One level per step, O(log n) steps, and the walk never visits a node outside the two versions.',
+        bullets: [
+          'Walk versions r+1 and l side by side.',
+          'leftCount = count(left[v]) − count(left[u]).',
+          'k ≤ leftCount → go left; else go right with k − leftCount.',
+          'O(log n) steps; the left version is never drawn, only subtracted.',
+        ],
+        tryIt: { module: 'pstkth', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Demo query 1: 3rd smallest in [1, 5]',
+        body: 'The range [1, 5] is [1, 4, 1, 5, 9], so the walk uses versions 6 and 1. At the root [1, 9], leftCount = 3 (the values 1, 4, 1 fall in [1, 4]) and k = 3 — k ≤ 3, so go left with k = 3. At [1, 4], leftCount = 2 (the values 1, 1 fall in [1, 2]) and k = 3 — k > 2, so go right with k = 3 − 2 = 1. At [3, 4], leftCount = 0, so go right again with k = 1 — the leaf [4, 4] is the answer: 4. Sorted, [1, 5] is [1, 1, 4, 5, 9], whose 3rd element is indeed 4.',
+        bullets: [
+          'Walk versions 6 and 1: (0,6,left=3) → (0,3,left=2) → (2,3,left=0).',
+          'Root: k = 3 ≤ leftCount 3 → go left.',
+          '[1, 4]: k = 3 > leftCount 2 → go right, k = 1.',
+          'Leaf [4, 4] → the 3rd smallest is 4.',
+        ],
+      },
+      {
+        title: 'Demo query 2: 6th smallest in [0, 7]',
+        body: 'The whole array sorted is [1, 1, 2, 3, 4, 5, 6, 9], so the 6th smallest is 5 — the walk confirms it. The walk uses versions 8 and 0 (the empty version). At the root [1, 9], leftCount = 5 (five elements fall in [1, 4]) and k = 6 — k > 5, so go right with k = 6 − 5 = 1. At [5, 9], leftCount = 2 and k = 1 — go left. At [5, 6], leftCount = 1 and k = 1 — go left again, to the leaf [5, 5]. The answer is 5.',
+        bullets: [
+          'Walk versions 8 and 0: (0,6,left=5) → (4,6,left=2) → (4,5,left=1).',
+          'Root: k = 6 > leftCount 5 → go right, k = 1.',
+          '[5, 9]: k = 1 ≤ leftCount 2 → go left; [5, 6]: k = 1 ≤ 1 → go left.',
+          'Leaf [5, 5] → the 6th smallest is 5.',
+        ],
+        tryIt: { module: 'pstkth', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'Build is O(n log n) time and nodes; each k-th query is O(log n). The same two-version trick answers other questions: the count of elements ≤ x in [l, r] (walk down accumulating left counts), the median (k = half the length), and the k-th smallest with point updates (a Fenwick tree of persistent segment trees — the classic "dynamic k-th" structure). The price is memory: O((n + q) log n) nodes, which is why the demo\'s 8 elements already need 32 nodes. In interviews the k-th smallest in a static range is the canonical persistent-segment-tree question — know the leftCount subtraction cold.',
+        bullets: [
+          'Build O(n log n); k-th query O(log n); memory O((n + q) log n).',
+          'Same trick: count ≤ x, median, k-th with updates (Fenwick of PSTs).',
+          'The price is memory — 8 elements already need 32 nodes.',
+          'The canonical persistent-segment-tree interview question.',
+        ],
+      },
+    ],
+  },
+  sqrtdecomp2: {
+    title: 'Sqrt Decomposition v2',
+    slides: [
+      {
+        title: 'Range add with lazy tags per block',
+        body: 'Sqrt decomposition v1 did range sums with point updates. v2 does range adds with a lazy tag per block: a partial block is updated element by element and its block min recomputed; a fully covered block is never touched element by element — it only gets lazy[b] += x and blockMin[b] += x. The stored values in a fully covered block go stale, so the visualizer shows the TRUE values (stored + lazy[block]). The query is a range minimum: the min of the partial elements (plus their block\'s lazy tag) and the fully covered blocks\' block mins.',
+        bullets: [
+          'Partial block: update elements, recompute the block min.',
+          'Fully covered block: lazy[b] += x, blockMin[b] += x — no element touched.',
+          'True value = stored + lazy[block]; stored values go stale on purpose.',
+          'Range min: partial elements + lazy, and whole-block block mins.',
+        ],
+      },
+      {
+        title: 'The demo update: +2 to [1, 7]',
+        body: 'On [3, 1, 4, 1, 5, 9, 2, 6] with block size 3, the block mins start at [1, 1, 2] and all lazy tags are 0. Adding +2 to [1, 7]: block 0 is partial (indices 1 and 2 grow by 2; a[0] = 3 is outside the range), so its stored block becomes [3, 3, 6] and its min becomes 3. Block 1 (indices 3, 4, 5) is fully covered — lazy[1] becomes 2 and blockMin[1] becomes 1 + 2 = 3. Block 2 is partial (indices 6 and 7 grow by 2), so its stored block becomes [4, 8] and its min becomes 4. Block mins after: [3, 3, 4]; lazy [0, 2, 0].',
+        bullets: [
+          'Block 0 partial: a[1], a[2] += 2 — stored [3, 3, 6], min 3.',
+          'Block 1 fully covered: lazy[1] = 2, min 1 → 3.',
+          'Block 2 partial: a[6], a[7] += 2 — stored [4, 8], min 4.',
+          'Block mins after: [3, 3, 4]; lazy [0, 2, 0].',
+        ],
+        tryIt: { module: 'sqrtdecomp2', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Stored vs true values',
+        body: 'After the update the stored array is [3, 3, 6, 1, 5, 9, 4, 8] — block 1 still reads [1, 5, 9] because it was never touched element by element. The true array is [3, 3, 6, 3, 7, 11, 4, 8]: a[3] is 1 + 2 = 3, a[4] is 5 + 2 = 7, a[5] is 9 + 2 = 11, each the stored value plus lazy[1] = 2. This is the same idea as the lazy segment tree, one level simpler: the tag lives on the block, not on a tree node, and it is applied when the value is read, not when the block is written.',
+        bullets: [
+          'Stored: [3, 3, 6, 1, 5, 9, 4, 8] — block 1 still reads [1, 5, 9].',
+          'True: [3, 3, 6, 3, 7, 11, 4, 8] — stored + lazy[block].',
+          'The tag is applied when the value is read, not when written.',
+          'Same idea as the lazy segment tree, one level simpler.',
+        ],
+      },
+      {
+        title: 'Answering the demo queries',
+        body: 'Query min [0, 7]: block 0 is partial (elements 0, 1, 2 → true values 3, 3, 6, min 3), block 1 is fully covered (block min 3), block 2 is partial (elements 6, 7 → true values 4, 8, min 4) — the answer is min(3, 3, 4) = 3. Query min [4, 7]: block 1 is partial (elements 4, 5 → true values 7, 11, min 7) and block 2 is partial (elements 6, 7 → 4, 8, min 4) — the answer is min(7, 4) = 4. The 3 at a[0] and a[1] never enters the second query: a range query only ever looks inside its own range.',
+        bullets: [
+          'min [0, 7] = min(3, 3, 4) = 3.',
+          'min [4, 7] = min(7, 4) = 4.',
+          'Partial blocks use true values (stored + lazy).',
+          'A range query only looks inside its own range.',
+        ],
+        tryIt: { module: 'sqrtdecomp2', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Complexity & limits',
+        body: 'Range add O(√n) — at most two partial blocks (≤ 2√n elements) plus O(√n) fully covered blocks, each O(1) to tag. Range min O(√n) for the same reason. Memory O(n). Compare with the lazy segment tree: O(log n) per operation, more code, and the tags live on tree nodes instead of blocks. Compare with v1 (range sum, point update): the point update was O(1) because it touched one element; the range add needs the lazy tag to stay O(√n). The block size is still ⌈√n⌉ — the same balance that makes both the partial work and the block count √n.',
+        bullets: [
+          'Range add and range min: O(√n); memory O(n).',
+          'Lazy segment tree: O(log n) per operation, more code.',
+          'v1 point update was O(1); the range add needs the lazy tag to stay O(√n).',
+          'Block size stays ⌈√n⌉ — partial work and block count both √n.',
+        ],
+      },
+    ],
+  },
   hld: {
     title: 'Heavy-Light Decomposition',
     slides: [
@@ -1538,6 +1881,60 @@ export const LECTURE_DATA = {
       },
     ],
   },
+  suffixtrie: {
+    title: 'Suffix Trie',
+    slides: [
+      {
+        title: 'What a suffix trie is',
+        body: 'Take a word and insert every one of its suffixes into a single trie — that is the suffix trie. Each root-to-node path spells a prefix of some suffix, which is just a substring of the word. For "ababa" the trie has 10 nodes (root + 9): it holds all 9 distinct non-empty substrings, and every substring query becomes a walk down the tree.',
+        bullets: [
+          'One trie holding every suffix of the word.',
+          'Every root-to-node path is a substring.',
+          'Demo: "ababa" → 10 nodes, 9 distinct substrings.',
+        ],
+        tryIt: { module: 'suffixtrie', input: 'ababa' },
+      },
+      {
+        title: 'Inserting suffixes',
+        body: 'Insert the suffixes one at a time, longest first. Suffix 0 ("ababa") builds a chain of 5 new nodes; suffix 1 ("baba") branches off the root on "b" and builds 4 more. Each insertion walks the existing trie and creates only the nodes it is missing — shared prefixes are never duplicated.',
+        bullets: [
+          'Insert suffixes longest-first, one node per character.',
+          'Create only missing nodes; reuse shared prefixes.',
+          'Demo: suffix 0 creates 5 nodes, suffix 1 creates 4.',
+        ],
+        tryIt: { module: 'suffixtrie', input: 'ababa' },
+      },
+      {
+        title: 'Suffixes that add nothing',
+        body: 'Suffixes 2 ("aba"), 3 ("ba") and 4 ("a") create no new nodes at all — their paths already exist, because each is a prefix of an earlier suffix. "aba" is a prefix of "ababa", "ba" is a prefix of "baba", and "a" is a prefix of both. The trace marks these steps "already present": the trie is complete after two insertions.',
+        bullets: [
+          'A suffix that is a prefix of an earlier suffix adds nothing.',
+          'Demo: suffixes 2, 3, 4 are "already present".',
+          'The trie is complete after suffixes 0 and 1.',
+        ],
+        tryIt: { module: 'suffixtrie', input: 'ababa' },
+      },
+      {
+        title: 'What it is good for',
+        body: 'Substring search becomes a walk: follow the pattern\'s characters from the root — if you fall off the trie, the pattern is absent; if you reach a node, it occurs. Counting distinct substrings is just counting non-root nodes (9 for "ababa"), and the longest repeated substring is the deepest node with more than one suffix passing through it.',
+        bullets: [
+          'Substring search in O(m) — one walk down the trie.',
+          'Distinct substrings = non-root nodes.',
+          'Deepest shared node = longest repeated substring.',
+        ],
+        tryIt: { module: 'suffixtrie', input: 'ababa' },
+      },
+      {
+        title: 'Complexity & the catch',
+        body: 'Building costs O(n²) time and space in the worst case — a word with all-distinct substrings, like "abcde", needs 1 + 5 + 4 + 3 + 2 + 1 = 16 nodes for 5 letters. That quadratic blow-up is why real systems compress it: a suffix tree merges chains into single edges, and a suffix automaton merges equivalent states (the SAM of "ababc" needs just 6 states). The trie is the idea; the tree and the automaton are the engineering.',
+        bullets: [
+          'Worst case O(n²) nodes — one per substring-prefix.',
+          'Suffix tree: compress chains into single edges.',
+          'Suffix automaton: merge equivalent states (6 for "ababc").',
+        ],
+      },
+    ],
+  },
 
   string: {
     title: 'String Matching',
@@ -1677,6 +2074,224 @@ export const LECTURE_DATA = {
           'Text search, genomics, compression, plagiarism detection.',
           'Build once, search many times.',
           'Same information as a suffix tree, in a plain array.',
+        ],
+      },
+    ],
+  },
+
+  // Suffix Automaton (Phase 26) — module key 'sam'; demo
+  // 'baaba': 7 states, one clone (state 4 of state 2), 11
+  // distinct substrings.
+  sam: {
+    title: 'Suffix Automaton',
+    slides: [
+      {
+        title: 'What a suffix automaton is',
+        body: "A suffix automaton (SAM) is the smallest automaton that recognises every substring of a word. It has one state per set of end positions: two substrings share a state exactly when they end at the same positions in the word. For 'baaba' the automaton has just 7 states, yet it recognises all 11 distinct substrings — a trie of the same substrings would need far more. The root is the empty string; every other state has a longest string and a length interval.",
+        bullets: [
+          'Smallest automaton recognising every substring.',
+          "One state per set of end positions — 'baaba' needs 7 states.",
+          'Every state has a longest string and a len interval.',
+        ],
+        tryIt: { module: 'sam', input: 'baaba' },
+      },
+      {
+        title: 'Extending one character at a time',
+        body: "A SAM is built by extending one character at a time: each new character adds one new state for the whole prefix so far, plus transitions from the states that lack one. The new state's suffix link points to the state of its longest proper suffix that is itself a state. For 'baaba', the first two characters just add states 1 ('b') and 2 ('ba'), both linking back to the root — nothing interesting happens until the pattern repeats.",
+        bullets: [
+          'One new state per character, for the whole prefix.',
+          'Transitions are added from every state that lacks one.',
+          'The suffix link points to the longest proper suffix state.',
+        ],
+      },
+      {
+        title: 'The clone: when a split is needed',
+        body: "The teaching moment in 'baaba' is the 3rd character, 'a'. The split needs a state of length 1 for 'a', but state 2 ('ba', len 2) is too long — so the automaton clones state 2 into state 4, a copy of its transitions with len 1. States 2 and 3 then link to the clone instead of the root. A clone is never a new substring: it just separates two endpos sets that used to share a state. Clones are why a SAM stays linear — at most 2n − 1 states for a word of length n.",
+        bullets: [
+          "3rd 'a': state 2 ('ba', len 2) is too long for the split.",
+          'Clone state 4 copies state 2 with len 1; states 2 and 3 link to it.',
+          'A clone adds no new substring — it separates endpos sets.',
+        ],
+      },
+      {
+        title: 'Counting distinct substrings',
+        body: "Each state contributes exactly len[v] − len[link[v]] distinct substrings: the lengths in the interval (len[link[v]], len[v]] all end at the state's positions and nowhere else. Summing over all states gives the distinct-substring count with no enumeration: for 'baaba' the contributions are 1, 1, 2, 1, 3, 3 — 11 in total. State 6 ('baaba', link 2 'ba') contributes 5 − 2 = 3: 'baaba', 'aaba', 'aba'.",
+        bullets: [
+          'State v contributes len[v] − len[link[v]] substrings.',
+          "'baaba': 1 + 1 + 2 + 1 + 3 + 3 = 11 distinct substrings.",
+          'No enumeration needed — the count falls out of the links.',
+        ],
+      },
+      {
+        title: 'Where suffix automata are used',
+        body: "Anywhere substrings are the question, a SAM is the index: counting distinct substrings, finding the longest common substring of two strings (walk one string through the other's automaton), finding the longest repeated substring, and substring search in O(m) for a pattern of length m — just follow the transitions, no backtracking. They are the compact cousin of the suffix trie and the suffix tree, and the standard tool when the text is fixed and the queries are substrings.",
+        bullets: [
+          'Distinct substrings, longest common/repeated substring.',
+          'Substring search in O(m) — follow transitions, no backtracking.',
+          'Compact cousin of the suffix trie and suffix tree.',
+        ],
+      },
+    ],
+  },
+  samlcs: {
+    title: 'Longest Common Substring',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given two strings S1 and S2, find the longest string that appears in both. The naive way compares every substring of S1 against S2 — O(n · m · min(n, m)) — but a suffix automaton turns the whole problem into a single walk: build the automaton of S1 once, then walk S2 through it and remember the longest match seen.',
+        bullets: [
+          'Longest string that is a substring of both S1 and S2.',
+          'Naive: compare every substring — far too slow.',
+          'The SAM turns it into one walk of S2.',
+        ],
+        tryIt: { module: 'samlcs', input: 'ababc,babc' },
+      },
+      {
+        title: 'Build the SAM of S1',
+        body: 'The suffix automaton of S1 recognises exactly the substrings of S1 — every path from the root is a substring, and every substring is a path. For S1 = "ababc" the automaton has just 6 states and 0 clones: each character adds one state, and no split is ever needed. Building it costs O(n).',
+        bullets: [
+          'The SAM of S1 recognises exactly the substrings of S1.',
+          'Demo: "ababc" → 6 states, 0 clones.',
+          'Build cost O(n).',
+        ],
+        tryIt: { module: 'samlcs', input: 'ababc,babc' },
+      },
+      {
+        title: 'Walk S2 through it',
+        body: 'Read S2 one character at a time, following transitions. The matched length l grows by 1 on every step that has an edge; on a miss, follow suffix links until a state with the edge is found (l drops to len[link] + 1) — or fall back to the root with l = 0. For S2 = "babc" the walk never misses: states 2 → 3 → 4 → 5, l = 1, 2, 3, 4.',
+        bullets: [
+          'Follow transitions; on a miss, take suffix links.',
+          'l grows by 1 per match, shrinks to len[link] + 1 on a miss.',
+          'Demo: the walk matches all 4 characters of "babc".',
+        ],
+        tryIt: { module: 'samlcs', input: 'ababc,babc' },
+      },
+      {
+        title: 'The best so far is the answer',
+        body: 'Keep a running best: whenever l beats it, record both the length and where the match ends. At the end of the walk, best is the length of the longest common substring, and the substring itself is the last best characters of S2. For the demo, best reaches 4 at the last character, so the LCS is "babc" — the whole of S2.',
+        bullets: [
+          'best = the longest match seen so far.',
+          'The LCS ends where best was achieved.',
+          'Demo: best = 4 at the last character → LCS "babc".',
+        ],
+        tryIt: { module: 'samlcs', input: 'ababc,babc' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'O(n + m) time and O(n) space: O(n) to build the SAM of S1, O(m) to walk S2 (the suffix-link follows amortise to O(m), the same argument as KMP). The same walk powers diff tools and plagiarism checkers (longest shared passage), and in bioinformatics the longest common substring of two DNA reads.',
+        bullets: [
+          'O(n + m) time, O(n) space.',
+          'Diff tools, plagiarism checkers, DNA reads.',
+          'The same idea finds the longest repeated substring — walk the string through its own SAM.',
+        ],
+      },
+    ],
+  },
+
+  // Palindromic Tree (Phase 26) — module key 'eertree'; demo
+  // 'ababa': 5 distinct palindromes, longest 'ababa'.
+  eertree: {
+    title: 'Palindromic Tree',
+    slides: [
+      {
+        title: 'What a palindromic tree is',
+        body: "A palindromic tree (eertree) keeps one node per distinct palindromic substring of a word, plus two roots. For 'ababa' there are just 5 distinct palindromes — 'a', 'b', 'aba', 'bab', 'ababa' — so the tree has 5 nodes plus the two roots. A next-edge adds the same character on both sides of a palindrome; a suffix link points to the longest proper palindromic suffix. The tree is built in one left-to-right pass, one step per character.",
+        bullets: [
+          'One node per distinct palindrome, plus two roots.',
+          "'ababa': 5 palindromes — a, b, aba, bab, ababa.",
+          'Next-edges add a character on both sides; suffix links point to the longest proper palindromic suffix.',
+        ],
+        tryIt: { module: 'eertree', input: 'ababa' },
+      },
+      {
+        title: 'The two roots',
+        body: "The tree has two roots because palindromes come in two parities: the length −1 root is the parent of all odd-length palindromes, and the empty (length 0) root is the parent of all even-length palindromes. The −1 root looks strange, but it makes the extension arithmetic work: adding a character c to the −1 root gives a palindrome of length 1 — a single character — with no special case. Single characters ('a', 'b') hang off the −1 root; their suffix link is the empty root.",
+        bullets: [
+          'Length −1 root: parent of odd-length palindromes.',
+          'Empty root: parent of even-length palindromes.',
+          "The −1 root makes 'c alone is a palindrome' need no special case.",
+        ],
+      },
+      {
+        title: 'Adding a character',
+        body: "To add a character c, walk suffix links from the longest suffix-palindrome until one can be extended by c on both sides — that is, the character before it in the word is also c. The new palindrome is that palindrome with c wrapped around it. For 'ababa', the 4th character 'b' extends 'a' (node 2) into 'bab' (node 5); the 5th character 'a' extends 'bab' into 'ababa' (node 6). Each step adds at most one node, so the tree has at most n + 2 nodes.",
+        bullets: [
+          'Walk suffix links until a palindrome extends by c on both sides.',
+          "'ababa': 'b' extends 'a' into 'bab'; 'a' extends 'bab' into 'ababa'.",
+          'At most one new node per character — at most n + 2 nodes.',
+        ],
+      },
+      {
+        title: 'Suffix links',
+        body: "A node's suffix link points to its longest proper palindromic suffix — the longest palindrome that is both a prefix and a suffix of it, shorter than the node itself. Node 6 ('ababa') links to node 4 ('aba'); node 4 links to node 2 ('a'); node 2 links to the empty root. The links form a chain that ends at the empty root, and the walk that finds where a new character attaches follows exactly this chain. The longest palindromic suffix of the whole word is always the last node's chain head.",
+        bullets: [
+          "Node 6 ('ababa') → 4 ('aba') → 2 ('a') → empty root.",
+          'The link chain is the walk that places each new character.',
+          'The longest suffix-palindrome is the last node added.',
+        ],
+      },
+      {
+        title: 'Where palindromic trees are used',
+        body: "Counting distinct palindromic substrings is the headline use — a naive scan would re-find the same palindrome many times, but the tree stores each once. The same structure answers the longest palindromic substring, the number of palindromic suffixes at each position, and the longest palindromic prefix, all in one linear pass. It is the palindromic counterpart of the suffix automaton: where a SAM indexes substrings, an eertree indexes palindromes.",
+        bullets: [
+          'Count distinct palindromes — each stored once, not re-found.',
+          'Longest palindromic substring, prefix, and suffix counts.',
+          'The palindromic counterpart of the suffix automaton.',
+        ],
+      },
+    ],
+  },
+
+  // Suffix Array & LCP (Phase 26) — module key 'lcpkasai';
+  // demo 'banana': SA [5, 3, 1, 0, 4, 2], LCP [0, 1, 3, 0,
+  // 0, 2], longest repeated substring 'ana'.
+  lcpkasai: {
+    title: 'Suffix Array & LCP',
+    slides: [
+      {
+        title: 'The suffix array, recap',
+        body: "The suffix array lists the starting index of every suffix, sorted alphabetically. For 'banana' it is [5, 3, 1, 0, 4, 2] — the suffixes a, ana, anana, banana, na, nana. The array on its own answers 'where does this pattern occur' by binary search, but it says nothing about how similar neighbouring suffixes are. That is what the LCP array adds: for each pair of neighbouring suffixes in sorted order, how many characters they share.",
+        bullets: [
+          "'banana' SA: [5, 3, 1, 0, 4, 2] — a, ana, anana, banana, na, nana.",
+          'The SA answers where a pattern occurs; the LCP says how similar neighbours are.',
+          'LCP[r]: shared prefix of the suffixes at ranks r and r + 1.',
+        ],
+        tryIt: { module: 'lcpkasai', input: 'banana' },
+      },
+      {
+        title: 'LCP: neighbours share prefixes',
+        body: "The LCP array records, for each pair of neighbouring suffixes in sorted order, how many characters they share. For 'banana' it is [0, 1, 3, 0, 0, 2]: 'a' and 'ana' share 1, 'ana' and 'anana' share 3, 'anana' and 'banana' share 0, 'banana' and 'na' share 0, 'na' and 'nana' share 2. The maximum, LCP[2] = 3, is the longest repeated substring of the whole word — 'ana', shared by 'anana' and 'ana'.",
+        bullets: [
+          "'banana' LCP: [0, 1, 3, 0, 0, 2]; the maximum is 3 at rank 2.",
+          'The longest repeated substring is the max LCP: "ana".',
+          'LCP[0] = 0 by convention — rank 0 has no neighbour above it.',
+        ],
+      },
+      {
+        title: 'The Kasai walk',
+        body: "Kasai's algorithm computes the whole LCP array in one walk over the suffixes in text order (i = 0..n−1), not rank order. For each i it compares suffix i with the suffix one rank above it, character by character — but it does not start from 0. It starts from h, the match length left over from the previous suffix, because the suffix at i+1 shares all but the first character of the suffix at i. For 'banana': i=0 compares 'banana' with 'anana' (0), i=1 compares 'anana' with 'ana' (3), i=2 compares 'nana' with 'na' (2).",
+        bullets: [
+          'Walk i = 0..n−1; compare suffix i with the suffix one rank above it.',
+          'Start each comparison from h, not from 0.',
+          "'banana': i=0 → 0, i=1 → 3, i=2 → 2.",
+        ],
+      },
+      {
+        title: 'Why h only drops by 1',
+        body: "The whole trick is that h never decreases by more than 1 between successive suffixes. Suffix i+1 is suffix i without its first character, so any match of length h between suffix i and its neighbour gives a match of length h−1 between suffix i+1 and its neighbour — the neighbour also lost its first character. So h drops by at most 1 per step and only grows by actual matches, which means the total number of character comparisons across the whole walk is O(n), even though a single comparison can scan far.",
+        bullets: [
+          'Suffix i+1 is suffix i minus its first character — so h−1 of the match survives.',
+          'h drops by at most 1 per step; it only grows by real matches.',
+          'Total comparisons O(n) — each character is compared at most twice.',
+        ],
+      },
+      {
+        title: 'Longest repeated substring',
+        body: "The longest repeated substring of a word is the longest common prefix of any two of its suffixes — and the longest such prefix always belongs to two neighbouring suffixes in sorted order, because neighbours are the most similar pair. So it is just the maximum of the LCP array. For 'banana' the maximum is 3 at rank 2, between 'anana' and 'ana', giving 'ana'. The same fact powers plagiarism detection (long shared substrings are neighbouring suffixes) and data compression (repeats are LCP maxima).",
+        bullets: [
+          'The longest repeated substring is the max of the LCP array.',
+          "'banana': max 3 at rank 2 → 'ana'.",
+          'Plagiarism detection and compression both read repeats off the LCP.',
         ],
       },
     ],
@@ -2394,6 +3009,60 @@ export const LECTURE_DATA = {
           'O(m) build + O(n) scan + O(z) matches.',
           'Failure follows total O(n) — each moves to a shorter suffix.',
           'Compare: naive multi-pattern search is O(n · m).',
+        ],
+      },
+    ],
+  },
+  ahocorasick2: {
+    title: 'Aho-Corasick v2: Output Links',
+    slides: [
+      {
+        title: 'One state, several matches',
+        body: 'A state can end more than one pattern. In the demo, state 5 ends "she" — but "he" also ends at the same text position, because "he" is a suffix of "she". The plain Aho-Corasick scan reports the pattern of the state it lands in; the v2 scan also reports every pattern that is a suffix of that state\'s string. Without that, "he" would be silently missed at index 3.',
+        bullets: [
+          'A state can end several patterns at once.',
+          'Demo: state 5 ends "she" and also reports "he".',
+          'Suffix patterns are matches too, not just the longest.',
+        ],
+        tryIt: { module: 'ahocorasick2', input: 'ushers,he,she,his,hers' },
+      },
+      {
+        title: 'The output link',
+        body: 'The output link of a state points to the nearest failure ancestor that ends a pattern — or to nothing, when no such ancestor exists. In the demo there is exactly one: 5 → 2, because node 5\'s failure link is node 2 ("he"), which ends a pattern. Node 9 ("hers") has failure link 3 ("s"), which ends no pattern, so it has no output link.',
+        bullets: [
+          'Output link = nearest failure ancestor ending a pattern.',
+          'Demo: exactly one output link, 5 → 2.',
+          'Following it (and its own output link) lists every match.',
+        ],
+        tryIt: { module: 'ahocorasick2', input: 'ushers,he,she,his,hers' },
+      },
+      {
+        title: 'Reading the scan',
+        body: 'The trace reads "ushers" left to right: "u" stays at the root (state 0); "s" moves to state 3; "h" to state 4; "e" to state 5 — two matches, "she" (1–3) and, via the output link, "he" (2–3). Then "r" has no edge from state 5, so the scan follows fail[5] = 2 and takes the "r" edge to state 8; "s" takes state 8 to state 9 and reports "hers" (2–5). Three matches, one pass.',
+        bullets: [
+          'u → 0, s → 3, h → 4, e → 5 (two matches).',
+          '"r" misses at 5, follows fail[5] = 2, then reaches 8.',
+          '"s" reaches 9: "hers" (2–5). Three matches total.',
+        ],
+        tryIt: { module: 'ahocorasick2', input: 'ushers,he,she,his,hers' },
+      },
+      {
+        title: 'Why not just walk failure links?',
+        body: 'Walking the whole failure chain at every position to check for pattern ends would cost O(n · depth) in the worst case — a chain of nested patterns ("a", "aa", "aaa", …) makes every position walk the chain. The output link jumps straight to the next pattern-end, so reporting costs O(z) for z matches, and the scan stays O(n + m + z).',
+        bullets: [
+          'Walking failure chains at every position is O(n · depth).',
+          'The output link jumps straight to the next pattern-end.',
+          'Reporting costs O(z) — the scan stays linear.',
+        ],
+        tryIt: { module: 'ahocorasick2', input: 'ushers,he,she,his,hers' },
+      },
+      {
+        title: 'Complexity & when it matters',
+        body: 'O(n + m + z) time, O(m) space: O(m) to build the trie and its links, O(n) to scan, O(z) to report. Output links matter whenever patterns nest inside each other — "he" inside "she", or a dictionary of words where one is a suffix of another. In intrusion detection and content filtering, where pattern sets are large and nested, the output link is what makes reporting complete instead of longest-only.',
+        bullets: [
+          'O(n + m + z) time, O(m) space.',
+          'Nested patterns ("he" in "she") need output links.',
+          'Intrusion detection, content filtering, bioinformatics.',
         ],
       },
     ],

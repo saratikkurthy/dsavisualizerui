@@ -102,6 +102,16 @@ export const COMPLEXITY_DATA = {
     hld:           { label: 'Heavy-Light Decomposition', time: 'O(log² n) per path query', space: 'O(n)', note: 'Build is O(n); a path query climbs O(log n) chains and each chain is one O(log n) range query. Demo: 4 chains, path 7 → 5 crosses 3 segments.' },
     centroid:      { label: 'Centroid Decomposition', time: 'O(n log n) build · O(log n) per query', space: 'O(n)', note: 'Each level of recursion halves the largest component, so the centroid tree is O(log n) tall. Demo: 8 centroids, max level 2, first pick 1.' },
     persistentseg: { label: 'Persistent Segment Tree', time: 'O(log n) per update / query', space: 'O((n + q) log n)', note: 'Each update copies O(log n) nodes on the path to the changed leaf and shares the rest. Demo: 9 → 12 → 16 nodes; query [1,3] is 6 on v0, 11 on v1 and v2.' },
+    // Phase 26: range queries v2 — merged into the existing
+    // segment tree group (never a second top-level key).
+    sqrtdecomp:  { label: 'Sqrt Decomposition', time: 'O(√n) per query · O(1) per update', space: 'O(n)', note: 'Blocks of ⌈√n⌉ with one sum each; the update adds the delta to its block sum. Demo: [3,1,4,1,5,9,2,6] → block sums [8, 15, 8]; query [2, 6] is 21, then 27 after a[3] = 7.' },
+    mos:          { label: "Mo's Algorithm", time: 'O((n + q)√n)', space: 'O(n)', note: 'Offline: sort the queries, then slide one window and keep a frequency map. Demo: 4 queries in 14 moves, answers [3, 3, 4, 3].' },
+    sparsetable: { label: 'Sparse Table', time: 'O(1) per query', space: 'O(n log n)', note: 'Build is O(n log n). Only idempotent operations (min, max, gcd) — the two intervals overlap. Demo: RMQ [2, 6] = 1 and [0, 7] = 1 (coinciding intervals).' },
+    // Phase 27: range queries v3 — merged into the existing
+    // segment tree group (never a second top-level key).
+    lazyseg:     { label: 'Lazy Segment Tree', time: 'O(log n) per range update / query', space: 'O(n)', note: 'A fully covered node is updated in place and tagged lazy; a query pushes tags down only along its path. Demo: add +10 to [2, 5] on [1, 2, 3, 4, 5, 6, 7, 8] — nodes 5 and 6 keep lazy 10; sum [0, 7] = 76, sum [2, 5] = 58.' },
+    pstkth:      { label: 'Persistent Segment Tree — K-th Smallest', time: 'O(log n) per query', space: 'O((n + q) log n)', note: 'Version i is the tree over the first i elements; the k-th smallest in [l, r] walks versions r+1 and l side by side, subtracting the left counts. Demo: 3rd smallest in [1, 5] is 4, 6th smallest in [0, 7] is 5.' },
+    sqrtdecomp2: { label: 'Sqrt Decomposition v2 — Range Add, Range Min', time: 'O(√n) per query / update', space: 'O(n)', note: 'Partial blocks are updated element by element; a fully covered block only gets lazy[b] += x and blockMin[b] += x. Demo: add +2 to [1, 7] — block 1 is fully covered (lazy 2); min [0, 7] = 3, min [4, 7] = 4.' },
   },
   string: {
     kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
@@ -109,6 +119,14 @@ export const COMPLEXITY_DATA = {
     boyermoore: { label: 'Boyer-Moore', time: 'O(n/m) best · O(n·m) worst', space: 'O(m)', note: 'Compares from the right; the shift is the larger of the bad-character and good-suffix rules.' },
     zalgorithm: { label: 'Z-Algorithm', time: 'O(n + m)', space: 'O(n + m)', note: "One linear pass builds Z on pattern + '#' + text; matches are the positions with Z = pattern length." },
     suffixarray: { label: 'Suffix Array', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n² log n)' }, space: 'O(n)', note: 'Naive sort compares suffixes; prefix-doubling builds it in O(n log n).' },
+    // Phase 26: string algorithms v2 live in the string group.
+    sam:      { label: 'Suffix Automaton', time: 'O(n)', space: 'O(n)', note: 'One extension per character, amortised O(1) with a map; at most 2n − 1 states. Demo: 7 states, 11 distinct substrings for "baaba".' },
+    eertree:  { label: 'Palindromic Tree', time: 'O(n)', space: 'O(n)', note: 'One step per character; each node is a distinct palindrome. Demo: 5 distinct palindromes for "ababa", longest "ababa".' },
+    lcpkasai: { label: 'Suffix Array & LCP (Kasai)', time: 'O(n)', space: 'O(n)', note: 'Kasai is linear once the suffix array exists (the SA itself is O(n log n) by prefix-doubling). Demo: LCP [0, 1, 3, 0, 0, 2] for "banana".' },
+    // Phase 27: string matching v3 lives in the string group.
+    ahocorasick2: { label: 'Aho-Corasick v2', time: 'O(n + m + z)', space: 'O(m)', note: 'n = text, m = total pattern length, z = matches; the output link reports a second pattern from the same state. Demo: "ushers" against he, she, his, hers — 3 matches; the output link 5 → 2 reports "he" from "she".' },
+    suffixtrie: { label: 'Suffix Trie', time: 'O(n²) build · O(m) lookup', space: 'O(n²)', note: 'One node per distinct substring-prefix; every substring of the word is a root-to-node path. Demo: "ababa" → 10 nodes; suffixes 2, 3, 4 add nothing (already present).' },
+    samlcs: { label: 'Longest Common Substring', time: 'O(n + m)', space: 'O(n)', note: 'Build the SAM of S1 in O(n), then walk S2 once, following suffix links on a miss. Demo: S1 "ababc", S2 "babc" → LCS "babc" (length 4).' },
     huffman: { label: 'Huffman Coding', time: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)' }, space: 'O(n)', note: 'Heap merges; n is the number of distinct characters.' },
     ahocorasick: { label: 'Aho-Corasick', time: 'O(n + m + z)', space: 'O(m)', note: 'n = text, m = total pattern length, z = matches; the trie is the extra memory.' },
     manacher: { label: "Manacher's Algorithm", time: 'O(n)', space: 'O(n)', note: 'Mirror shortcut keeps every centre O(1) amortised; d1 odd, d2 even.' },

@@ -62,6 +62,29 @@ const HopcroftKarpVisualizer = lazy(() => import('./components/HopcroftKarpVisua
 const MinCostFlowVisualizer = lazy(() => import('./components/MinCostFlowVisualizer.jsx'));
 const HungarianVisualizer = lazy(() => import('./components/HungarianVisualizer.jsx'));
 const InterviewPacksVisualizer = lazy(() => import('./components/InterviewPacksVisualizer.jsx'));
+// Phase 26: string algorithms v2 (suffix automaton, palindromic
+// tree, suffix array + LCP), range queries v2 (sqrt
+// decomposition, Mo's algorithm, sparse table RMQ) and the study
+// dashboard. Lazy like the others, so they never join the
+// initial chunk.
+const SAMVisualizer = lazy(() => import('./components/SAMVisualizer.jsx'));
+const EertreeVisualizer = lazy(() => import('./components/EertreeVisualizer.jsx'));
+const LcpKasaiVisualizer = lazy(() => import('./components/LcpKasaiVisualizer.jsx'));
+const SqrtDecompVisualizer = lazy(() => import('./components/SqrtDecompVisualizer.jsx'));
+const MosVisualizer = lazy(() => import('./components/MosVisualizer.jsx'));
+const SparseTableVisualizer = lazy(() => import('./components/SparseTableVisualizer.jsx'));
+const StudyDashboardVisualizer = lazy(() => import('./components/StudyDashboardVisualizer.jsx'));
+// Phase 27: string matching v3 (Aho-Corasick v2, suffix trie,
+// SAM longest common substring) and range queries v3 (lazy
+// segment tree, persistent k-th smallest, sqrt decomposition
+// v2). Lazy like the others, so they never join the initial
+// chunk.
+const AhoCorasick2Visualizer = lazy(() => import('./components/AhoCorasick2Visualizer.jsx'));
+const SuffixTrieVisualizer = lazy(() => import('./components/SuffixTrieVisualizer.jsx'));
+const SamLcsVisualizer = lazy(() => import('./components/SamLcsVisualizer.jsx'));
+const LazySegVisualizer = lazy(() => import('./components/LazySegVisualizer.jsx'));
+const PstKthVisualizer = lazy(() => import('./components/PstKthVisualizer.jsx'));
+const SqrtDecomp2Visualizer = lazy(() => import('./components/SqrtDecomp2Visualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -108,9 +131,15 @@ const MODULES = [
   { key: 'btree', label: 'B-Tree', Component: BTreeVisualizer },
   { key: 'heap', label: 'Heap', Component: HeapVisualizer },
   { key: 'segmenttree', label: 'Segment Tree', Component: SegmentTreeVisualizer },
+  { key: 'lazyseg', label: 'Lazy Segment Tree', Component: LazySegVisualizer },
+  { key: 'sqrtdecomp', label: 'Sqrt Decomposition', Component: SqrtDecompVisualizer },
+  { key: 'sqrtdecomp2', label: 'Sqrt Decomposition v2', Component: SqrtDecomp2Visualizer },
+  { key: 'mos', label: "Mo's Algorithm", Component: MosVisualizer },
+  { key: 'sparsetable', label: 'Sparse Table', Component: SparseTableVisualizer },
   { key: 'hld', label: 'Heavy-Light Decomposition', Component: HLDVisualizer },
   { key: 'centroid', label: 'Centroid Decomposition', Component: CentroidVisualizer },
   { key: 'persistentseg', label: 'Persistent Segment Tree', Component: PersistentSegVisualizer },
+  { key: 'pstkth', label: 'Persistent K-th Smallest', Component: PstKthVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
@@ -130,10 +159,16 @@ const MODULES = [
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
+  { key: 'suffixtrie', label: 'Suffix Trie', Component: SuffixTrieVisualizer },
   { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
   { key: 'huffman', label: 'Huffman Coding', Component: HuffmanVisualizer },
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
+  { key: 'sam', label: 'Suffix Automaton', Component: SAMVisualizer },
+  { key: 'samlcs', label: 'Longest Common Substring', Component: SamLcsVisualizer },
+  { key: 'eertree', label: 'Palindromic Tree', Component: EertreeVisualizer },
+  { key: 'lcpkasai', label: 'Suffix Array & LCP', Component: LcpKasaiVisualizer },
   { key: 'ahocorasick', label: 'Aho-Corasick', Component: AhoCorasickVisualizer },
+  { key: 'ahocorasick2', label: 'Aho-Corasick v2', Component: AhoCorasick2Visualizer },
   { key: 'manacher', label: "Manacher's Algorithm", Component: ManacherVisualizer },
   { key: 'invertedindex', label: 'Inverted Index', Component: InvertedIndexVisualizer },
   { key: 'tfidf', label: 'TF-IDF', Component: TfidfVisualizer },
@@ -168,6 +203,7 @@ const MODULES = [
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
   { key: 'cheatsheet', label: 'Cheat Sheet', Component: CheatSheetVisualizer },
   { key: 'interviewpacks', label: 'Interview Packs', Component: InterviewPacksVisualizer },
+  { key: 'studydashboard', label: 'Study Dashboard', Component: StudyDashboardVisualizer },
 ];
 
 // Modules that take a comma-separated input (and therefore accept
@@ -182,9 +218,15 @@ const INPUT_MODULES = new Set([
   'btree',
   'heap',
   'segmenttree',
+  'lazyseg',
+  'sqrtdecomp',
+  'sqrtdecomp2',
+  'mos',
+  'sparsetable',
   'hld',
   'centroid',
   'persistentseg',
+  'pstkth',
   'hash',
   'lru',
   'lfu',
@@ -204,10 +246,16 @@ const INPUT_MODULES = new Set([
   'avl',
   'rbt',
   'trie',
+  'suffixtrie',
   'string',
   'huffman',
   'suffixarray',
+  'sam',
+  'samlcs',
+  'eertree',
+  'lcpkasai',
   'ahocorasick',
+  'ahocorasick2',
   'manacher',
   'invertedindex',
   'tfidf',

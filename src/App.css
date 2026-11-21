@@ -1090,6 +1090,16 @@ button.active {
   stroke-dasharray: 5 4;
 }
 
+/* Output link (Aho-Corasick v2): dotted blue, so it reads as a
+   reporting pointer — a third edge style, distinct from both the
+   solid trie edge and the dashed red failure link. */
+.graph-edge.output {
+  stroke: #3b82f6;
+  stroke-width: 2;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
+
 /* Bridge (Tarjan): red and thicker than a plain edge. */
 .graph-edge.bridge {
   stroke: #ef4444;

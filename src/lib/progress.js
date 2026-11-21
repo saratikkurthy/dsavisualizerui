@@ -164,6 +164,34 @@ export const PROGRESS_MODULES = [
   { key: 'hopcroftkarp', quizKey: 'Hopcroft-Karp', lectureKey: 'hopcroftkarp', label: 'Hopcroft-Karp' },
   { key: 'mincostflow', quizKey: 'Min-Cost Max-Flow', lectureKey: 'mincostflow', label: 'Min-Cost Max-Flow' },
   { key: 'hungarian', quizKey: 'Hungarian Algorithm', lectureKey: 'hungarian', label: 'Hungarian Algorithm' },
+  // Phase 26: Suffix Automaton, Palindromic Tree and Suffix
+  // Array & LCP (string algorithms v2) plus Sqrt
+  // Decomposition, Mo's Algorithm and Sparse Table (range
+  // queries v2) — rows in My Progress, not Learning Path
+  // steps (same precedent as Fenwick in Phase 16). The
+  // study-dashboard page gets NO row (it has no quiz bank).
+  // NOTE (coordinator): the design doc's Targets table says
+  // PROGRESS_MODULES 58 → 61 (+3), but 6 algorithms were
+  // added, so the correct target is 58 + 6 = 64 — see the
+  // product agent's report.
+  { key: 'sam', quizKey: 'Suffix Automaton', lectureKey: 'sam', label: 'Suffix Automaton' },
+  { key: 'eertree', quizKey: 'Palindromic Tree', lectureKey: 'eertree', label: 'Palindromic Tree' },
+  { key: 'lcpkasai', quizKey: 'Suffix Array & LCP', lectureKey: 'lcpkasai', label: 'Suffix Array & LCP' },
+  { key: 'sqrtdecomp', quizKey: 'Sqrt Decomposition', lectureKey: 'sqrtdecomp', label: 'Sqrt Decomposition' },
+  { key: 'mos', quizKey: "Mo's Algorithm", lectureKey: 'mos', label: "Mo's Algorithm" },
+  { key: 'sparsetable', quizKey: 'Sparse Table', lectureKey: 'sparsetable', label: 'Sparse Table' },
+  // Phase 27: Aho-Corasick v2, Suffix Trie and Longest Common
+  // Substring (string matching v3) plus Lazy Segment Tree,
+  // Persistent K-th Smallest and Sqrt Decomposition v2 (range
+  // queries v3) — rows in My Progress, not Learning Path
+  // steps (same precedent as Fenwick in Phase 16). Study v3
+  // adds no row (it has no quiz bank).
+  { key: 'ahocorasick2', quizKey: 'Aho-Corasick v2', lectureKey: 'ahocorasick2', label: 'Aho-Corasick v2' },
+  { key: 'suffixtrie', quizKey: 'Suffix Trie', lectureKey: 'suffixtrie', label: 'Suffix Trie' },
+  { key: 'samlcs', quizKey: 'Longest Common Substring', lectureKey: 'samlcs', label: 'Longest Common Substring' },
+  { key: 'lazyseg', quizKey: 'Lazy Segment Tree', lectureKey: 'lazyseg', label: 'Lazy Segment Tree' },
+  { key: 'pstkth', quizKey: 'Persistent Segment Tree: K-th Smallest', lectureKey: 'pstkth', label: 'Persistent K-th Smallest' },
+  { key: 'sqrtdecomp2', quizKey: 'Sqrt Decomposition v2', lectureKey: 'sqrtdecomp2', label: 'Sqrt Decomposition v2' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from
@@ -228,7 +256,10 @@ export function emptyProgress() {
     // the weekly summary. A day with no activity has no entry.
     activity: {},
     // Daily goal (Phase 16): target quiz questions per day.
-    goals: { dailyQuiz: 5 },
+    // Study target date (Phase 27): optional "Finish by" date
+    // for the goal-based study plan (local YYYY-MM-DD string,
+    // null when unset); see setStudyTarget().
+    goals: { dailyQuiz: 5, targetDate: null },
     // Spaced repetition (Phase 16): bankKey -> index -> { due,
     // step }. Intervals are SRS_INTERVALS below; a correct
     // answer advances the step, a wrong one restarts at step 0,
@@ -269,8 +300,37 @@ export function addDays(dateStr, days) {
   return todayString(d);
 }
 
-// Spaced-repetition intervals in days (Phase 16):
-// SRS_INTERVALS[step] is the gap until the next review after
+// Study target date (Phase 27): a local YYYY-MM-DD string
+// that is a real calendar date (the round-trip through
+// todayString catches 2026-02-30 and other impossible days).
+// Exported for the dashboard's goal plan and for sanitize().
+export function isValidTargetDate(value) {
+  if (typeof value !== 'string') return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return todayString(new Date(`${value}T12:00:00`)) === value;
+}
+
+// Set the study target date (Phase 27): the "Finish by" date
+// for the goal-based study plan, persisted under
+// goals.targetDate. Pass null (or '' or an invalid date) to
+// clear it. The daily goal is preserved — unlike the original
+// setDailyGoal shape, goals is merged, not replaced, so a
+// target survives a daily-goal change and vice versa. Returns
+// the updated progress.
+export function setStudyTarget(date) {
+  const progress = loadProgress();
+  const goals = { ...(progress.goals || { dailyQuiz: 5 }) };
+  if (date === null || date === '') {
+    delete goals.targetDate;
+  } else if (isValidTargetDate(date)) {
+    goals.targetDate = date;
+  } else {
+    return progress;
+  }
+  progress.goals = goals;
+  saveProgress(progress);
+  return progress;
+}
 // reaching that step — step 0 is 1 day (a missed question is due
 // tomorrow), step 1 is 3 days, step 2 is 7 days, step 3 is 14
 // days. A correct answer at step 3 graduates the question.
@@ -536,6 +596,14 @@ function sanitize(parsed) {
     if (Number.isFinite(g)) {
       out.goals = { dailyQuiz: Math.max(1, Math.min(20, Math.floor(g))) };
     }
+    // Study target date (Phase 27): optional local YYYY-MM-DD
+    // under goals.targetDate. A bad value is dropped (null in
+    // the live shape, absent in the sanitized one) — never
+    // invented, never carried from a malformed file.
+    const t = parsed.goals.targetDate;
+    if (isValidTargetDate(t)) {
+      out.goals.targetDate = t;
+    }
   }
   // Spaced repetition (Phase 16): bankKey -> index -> { due, step }.
   // Entries for unknown banks, out-of-range indices, bad dates
@@ -785,6 +853,16 @@ export async function mergeCloudProgress(uid) {
       Number.isFinite(cloudGoal) ? cloudGoal : 5,
     ),
   };
+  // Study target date (Phase 27): keep the EARLIER of the two
+  // (the more ambitious plan wins), null when neither side has
+  // one. Both sides are already sanitized, so the values are
+  // valid YYYY-MM-DD strings or absent.
+  const localTarget = local.goals ? local.goals.targetDate : undefined;
+  const cloudTarget = cloudClean.goals ? cloudClean.goals.targetDate : undefined;
+  const target = [localTarget, cloudTarget]
+    .filter((t) => isValidTargetDate(t))
+    .sort()[0];
+  if (target) merged.goals.targetDate = target;
   // Spaced repetition: union; per question keep the earliest due
   // date and the largest step.
   const localSrs = local.srs || {};
@@ -1085,7 +1163,13 @@ export function setDailyGoal(n) {
   const progress = loadProgress();
   const parsed = Math.floor(Number(n));
   if (!Number.isFinite(parsed)) return progress;
-  progress.goals = { dailyQuiz: Math.max(1, Math.min(20, parsed)) };
+  // Phase 27: merge, don't replace — the original shape
+  // (`progress.goals = { dailyQuiz }`) would silently drop a
+  // study target date set by setStudyTarget.
+  progress.goals = {
+    ...(progress.goals || {}),
+    dailyQuiz: Math.max(1, Math.min(20, parsed)),
+  };
   saveProgress(progress);
   return progress;
 }

@@ -673,3 +673,30 @@
     break-before: page;
   }
 }
+
+/* Study Dashboard table (Phase 26): the due-today / next-review /
+   retention table. Same treatment as the DP table — collapsed
+   borders, muted header, left-aligned module names. */
+.study-table {
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+
+.study-table th,
+.study-table td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.study-table th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.study-table td:first-child {
+  text-align: left;
+  white-space: nowrap;
+}

@@ -431,7 +431,365 @@ export const QUIZ_DATA = {
         'Position 2 changes from 5 to 10, adding 5, and every ancestor is recomputed up to the root: 36 + 5 = 41. Only O(log n) nodes change — the rest of the tree is untouched.',
     },
   ],
-  // Phase 25: advanced trees — after the 'Segment Tree' bank.
+  // Phase 26: range queries v2 — after the 'Segment Tree' bank.
+  'Sqrt Decomposition': [
+    {
+      question: 'What is sqrt decomposition used for?',
+      options: [
+        'Range queries plus point updates, both fast — query O(√n), update O(1)',
+        'Sorting an array in O(n)',
+        'Finding the shortest path in a graph',
+        'Storing key-value pairs with O(1) lookup',
+      ],
+      answer: 0,
+      explanation:
+        'Split the array into blocks of about √n and store one aggregate per block. A query adds whole blocks by their block sum and partial blocks element by element; an update rewrites one element and adjusts its block sum by the delta — a segment tree does the same work in O(log n) but with more code.',
+    },
+    {
+      question: 'Array [3, 1, 4, 1, 5, 9, 2, 6], block size 3. What are the block sums?',
+      options: ['[8, 15, 8]', '[8, 14, 8]', '[9, 15, 8]', '[8, 15, 9]'],
+      answer: 0,
+      explanation:
+        'Block 0 is indices 0–2: 3 + 1 + 4 = 8. Block 1 is indices 3–5: 1 + 5 + 9 = 15. Block 2 is indices 6–7: 2 + 6 = 8. The last block is short (only 2 elements) — that is fine, it is still one sum.',
+    },
+    {
+      question: 'Same array, query [2, 6]. Which parts are added, and what is the sum?',
+      options: [
+        'a[2] = 4, block 1 = 15, a[6] = 2 → 21',
+        'a[2] = 4, block 0 = 8, a[6] = 2 → 14',
+        'block 0 = 8, block 1 = 15 → 23',
+        'a[2] = 4, a[3] = 1, a[4] = 5, a[5] = 9, a[6] = 2 → 21',
+      ],
+      answer: 0,
+      explanation:
+        'Index 2 is the tail of block 0 (a partial block, so add the element), indices 3–5 are the whole of block 1 (add its sum 15), and index 6 is the head of block 2 (a partial block, so add the element): 4 + 15 + 2 = 21. Adding all five elements one by one also gives 21, but that is the slow path — the point is to skip the whole block.',
+    },
+    {
+      question: 'Same array. Update a[3] to 7. What is the new block 1 sum, and the new query [2, 6]?',
+      options: [
+        'Block 1 = 21, query = 27',
+        'Block 1 = 16, query = 22',
+        'Block 1 = 21, query = 21',
+        'Block 1 = 22, query = 28',
+      ],
+      answer: 0,
+      explanation:
+        'Block 1 becomes 7 + 5 + 9 = 21 (it was 15 — the delta is +6). The query is now a[2] + block 1 + a[6] = 4 + 21 + 2 = 27. Only the one block sum changes; the other two blocks are untouched.',
+    },
+    {
+      question: 'With the delta trick (blockSum += new − old), what are the query and update costs of sqrt decomposition?',
+      options: [
+        'Query O(√n), update O(1)',
+        'Query O(log n), update O(log n)',
+        'Query O(1), update O(√n)',
+        'Query O(n), update O(n)',
+      ],
+      answer: 0,
+      explanation:
+        'A query touches at most two partial blocks (≤ 2√n elements) plus the whole blocks between them (≤ √n blocks) — O(√n) in all. An update rewrites one element and adds the delta to its block sum — O(1). Without the delta trick the update would recompute the block sum from scratch, O(√n).',
+    },
+  ],
+  "Mo's Algorithm": [
+    {
+      question: "What is Mo's algorithm used for?",
+      options: [
+        'Answering many offline range queries by reordering them so one sliding window moves as little as possible',
+        'Sorting an array in O(n log n)',
+        'Finding the shortest path in a graph',
+        'Building a minimum spanning tree',
+      ],
+      answer: 0,
+      explanation:
+        "Mo's algorithm is for offline queries — all the ranges are known up front. Sort them (by block of the left bound, with the right bound alternating direction per block), then slide a single window from one query to the next, adding or removing one element per move, while a frequency map tracks the answer (distinct count, mode, and similar).",
+    },
+    {
+      question: 'Array [1, 2, 1, 3, 2, 1, 4, 2], queries (4,7), (0,3), (1,6), (2,5) in input order, block size 3. In what order are they processed?',
+      options: [
+        '[1, 3, 2, 0] — (0,3), (2,5), (1,6), (4,7)',
+        '[0, 1, 2, 3] — input order',
+        '[3, 2, 1, 0] — reverse input order',
+        '[1, 2, 3, 0] — (0,3), (1,6), (2,5), (4,7)',
+      ],
+      answer: 0,
+      explanation:
+        'Sort by block of l: (0,3), (1,6) and (2,5) have l in block 0, (4,7) has l in block 1. Inside even block 0 the right ends ascend: (0,3), (2,5), (1,6). Block 1 (odd) comes last: (4,7). In input-order indices that is [1, 3, 2, 0].',
+    },
+    {
+      question: 'Same demo. How many add/remove moves does the whole run take?',
+      options: ['14', '12', '16', '10'],
+      answer: 0,
+      explanation:
+        'From the empty window: (0,3) takes 4 adds; (2,5) takes 2 adds then 2 removes (4 more); (1,6) takes 1 add left and 1 add right (2 more); (4,7) takes 1 add right then 3 removes left (4 more). 4 + 4 + 2 + 4 = 14.',
+    },
+    {
+      question: 'Same array. What is the distinct count over (1, 6)?',
+      options: ['4', '3', '5', '6'],
+      answer: 0,
+      explanation:
+        'The window [1, 6] holds 2, 1, 3, 2, 1, 4 — the distinct values are {1, 2, 3, 4}, so 4. The frequency map says 1×2, 2×2, 3×1, 4×1: four keys.',
+    },
+    {
+      question: 'Why does the odd-even ordering use r descending in odd blocks?',
+      options: [
+        'It keeps the right end from sweeping back across the whole array when moving to the next block',
+        'It makes the sort stable',
+        'It lets the queries run in parallel',
+        'It reduces the block size',
+      ],
+      answer: 0,
+      explanation:
+        'With r ascending everywhere, the last query of an even block ends at a large r and the first query of the next block starts at a small r — the right end sweeps all the way back. Alternating direction means r keeps moving the same way instead of bouncing, which is what keeps the total movement at O((n + q)√n).',
+    },
+  ],
+  'Sparse Table': [
+    {
+      question: 'What is a sparse table used for?',
+      options: [
+        'O(1) range-minimum (or any idempotent) queries after O(n log n) preprocessing',
+        'Sorting an array in O(n)',
+        'Finding the shortest path in a graph',
+        'Storing key-value pairs with O(1) lookup',
+      ],
+      answer: 0,
+      explanation:
+        'Precompute st[k][i] = the aggregate over [i, i + 2^k). A query [l, r] takes k = ⌊log2(len)⌋ and answers min(st[k][l], st[k][r − 2^k + 1]) — two overlapping intervals that cover the range exactly, so the answer is O(1).',
+    },
+    {
+      question: 'Array [3, 1, 4, 1, 5, 9, 2, 6]. What is st[1]?',
+      options: [
+        '[1, 1, 1, 1, 5, 2, 2]',
+        '[3, 1, 4, 1, 5, 9, 2]',
+        '[1, 1, 1, 1, 2]',
+        '[1, 1, 1, 1, 5, 2]',
+      ],
+      answer: 0,
+      explanation:
+        'st[1][i] = min(a[i], a[i+1]): min(3,1) = 1, min(1,4) = 1, min(4,1) = 1, min(1,5) = 1, min(5,9) = 5, min(9,2) = 2, min(2,6) = 2. There are 7 entries — one per interval of length 2.',
+    },
+    {
+      question: 'Same array, query [2, 6]. Which two intervals answer it, and what is the minimum?',
+      options: [
+        '[2, 5] and [3, 6], min 1',
+        '[2, 6] and [2, 6], min 1',
+        '[2, 4] and [4, 6], min 2',
+        '[2, 5] and [3, 6], min 2',
+      ],
+      answer: 0,
+      explanation:
+        'The length is 5, so k = 2 (2² = 4). The intervals are [2, 5] and [3, 6] — both have min 1 (the 1 at index 3, and the 1 at index 1 is outside; [2,5] = 4,1,5,9 and [3,6] = 1,5,9,2). Together they cover [2, 6] exactly, overlapping on [3, 5].',
+    },
+    {
+      question: 'Same array, query [0, 7]. What is special about it?',
+      options: [
+        'The two intervals coincide ([0, 7] and [0, 7]) because the length is exactly 2³',
+        'It needs three intervals to cover the range',
+        'k = 2, not 3',
+        'The minimum is 3',
+      ],
+      answer: 0,
+      explanation:
+        'The length is 8, so k = 3 and 2³ = 8 — each interval is the whole array, so both intervals are [0, 7] and the overlap is total. That is fine for a minimum (min(x, x) = x) but would be wrong for a sum.',
+    },
+    {
+      question: "Why can't a sparse table answer range SUM in O(1) the same way?",
+      options: [
+        'The overlapping intervals would double-count the shared part',
+        'Sums need O(n) preprocessing per query',
+        'The table only stores minima',
+        'Sum is not associative',
+      ],
+      answer: 0,
+      explanation:
+        'The two intervals overlap by design (except when the length is exactly a power of two, they always share a middle stretch). Minimum and maximum are idempotent — min(x, x) = x — so the overlap is harmless. A sum would count the shared part twice. Sum is associative; idempotence is the property that matters here.',
+    },
+  ],
+  // Phase 27: range queries v3 — after the 'Sparse Table' bank.
+  'Lazy Segment Tree': [
+    {
+      question: 'What is lazy propagation for in a segment tree?',
+      options: [
+        'A range update touches only the fully covered nodes and leaves a lazy tag on them, so it costs O(log n) instead of O(n)',
+        'Sorting the array before building the tree',
+        'Answering range queries without building a tree at all',
+        'Skipping the build step by reusing the array directly',
+      ],
+      answer: 0,
+      explanation:
+        'Without laziness a range add would visit every leaf in the range — O(n). With lazy tags, a node fully inside the range is updated in place (its sum grows by add × segment length) and tagged, and its children are never visited; the tag is pushed down only when a later operation needs the children. A query that meets a tagged node uses its (already correct) sum.',
+    },
+    {
+      question: 'Array [1, 2, 3, 4, 5, 6, 7, 8], add +10 to [2, 5]. Which nodes get lazy tags?',
+      options: [
+        'Nodes 5 ([2,3]) and 6 ([4,5]), both lazy 10',
+        'Nodes 2 ([0,3]) and 3 ([4,7])',
+        'Nodes 4 ([0,1]) and 7 ([6,7])',
+        'Only the root (node 1)',
+      ],
+      answer: 0,
+      explanation:
+        'The recursion descends from the root: node 2 ([0,3]) is only partly in range, so it descends to node 5 ([2,3]), which is fully inside — sum 7 → 27, lazy 10. Node 3 ([4,7]) is partly in range, so it descends to node 6 ([4,5]), fully inside — sum 11 → 31, lazy 10. Nodes 4 and 7 are outside the range entirely and are never touched.',
+    },
+    {
+      question: 'Same update. What are the pulls on the way back up?',
+      options: [
+        'Node 2 → 30, node 3 → 46, root → 76',
+        'Node 2 → 27, node 3 → 31, root → 58',
+        'Node 2 → 20, node 3 → 36, root → 56',
+        'Node 2 → 30, node 3 → 46, root → 58',
+      ],
+      answer: 0,
+      explanation:
+        'A pull recomputes a node as the sum of its children. Node 2 = node 4 (3) + node 5 (27) = 30. Node 3 = node 6 (31) + node 7 (15) = 46. Root = 30 + 46 = 76, which is also the new total of the array [1, 2, 13, 14, 15, 16, 7, 8].',
+    },
+    {
+      question: 'After the update, query sum [2, 5]. Which nodes answer it, and what is the sum?',
+      options: [
+        'Node 5 (27) + node 6 (31) = 58',
+        'Node 2 (30) + node 3 (46) = 76',
+        'Leaves a[2]..a[5] = 13 + 14 + 15 + 16 = 58',
+        'Node 5 (27) + node 6 (31) = 76',
+      ],
+      answer: 0,
+      explanation:
+        'The query [2, 5] is exactly nodes 5 ([2,3]) and 6 ([4,5]) — both are fully inside the range, so their (already correct, lazy-updated) sums are added: 27 + 31 = 58. Adding the four leaves one by one gives the same 58, but the point is the query never descends below the two tagged nodes.',
+    },
+    {
+      question: 'Why do the lazy tags stay only on nodes 5 and 6 after the update?',
+      options: [
+        'They are the maximal fully-covered nodes; ancestors get pulled (not tagged) and the tags are pushed down only when a later operation needs the children',
+        'The tags are copied to every ancestor so queries are faster',
+        'The update only ever tags leaf nodes',
+        'Tags are cleared from every node except the root at the end of the update',
+      ],
+      answer: 0,
+      explanation:
+        'A lazy tag lives on a node whose whole segment was updated but whose children were not visited. Nodes 5 and 6 are the largest segments fully inside [2, 5]; their ancestors (2, 3, 1) were not fully covered, so they were pulled instead — their sums are correct and they carry no tag. A later query that descends into node 5 or 6 pushes the tag to the children first.',
+    },
+  ],
+  'Persistent Segment Tree: K-th Smallest': [
+    {
+      question: 'What is version i of a persistent segment tree?',
+      options: [
+        'The tree over the first i elements — each update copies only the O(log n) nodes on the path to the new element and shares the rest',
+        'A full copy of the whole tree after i updates',
+        'The tree with the i-th element removed',
+        'The i-th level of a single segment tree',
+      ],
+      answer: 0,
+      explanation:
+        'Persistence means old versions stay queryable: updating version i−1 to add a[i] creates a new root and copies only the nodes on the path to a[i] (O(log n) new nodes); every other node is shared with the old version. On the demo [3, 1, 4, 1, 5, 9, 2, 6] the roots are [0, 1, 5, 9, 13, 17, 21, 24, 28] and the whole structure holds 32 nodes.',
+    },
+    {
+      question: 'Demo array [3, 1, 4, 1, 5, 9, 2, 6]. What are the compressed values, and what does version 6 represent?',
+      options: [
+        'Compressed values [1, 2, 3, 4, 5, 6, 9]; version 6 is the tree over the first 6 elements [3, 1, 4, 1, 5, 9]',
+        'Compressed values [1, 2, 3, 4, 5, 6, 7]; version 6 is the tree over the last 6 elements',
+        'Compressed values [3, 1, 4, 5, 9, 2, 6]; version 6 is the tree with 6 nodes',
+        'Compressed values [1, 2, 3, 4, 5, 6, 9]; version 6 is the tree over the first 6 values',
+      ],
+      answer: 0,
+      explanation:
+        'The distinct values sorted are [1, 2, 3, 4, 5, 6, 9] — 9 is the largest, so it compresses to index 6, not 7. Version i is the tree over the first i array elements, so version 6 covers indices 0–5 ([3, 1, 4, 1, 5, 9]) and its root is node 21.',
+    },
+    {
+      question: 'Query [1, 5], k = 3. At the root, leftCount = 3 and k = 3. Which way, and why?',
+      options: [
+        'Go left — k ≤ leftCount means the 3rd smallest is in the left half',
+        'Go right — k = leftCount means the answer is the largest of the left half',
+        'Go left — the left half always holds the smaller values',
+        'Go right — k must be strictly less than leftCount to go left',
+      ],
+      answer: 0,
+      explanation:
+        'leftCount is how many elements of the range fall in the left half (here the values 1–4): the range [1, 5] = [1, 4, 1, 5, 9] has three of them (1, 4, 1). k = 3 is within those three, so the 3rd smallest is in the left half — go left with k unchanged. If k were 4, it would be the first element of the right half instead.',
+    },
+    {
+      question: 'Query [1, 5], k = 3. The walk is (0,6,left=3) → (0,3,left=2) → (2,3,left=0). At [0, 3], k = 3 and leftCount = 2. What happens, and what is the answer?',
+      options: [
+        'Go right with k = 3 − 2 = 1; the answer is 4',
+        'Go left with k = 3; the answer is 1',
+        'Go right with k = 3; the answer is 5',
+        'Go left with k = 1; the answer is 2',
+      ],
+      answer: 0,
+      explanation:
+        'At [0, 3] the left half ([1, 2]) holds 2 of the range\'s elements, but k = 3 is past them, so go right and subtract: k becomes 3 − 2 = 1. At [2, 3] leftCount is 0, so go right again with k = 1 — the leaf [4, 4] is the 1st smallest of the right half, which is 4. Sorted, [1, 5] is [1, 1, 4, 5, 9], whose 3rd element is 4.',
+    },
+    {
+      question: 'Query [0, 7], k = 6. What is leftCount at the root, and which way does the walk go?',
+      options: [
+        'leftCount = 5; k = 6 > 5, so go right with k = 1',
+        'leftCount = 6; k = 6, so go left with k = 6',
+        'leftCount = 4; k = 6 > 4, so go right with k = 2',
+        'leftCount = 5; k = 6 > 5, so go right with k = 6',
+      ],
+      answer: 0,
+      explanation:
+        'The whole array sorted is [1, 1, 2, 3, 4, 5, 6, 9]; the left half (values 1–4) holds five elements (1, 1, 2, 3, 4), so leftCount = 5. k = 6 is past them, so go right and subtract: k becomes 6 − 5 = 1. The walk continues (4,6,left=2) → (4,5,left=1) → leaf [5, 5], so the 6th smallest is 5.',
+    },
+  ],
+  'Sqrt Decomposition v2': [
+    {
+      question: 'What changes in sqrt decomposition v2 compared with v1?',
+      options: [
+        'Range ADD with a lazy tag per block, and range MINIMUM queries instead of range sums with point updates',
+        'The blocks get smaller (size √n instead of n/2)',
+        'Point updates become O(√n) instead of O(1)',
+        'Nothing — v2 is the same algorithm with a bigger demo',
+      ],
+      answer: 0,
+      explanation:
+        'v1 did range sums with point updates (a point update rewrites one element and adjusts its block sum). v2 does range adds: a fully covered block only gets lazy[b] += x and blockMin[b] += x, and the query is a range minimum — the minimum of the partial elements (plus their block lazy) and the fully covered blocks\' block mins.',
+    },
+    {
+      question: 'Array [3, 1, 4, 1, 5, 9, 2, 6], block size 3. Add +2 to [1, 7]. Which block is fully covered?',
+      options: [
+        'Block 1 (indices 3–5) — lazy[1] = 2',
+        'Block 0 (indices 0–2) — lazy[0] = 2',
+        'Block 2 (indices 6–7) — lazy[2] = 2',
+        'No block is fully covered — [1, 7] touches all three blocks partially',
+      ],
+      answer: 0,
+      explanation:
+        'The range [1, 7] starts inside block 0 (index 1) and ends inside block 2 (index 7), so blocks 0 and 2 are partial — their elements are updated one by one. Block 1 (indices 3, 4, 5) lies entirely inside the range, so it is fully covered: no element is touched, lazy[1] becomes 2 and blockMin[1] becomes 1 + 2 = 3.',
+    },
+    {
+      question: 'After adding +2 to [1, 7], the block mins are [3, 3, 4]. Why is block 0’s min 3?',
+      options: [
+        'Its elements became [3, 3, 6] — a[0] = 3 was outside the range, a[1] and a[2] grew by 2 — so the min is 3',
+        'Its stored min was 1 and the lazy tag is 2, so 1 + 2 = 3',
+        'Block 0 was fully covered, so its min is its old min plus 2',
+        'The minimum of the whole array after the update is 3',
+      ],
+      answer: 0,
+      explanation:
+        'Block 0 is partial: only indices 1 and 2 are in the range, so a[1] goes 1 → 3 and a[2] goes 4 → 6, while a[0] = 3 is untouched. The stored block is [3, 3, 6], whose min is 3. (Block 0 has no lazy tag — lazy tags only live on fully covered blocks.)',
+    },
+    {
+      question: 'After the update, the true array is [3, 3, 6, 3, 7, 11, 4, 8]. What is a[4]’s true value, and why?',
+      options: [
+        '7 — stored 5 plus lazy[1] = 2, because block 1 was fully covered',
+        '5 — a[4] was outside the update range',
+        '9 — stored 7 plus lazy[1] = 2',
+        '7 — stored 5 plus the +2 applied to its element directly',
+      ],
+      answer: 0,
+      explanation:
+        'Index 4 is in block 1, which was fully covered — its elements were never touched individually, so the stored value stays 5 and the +2 lives in lazy[1]. The true value is stored + lazy = 5 + 2 = 7. The same applies to a[3] (1 + 2 = 3) and a[5] (9 + 2 = 11).',
+    },
+    {
+      question: 'Query min [4, 7] = 4. Why is it not 3?',
+      options: [
+        'The range [4, 7] covers only blocks 1 (partial: 7, 11) and 2 (partial: 4, 8) — block 0’s 3 is outside the range',
+        'The lazy tag on block 1 raises its minimum to 4',
+        'The minimum of the whole array is 3, but the query adds the lazy tag twice',
+        'Block 2’s min is 4 because its elements were not updated',
+      ],
+      answer: 0,
+      explanation:
+        'The 3 lives at a[0] and a[1] — both outside [4, 7]. Inside the range: a[4] = 7 and a[5] = 11 (block 1, partial — their true values include lazy[1] = 2), and a[6] = 4 and a[7] = 8 (block 2, partial). The minimum of {7, 11, 4, 8} is 4. A range query only ever looks inside its own range.',
+    },
+  ],
   'Heavy-Light Decomposition': [
     {
       question: 'What is heavy-light decomposition used for?',
@@ -1574,6 +1932,348 @@ export const QUIZ_DATA = {
         "LCP[r] is the longest common prefix of the suffixes at ranks r and r + 1. For 'banana' it is [1, 3, 0, 0, 2] — the longest shared prefix anywhere is LCP[1] = 3 ('ana' and 'anana').",
     },
   ],
+  // Suffix Automaton (Phase 26) — word 'baaba': 7 states
+  // (0:"", 1:"b", 2:"ba", 3:"baa", 4:"a" clone of 2, 5:"baab",
+  // 6:"baaba"); links 1→0, 2→4, 3→4, 4→0, 5→1, 6→2; 11
+  // distinct substrings (contributions 1, 1, 2, 1, 3, 3).
+  'Suffix Automaton': [
+    {
+      question:
+        "How many states does the suffix automaton of 'baaba' have, and how many distinct substrings does it recognise?",
+      options: [
+        '7 states, 11 distinct substrings',
+        '6 states, 15 distinct substrings',
+        '7 states, 15 distinct substrings',
+        '5 states, 11 distinct substrings',
+      ],
+      answer: 0,
+      explanation:
+        "The automaton has states 0–6 (7 states) and the distinct-substring count is the sum of len[v] − len[link[v]] over all states: 1 + 1 + 2 + 1 + 3 + 3 = 11 — not 15, the number of (non-distinct) substrings of a 5-letter word.",
+    },
+    {
+      question:
+        "In the automaton for 'baaba', why is state 4 (longest string 'a') created at the 3rd character?",
+      options: [
+        "It is a clone of state 2 with len 1 — the split needs 'a' and 'ba' in separate states",
+        "It is the state for the whole word 'baaba'",
+        'It is the root after the first character',
+        "It stores the suffix link of state 3",
+      ],
+      answer: 0,
+      explanation:
+        "When the 3rd 'a' arrives, state 2 ('ba', len 2) is too long for the split — the suffix link needs a state of len 1. State 4 clones state 2's transitions with len 1, and states 2 and 3 both link to it.",
+    },
+    {
+      question:
+        'How many distinct substrings does a single SAM state v contribute to the total?',
+      options: [
+        'len[v] − len[link[v]]',
+        'len[v] + len[link[v]]',
+        'The number of transitions out of v',
+        'len[v] alone',
+      ],
+      answer: 0,
+      explanation:
+        "A state represents all substrings whose lengths are (len[link[v]], len[v]] — that is len[v] − len[link[v]] of them. State 6 ('baaba', link 2 'ba') contributes 5 − 2 = 3: 'baaba', 'aaba', 'aba'.",
+    },
+    {
+      question:
+        "What is the suffix link of state 6 (longest string 'baaba')?",
+      options: [
+        "2 ('ba')",
+        "1 ('b')",
+        '0 (the root)',
+        "4 ('a')",
+      ],
+      answer: 0,
+      explanation:
+        "The suffix link points to the state of the longest proper suffix of the state's strings that is itself a state. For 'baaba' that is 'ba' (state 2) — 'aaba' and 'aba' are not states, they are substrings of state 6 itself.",
+    },
+    {
+      question:
+        "How long is the longest string of state 5, and what is it?",
+      options: [
+        '4 — "baab"',
+        '5 — "baaba"',
+        '3 — "baa"',
+        '2 — "ba"',
+      ],
+      answer: 0,
+      explanation:
+        "State 5 is created by the 4th character ('b'), so its longest string is the prefix of length 4: 'baab'. Its suffix link is 1 ('b'), so it contributes 4 − 1 = 3 new substrings.",
+    },
+  ],
+  // Longest Common Substring (Phase 27) — S1 'ababc', S2 'babc':
+  // SAM of S1 has 6 states, 0 clones; the walk matches all 4
+  // characters of S2 (states 2→3→4→5, l = 1, 2, 3, 4);
+  // LCS 'babc' (length 4).
+  'Longest Common Substring': [
+    {
+      question:
+        "How many states does the suffix automaton of 'ababc' have, and how many of them are clones?",
+      options: [
+        '6 states, 0 clones',
+        '6 states, 1 clone',
+        '7 states, 1 clone',
+        '5 states, 0 clones',
+      ],
+      answer: 0,
+      explanation:
+        "Each character adds exactly one new state and no split is ever needed — the repeated 'a' and 'b' extend cleanly through existing transitions. The demo SAM has 6 states and 0 clones.",
+    },
+    {
+      question:
+        "Walking S2 'babc' through the SAM of 'ababc', what is the state after the first character 'b'?",
+      options: [
+        'State 2 ("ab")',
+        'State 1 ("a")',
+        'State 5 ("ababc")',
+        'State 0 (the root)',
+      ],
+      answer: 0,
+      explanation:
+        "The root has a 'b' edge to state 2, so the walk takes it: matched length 1, best 1. The root's 'b' edge exists because 'b' is the 2nd character of S1.",
+    },
+    {
+      question:
+        "What is the longest common substring of 'ababc' and 'babc'?",
+      options: [
+        '"babc" (length 4)',
+        '"abab" (length 4)',
+        '"abc" (length 3)',
+        '"ababc" (length 5)',
+      ],
+      answer: 0,
+      explanation:
+        "The walk matches all four characters of S2 in sequence (states 2→3→4→5), so the whole of S2 is a substring of S1 — 'babc', length 4. 'abab' is in S1 but not in S2.",
+    },
+    {
+      question:
+        "At the third walk step the scan reads 'b' (S2[2]) in state 3 ('aba'). What happens?",
+      options: [
+        "It follows the 'b' transition to state 4 ('abab')",
+        'It takes the suffix link to state 1',
+        'It falls back to the root and restarts the match',
+        'It stops — "b" is not in the SAM',
+      ],
+      answer: 0,
+      explanation:
+        "State 3 has a 'b' edge to state 4, so the match grows: l = 3, best = 3. A suffix link is only taken when the current state has no edge for the character.",
+    },
+    {
+      question:
+        'Why is the walk O(m) (m = |S2|) even though a miss follows suffix links?',
+      options: [
+        'Each character is consumed once; suffix links only move to shorter states, so the total link-following is O(m)',
+        'The SAM has at most 2n states',
+        'The walk never follows a suffix link',
+        'S2 is sorted before the walk',
+      ],
+      answer: 0,
+      explanation:
+        "The matched length l grows by at most 1 per character and only shrinks when a suffix link is taken — so over the whole walk it can shrink at most as many times as it grew. The same amortised argument as KMP's failure links.",
+    },
+  ],
+  // Palindromic Tree (Phase 26) — word 'ababa': nodes 0:"−1",
+  // 1:"ε", 2:"a", 3:"b", 4:"aba", 5:"bab", 6:"ababa"; links
+  // 2→1, 3→1, 4→2, 5→3, 6→4; 5 distinct palindromes.
+  'Palindromic Tree': [
+    {
+      question:
+        "How many distinct palindromic substrings does 'ababa' have, and which are they?",
+      options: [
+        "5 — 'a', 'b', 'aba', 'bab', 'ababa'",
+        "4 — 'a', 'b', 'aba', 'ababa'",
+        "6 — 'a', 'b', 'aba', 'bab', 'ababa', 'aa'",
+        "3 — 'a', 'aba', 'ababa'",
+      ],
+      answer: 0,
+      explanation:
+        "Every position adds exactly one new longest suffix-palindrome here: 'a' (node 2), 'b' (node 3), 'aba' (node 4), 'bab' (node 5), 'ababa' (node 6). There is no 'aa' — 'ababa' has no equal adjacent pair.",
+    },
+    {
+      question:
+        "What is the suffix link of node 6 ('ababa') in the palindromic tree?",
+      options: [
+        "4 ('aba')",
+        "2 ('a')",
+        "5 ('bab')",
+        '1 (the empty root)',
+      ],
+      answer: 0,
+      explanation:
+        "The suffix link points to the longest proper palindromic suffix. For 'ababa' that is 'aba' (node 4) — 'a' (node 2) is a palindromic suffix too, but 'aba' is longer.",
+    },
+    {
+      question: 'What are the two roots of the palindromic tree?',
+      options: [
+        'The length −1 root and the empty (length 0) root',
+        'The first and last characters of the word',
+        'The longest and shortest palindromes',
+        'The root and the first palindrome found',
+      ],
+      answer: 0,
+      explanation:
+        "The length −1 root is the parent of all odd-length palindromes (its 'length − 1' makes the extension arithmetic work out), and the empty root is the parent of all even-length palindromes. Every palindrome hangs off one of the two.",
+    },
+    {
+      question:
+        "When the 4th character ('b', index 3) of 'ababa' is added, which new palindrome is created?",
+      options: [
+        "'bab' (node 5)",
+        "'aba' (node 4)",
+        "'ababa' (node 6)",
+        "None — 'b' already exists",
+      ],
+      answer: 0,
+      explanation:
+        "The longest suffix-palindrome that 'b' extends is 'a' (node 2), giving 'bab' (node 5). 'b' alone already existed as node 3, but 'bab' is new — the tree stores palindromes, not characters.",
+    },
+    {
+      question:
+        "In the tree for 'ababa', what does the next-edge from node 2 ('a') labelled 'b' lead to?",
+      options: [
+        "Node 5 ('bab')",
+        "Node 3 ('b')",
+        "Node 6 ('ababa')",
+        "Node 4 ('aba')",
+      ],
+      answer: 0,
+      explanation:
+        "A next-edge adds the same character on both sides: 'a' + 'b' + 'a' = 'bab' (node 5). Node 3 is 'b' itself, reached from the length −1 root, not from node 2.",
+    },
+  ],
+  // Suffix Array & LCP (Phase 26) — word 'banana': SA =
+  // [5, 3, 1, 0, 4, 2]; LCP = [0, 1, 3, 0, 0, 2]; Kasai h
+  // values 0→0, 0→3, 2→2, 1→1, 0→0, 0→0; longest repeated
+  // substring 'ana' (length 3, rank 2).
+  'Suffix Array & LCP': [
+    {
+      question:
+        "What is the LCP array of 'banana' (Kasai convention, LCP[0] = 0)?",
+      options: [
+        '[0, 1, 3, 0, 0, 2]',
+        '[1, 3, 0, 0, 2]',
+        '[0, 3, 1, 0, 2, 0]',
+        '[0, 1, 2, 0, 0, 3]',
+      ],
+      answer: 0,
+      explanation:
+        "In rank order the suffixes are a, ana, anana, banana, na, nana. Neighbouring pairs share 0 (rank 0 has no neighbour above it), 1 ('a'/'ana'), 3 ('ana'/'anana'), 0, 0, 2 ('na'/'nana').",
+    },
+    {
+      question:
+        "In the Kasai walk for 'banana', when i moves from 1 to 2, what happens to h before the comparison starts?",
+      options: [
+        'It drops from 3 to 2 (decrement by 1)',
+        'It resets to 0',
+        'It stays 3',
+        'It rises to 4',
+      ],
+      answer: 0,
+      explanation:
+        "After i=1, h is 3 (LCP 3). The walk decrements h by 1 before the next i, so i=2 starts with h=2 — and its LCP is also 2, since 'nana' and 'na' share exactly 'na'.",
+    },
+    {
+      question:
+        'Which two suffixes does LCP[2] = 3 compare, and what is their longest common prefix?',
+      options: [
+        "'anana' and 'ana' — 'ana'",
+        "'ana' and 'a' — 'a'",
+        "'banana' and 'anana' — ''",
+        "'na' and 'nana' — 'na'",
+      ],
+      answer: 0,
+      explanation:
+        "LCP[2] compares the suffixes at ranks 2 and 1: 'anana' (index 1) and 'ana' (index 3). They share 'ana' — 3 characters — which is also the longest repeated substring of 'banana'.",
+    },
+    {
+      question:
+        "What is the longest repeated substring of 'banana'?",
+      options: [
+        "'ana' (length 3)",
+        "'na' (length 2)",
+        "'anana' (length 5)",
+        "'a' (length 1)",
+      ],
+      answer: 0,
+      explanation:
+        "The longest repeated substring is the longest common prefix of any two neighbouring suffixes — the maximum of the LCP array, 3 at rank 2, which is 'ana' (the prefix of 'anana' and of 'ana').",
+    },
+    {
+      question:
+        'Why is the Kasai walk linear even though a single comparison could scan many characters?',
+      options: [
+        'h drops by at most 1 per i, so the total work is O(n)',
+        'The suffixes are already sorted',
+        'Each comparison is O(1)',
+        'The LCP array is precomputed by sorting',
+      ],
+      answer: 0,
+      explanation:
+        "h only ever grows by character matches and drops by 1 per step, so over the whole walk it grows at most n times in total — every character is compared at most twice. That is the whole trick: the walk reuses the previous comparison instead of starting from 0.",
+    },
+  ],
+  // Suffix Trie (Phase 27) — word 'ababa': 10 nodes (root + 9);
+  // suffix 0 creates 5 nodes, suffix 1 creates 4, suffixes 2, 3,
+  // 4 create nothing (already present).
+  'Suffix Trie': [
+    {
+      question:
+        "How many nodes does the suffix trie of 'ababa' have (including the root)?",
+      options: ['10', '15', '6', '16'],
+      answer: 0,
+      explanation:
+        "Suffix 0 creates 5 nodes, suffix 1 creates 4 more, and suffixes 2–4 create none — 1 + 5 + 4 = 10 nodes. A 5-letter word has at most 1 + 5 + 4 + 3 + 2 + 1 = 16 nodes, but 'ababa' reuses most of its paths.",
+    },
+    {
+      question:
+        "Which suffixes of 'ababa' add no new nodes when inserted?",
+      options: [
+        'Suffixes 2, 3 and 4 ("aba", "ba", "a")',
+        'Suffix 0 only',
+        'Suffixes 1 and 2',
+        'Suffix 4 only',
+      ],
+      answer: 0,
+      explanation:
+        '"aba", "ba" and "a" are already prefixes of earlier suffixes, so their paths exist in the trie before they are inserted. Only suffixes 0 and 1 build new nodes.',
+    },
+    {
+      question:
+        'In the suffix trie of "ababa", which node does the path for "bab" end at?',
+      options: ['Node 8', 'Node 9', 'Node 3', 'Node 4'],
+      answer: 0,
+      explanation:
+        'Root → 6 ("b") → 7 ("ba") → 8 ("bab"). Node 9 is "baba", node 3 is "aba" and node 4 is "abab".',
+    },
+    {
+      question:
+        'What does every root-to-node path in a suffix trie spell out?',
+      options: [
+        'A substring of the word',
+        'A suffix of the word',
+        'A palindrome',
+        'A rotation of the word',
+      ],
+      answer: 0,
+      explanation:
+        'Every path is a prefix of some suffix, i.e. a substring — the trie holds all 9 distinct non-empty substrings of "ababa" as root-to-node paths. Only the paths that reach a leaf spell a suffix.',
+    },
+    {
+      question:
+        'Why does inserting suffix 1 ("baba") create 4 nodes instead of sharing any with suffix 0?',
+      options: [
+        "It shares no prefix with suffix 0, so all 4 of its characters are new",
+        'Its first character "b" already exists as a child of the root',
+        '"baba" is a prefix of "ababa"',
+        'The trie caps at 10 nodes',
+      ],
+      answer: 0,
+      explanation:
+        'After suffix 0 the root has only an "a" child, so "baba" builds a fresh branch of 4 nodes (b, ba, bab, baba). The sharing happens later: suffix 2 ("aba") reuses the whole "aba" path.',
+    },
+  ],
   DP: [
     {
       question: 'What is dynamic programming?',
@@ -2504,6 +3204,75 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'That is the while loop of the scan: while the state has no edge for c and is not the root, state = fail[state]. In the demo this happens at index 4 (\'r\'): state 5 has no \'r\' edge, so it follows fail[5] = 2, which has the \'r\' edge to node 8.',
+    },
+  ],
+  // Aho-Corasick v2 (Phase 27) — patterns he, she, his, hers;
+  // text 'ushers': 10 trie nodes; failure links 4->1, 5->2,
+  // 7->3, 9->3; exactly one output link, 5->2 ("she" reports
+  // "he"); 3 matches: 'she' (1-3), 'he' (2-3), 'hers' (2-5).
+  'Aho-Corasick v2': [
+    {
+      question:
+        'In the demo, which node has the only output link, and where does it point?',
+      options: [
+        'Node 5 ("she") → node 2 ("he")',
+        'Node 2 ("he") → node 5 ("she")',
+        'Node 9 ("hers") → node 8 ("her")',
+        'Node 4 ("sh") → node 1 ("h")',
+      ],
+      answer: 0,
+      explanation:
+        "Node 5's failure link is node 2, and node 2 ends a pattern ('he'), so 5 → 2 is the output link — the only one in the demo. Node 9's failure link is 3 ('s'), which ends no pattern, so it has no output link.",
+    },
+    {
+      question:
+        'At index 3 the scan is in state 5. Which matches are reported there?',
+      options: [
+        '"she" (1–3) and "he" (2–3)',
+        '"she" (1–3) only',
+        '"he" (2–3) only',
+        '"hers" (2–5)',
+      ],
+      answer: 0,
+      explanation:
+        'State 5 ends "she", and its output link to node 2 reports "he" ending at the same index. One state can report several patterns — that is what the output link is for.',
+    },
+    {
+      question:
+        "At index 4 the scan reads 'r' in state 5. What happens?",
+      options: [
+        'It follows fail[5] = 2, then the "r" edge to node 8',
+        'It restarts from the root and re-reads the text',
+        'It stays in state 5 and skips the character',
+        'It reports "hers" immediately',
+      ],
+      answer: 0,
+      explanation:
+        "State 5 has no 'r' edge, so it follows its failure link to node 2 ('he'), which has the 'r' edge to node 8 ('her'). The scan never restarts — the failure link is the whole point.",
+    },
+    {
+      question: 'Why does "his" never match in the demo?',
+      options: [
+        'The text "ushers" has no "i"',
+        'Node 7 has no failure link',
+        '"his" is not in the trie',
+        'The scan stops after "hers"',
+      ],
+      answer: 0,
+      explanation:
+        '"his" is in the trie (node 7, reached from the root on s → h → i), but the text never contains an "i", so the scan never reaches node 7. A pattern can only match if its characters appear in the text.',
+    },
+    {
+      question: 'What is the failure link of node 4 ("sh")?',
+      options: [
+        'Node 1 ("h")',
+        'Node 0 (the root)',
+        'Node 3 ("s")',
+        'Node 2 ("he")',
+      ],
+      answer: 0,
+      explanation:
+        'The longest proper suffix of "sh" that is also a trie prefix is "h" (node 1). "s" is a prefix of the text, not of "sh" — failure links follow suffixes of the node\'s own string.',
     },
   ],
   'Bridges & Articulation': [
