@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
-import { loadProgress, recordChallengeResult, todayString } from '../lib/progress.js';
+import {
+  PROGRESS_MODULES,
+  loadProgress,
+  recordChallengeResult,
+  todayString,
+} from '../lib/progress.js';
 import { getDailyQuestion } from '../lib/daily.js';
 
 // Challenge mode (Phase 11) — four timed sub-modes in one module,
@@ -14,6 +19,15 @@ import { getDailyQuestion } from '../lib/daily.js';
 // Mock Interview: 5 questions, one from each of 5 randomly chosen
 // modules, 60 seconds per question. End screen: score /5 and a
 // per-module breakdown (which modules were right/wrong).
+//
+// Adaptive Mock (Phase 24): the same 5-question, 60-second
+// mock, but the 5 modules are the user's weakest (see
+// pickWeakestModules below) instead of random — one question
+// per weakest module, drawn from that module's quiz bank. The
+// toggle lives on the Mock Interview idle screen; the end
+// screen is the same Phase 11 score sheet, so an adaptive round
+// counts as a mock interview (mocksDone) exactly like a random
+// one. No new nav entry, no new progress row.
 //
 // Daily (Phase 13): 1 question, seeded by today's date (see
 // lib/daily.js), 60 seconds. Completing it calls the existing
@@ -119,6 +133,74 @@ export function buildMockQuestions() {
     });
 }
 
+// Adaptive Mock (Phase 24): pick the 5 weakest modules by
+// progress data — the Focus Quiz precedent (lowest quiz accuracy
+// = best round score / 5, ties by fewer attempts, then bank
+// name), with the Review source as the tiebreak: more missed
+// questions first, then more due-today SRS entries. Modules
+// never attempted fill the remaining slots alphabetically —
+// that is the "thinnest-progress" fallback when fewer than 5
+// modules have any progress data. Returns [{ appKey, bankKey,
+// label, accuracy (null = unattempted), attempts, missed, due }],
+// weakest first. Exported for headless testing.
+export function pickWeakestModules(progress) {
+  const attempted = [];
+  const unattempted = [];
+  const today = todayString();
+  for (const row of PROGRESS_MODULES) {
+    if (
+      !row.quizKey ||
+      !QUIZ_DATA[row.quizKey] ||
+      QUIZ_DATA[row.quizKey].length === 0
+    ) {
+      continue;
+    }
+    const entry = progress?.quiz?.[row.key];
+    const missed = (progress?.missed?.[row.quizKey] || []).length;
+    const srs = progress?.srs?.[row.quizKey] || {};
+    const due = Object.values(srs).filter(
+      (e) => e && typeof e.due === 'string' && e.due <= today,
+    ).length;
+    const item = {
+      appKey: row.key,
+      bankKey: row.quizKey,
+      label: row.label,
+      accuracy:
+        entry && (entry.attempts || 0) >= 1
+          ? (entry.best ?? 0) / MOCK_COUNT
+          : null,
+      attempts: entry?.attempts || 0,
+      missed,
+      due,
+    };
+    if (item.accuracy === null) unattempted.push(item);
+    else attempted.push(item);
+  }
+  attempted.sort(
+    (a, b) =>
+      a.accuracy - b.accuracy ||
+      b.missed - a.missed ||
+      b.due - a.due ||
+      a.attempts - b.attempts ||
+      a.bankKey.localeCompare(b.bankKey),
+  );
+  unattempted.sort((a, b) => a.bankKey.localeCompare(b.bankKey));
+  return [...attempted, ...unattempted].slice(0, MOCK_COUNT);
+}
+
+// Adaptive Mock questions: 1 random question per weakest
+// module, drawn from that module's quiz bank. Exported for
+// headless testing.
+export function buildAdaptiveMockQuestions() {
+  return pickWeakestModules(loadProgress())
+    .map((bank) => {
+      const questions = QUIZ_DATA[bank.bankKey] || [];
+      const q = questions[Math.floor(Math.random() * questions.length)];
+      return { ...q, module: bank.bankKey };
+    })
+    .filter((q) => q.question);
+}
+
 // Daily Challenge (Phase 13): today's single seeded question.
 // Returns a one-element array (or [] when the bank is empty, so
 // startRound's length check applies). Async since Phase 22 —
@@ -150,6 +232,9 @@ export default function ChallengeVisualizer() {
   const [timeLeft, setTimeLeft] = useState(0);
   // Speed Drill (Phase 15): the bank the drill draws from.
   const [drillBank, setDrillBank] = useState(MODULES[0]);
+  // Adaptive Mock (Phase 24): when on, the Mock Interview draws
+  // from the 5 weakest modules instead of 5 random ones.
+  const [adaptive, setAdaptive] = useState(false);
   const [challengeStats, setChallengeStats] = useState(
     () =>
       loadProgress().challenge || {
@@ -164,6 +249,11 @@ export default function ChallengeVisualizer() {
   const question = phase === 'playing' ? questions[index] : null;
   const answered = picked !== null;
   const isLast = phase === 'playing' && index >= questions.length - 1;
+  // The weakest modules for the adaptive mock toggle — recomputed
+  // from saved progress on every render, so a round just played
+  // (which records quiz scores) changes the list next time.
+  const weakestList =
+    mode === 'mock' && adaptive ? pickWeakestModules(loadProgress()) : [];
 
   // Countdown: one interval per question, created only while the
   // question is unanswered. The cleanup clears it when the user
@@ -238,7 +328,9 @@ export default function ChallengeVisualizer() {
   async function startRound(nextMode) {
     const built =
       nextMode === 'mock'
-        ? buildMockQuestions()
+        ? adaptive
+          ? buildAdaptiveMockQuestions()
+          : buildMockQuestions()
         : nextMode === 'daily'
           ? await buildDailyQuestion()
           : nextMode === 'drill'
@@ -418,6 +510,29 @@ export default function ChallengeVisualizer() {
           )}
           {mode === 'mock' && challengeStats.mocksDone > 0 && (
             <p>Mock interviews completed: {challengeStats.mocksDone}.</p>
+          )}
+          {mode === 'mock' && (
+            <>
+              <p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={adaptive}
+                    onChange={(e) => setAdaptive(e.target.checked)}
+                  />{' '}
+                  Focus my weakest modules
+                </label>
+              </p>
+              {adaptive && weakestList.length > 0 && (
+                <p>
+                  Weakest modules this round:{' '}
+                  <strong>
+                    {weakestList.map((w) => w.label).join(', ')}
+                  </strong>
+                  .
+                </p>
+              )}
+            </>
           )}
           <button
             type="button"

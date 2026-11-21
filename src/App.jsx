@@ -29,6 +29,39 @@ const BidirectionalDijkstraVisualizer = lazy(() => import('./components/Bidirect
 const ContractionHierarchiesVisualizer = lazy(() => import('./components/ContractionHierarchiesVisualizer.jsx'));
 const ManacherVisualizer = lazy(() => import('./components/ManacherVisualizer.jsx'));
 const GeohashVisualizer = lazy(() => import('./components/GeohashVisualizer.jsx'));
+// Phase 23: the six new Maps algorithms — spatial indexes
+// (Quadtree, K-d Tree, R-Tree) and routing part 2 (Yen's
+// K-shortest paths, traffic-aware Dijkstra, TSP). Lazy like
+// the others, so they never join the initial chunk.
+const QuadtreeVisualizer = lazy(() => import('./components/QuadtreeVisualizer.jsx'));
+const KdTreeVisualizer = lazy(() => import('./components/KdTreeVisualizer.jsx'));
+const RTreeVisualizer = lazy(() => import('./components/RTreeVisualizer.jsx'));
+const YenVisualizer = lazy(() => import('./components/YenVisualizer.jsx'));
+const TrafficVisualizer = lazy(() => import('./components/TrafficVisualizer.jsx'));
+const TspVisualizer = lazy(() => import('./components/TspVisualizer.jsx'));
+// Phase 24: computational geometry (Convex Hull, Closest Pair,
+// Line Sweep, Voronoi), search & ranking (Inverted Index,
+// TF-IDF, PageRank) and the printable cheat-sheet page. Lazy
+// like the others, so they never join the initial chunk.
+const ConvexHullVisualizer = lazy(() => import('./components/ConvexHullVisualizer.jsx'));
+const ClosestPairVisualizer = lazy(() => import('./components/ClosestPairVisualizer.jsx'));
+const LineSweepVisualizer = lazy(() => import('./components/LineSweepVisualizer.jsx'));
+const VoronoiVisualizer = lazy(() => import('./components/VoronoiVisualizer.jsx'));
+const InvertedIndexVisualizer = lazy(() => import('./components/InvertedIndexVisualizer.jsx'));
+const TfidfVisualizer = lazy(() => import('./components/TfidfVisualizer.jsx'));
+const PageRankVisualizer = lazy(() => import('./components/PageRankVisualizer.jsx'));
+const CheatSheetVisualizer = lazy(() => import('./components/CheatSheetVisualizer.jsx'));
+// Phase 25: advanced trees (HLD, centroid decomposition,
+// persistent segment tree), matching & flow (Hopcroft-Karp,
+// min-cost max-flow, Hungarian) and the interview-packs page.
+// Lazy like the others, so they never join the initial chunk.
+const HLDVisualizer = lazy(() => import('./components/HLDVisualizer.jsx'));
+const CentroidVisualizer = lazy(() => import('./components/CentroidVisualizer.jsx'));
+const PersistentSegVisualizer = lazy(() => import('./components/PersistentSegVisualizer.jsx'));
+const HopcroftKarpVisualizer = lazy(() => import('./components/HopcroftKarpVisualizer.jsx'));
+const MinCostFlowVisualizer = lazy(() => import('./components/MinCostFlowVisualizer.jsx'));
+const HungarianVisualizer = lazy(() => import('./components/HungarianVisualizer.jsx'));
+const InterviewPacksVisualizer = lazy(() => import('./components/InterviewPacksVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -75,15 +108,24 @@ const MODULES = [
   { key: 'btree', label: 'B-Tree', Component: BTreeVisualizer },
   { key: 'heap', label: 'Heap', Component: HeapVisualizer },
   { key: 'segmenttree', label: 'Segment Tree', Component: SegmentTreeVisualizer },
+  { key: 'hld', label: 'Heavy-Light Decomposition', Component: HLDVisualizer },
+  { key: 'centroid', label: 'Centroid Decomposition', Component: CentroidVisualizer },
+  { key: 'persistentseg', label: 'Persistent Segment Tree', Component: PersistentSegVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
   { key: 'bidijkstra', label: 'Bidirectional Dijkstra', Component: BidirectionalDijkstraVisualizer },
   { key: 'ch', label: 'Contraction Hierarchies', Component: ContractionHierarchiesVisualizer },
+  { key: 'yen', label: "Yen's K-Shortest Paths", Component: YenVisualizer },
+  { key: 'traffic', label: 'Traffic-Aware Dijkstra', Component: TrafficVisualizer },
+  { key: 'tsp', label: 'TSP', Component: TspVisualizer },
   { key: 'scc', label: 'SCC', Component: SccVisualizer },
   { key: 'bridges', label: 'Bridges', Component: BridgesVisualizer },
   { key: 'maxflow', label: 'Max Flow', Component: MaxFlowVisualizer },
+  { key: 'hopcroftkarp', label: 'Hopcroft-Karp', Component: HopcroftKarpVisualizer },
+  { key: 'mincostflow', label: 'Min-Cost Max-Flow', Component: MinCostFlowVisualizer },
+  { key: 'hungarian', label: 'Hungarian Algorithm', Component: HungarianVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
@@ -93,7 +135,17 @@ const MODULES = [
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
   { key: 'ahocorasick', label: 'Aho-Corasick', Component: AhoCorasickVisualizer },
   { key: 'manacher', label: "Manacher's Algorithm", Component: ManacherVisualizer },
+  { key: 'invertedindex', label: 'Inverted Index', Component: InvertedIndexVisualizer },
+  { key: 'tfidf', label: 'TF-IDF', Component: TfidfVisualizer },
+  { key: 'pagerank', label: 'PageRank', Component: PageRankVisualizer },
   { key: 'geohash', label: 'Geohash', Component: GeohashVisualizer },
+  { key: 'quadtree', label: 'Quadtree', Component: QuadtreeVisualizer },
+  { key: 'kdtree', label: 'K-d Tree', Component: KdTreeVisualizer },
+  { key: 'rtree', label: 'R-Tree', Component: RTreeVisualizer },
+  { key: 'convexhull', label: 'Convex Hull', Component: ConvexHullVisualizer },
+  { key: 'closestpair', label: 'Closest Pair', Component: ClosestPairVisualizer },
+  { key: 'linesweep', label: 'Line Sweep', Component: LineSweepVisualizer },
+  { key: 'voronoi', label: 'Voronoi Diagram', Component: VoronoiVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
@@ -108,11 +160,14 @@ const MODULES = [
   { key: 'complexity', label: 'Complexity', Component: ComplexityVisualizer },
   { key: 'systemdesign', label: 'System Design', Component: LectureVisualizer },
   { key: 'googlemaps', label: 'Google Maps', Component: LectureVisualizer },
+  { key: 'mapsscale', label: 'Google Maps at Scale', Component: LectureVisualizer },
   { key: 'lectures', label: 'Lectures', Component: LectureVisualizer },
   { key: 'flashcards', label: 'Flashcards', Component: FlashcardsVisualizer },
   { key: 'problems', label: 'Interview Problems', Component: ProblemsVisualizer },
   { key: 'notes', label: 'Notes', Component: NotesVisualizer },
   { key: 'progress', label: 'My Progress', Component: ProgressVisualizer },
+  { key: 'cheatsheet', label: 'Cheat Sheet', Component: CheatSheetVisualizer },
+  { key: 'interviewpacks', label: 'Interview Packs', Component: InterviewPacksVisualizer },
 ];
 
 // Modules that take a comma-separated input (and therefore accept
@@ -127,15 +182,24 @@ const INPUT_MODULES = new Set([
   'btree',
   'heap',
   'segmenttree',
+  'hld',
+  'centroid',
+  'persistentseg',
   'hash',
   'lru',
   'lfu',
   'graph',
   'bidijkstra',
   'ch',
+  'yen',
+  'traffic',
+  'tsp',
   'scc',
   'bridges',
   'maxflow',
+  'hopcroftkarp',
+  'mincostflow',
+  'hungarian',
   'pathfinding',
   'avl',
   'rbt',
@@ -145,7 +209,17 @@ const INPUT_MODULES = new Set([
   'suffixarray',
   'ahocorasick',
   'manacher',
+  'invertedindex',
+  'tfidf',
+  'pagerank',
   'geohash',
+  'quadtree',
+  'kdtree',
+  'rtree',
+  'convexhull',
+  'closestpair',
+  'linesweep',
+  'voronoi',
   'dp',
   'backtracking',
   'sudoku',
@@ -515,9 +589,10 @@ export default function App() {
 
   // Search target (Phase 18): only for the module the search
   // result pointed at; every other module ignores it. The
-  // System Design module (Phase 21) and the Google Maps module
-  // (Phase 22) are LectureVisualizers with initialModule
-  // 'systemdesign' / 'googlemaps' — they share the component with
+  // System Design module (Phase 21), the Google Maps module
+  // (Phase 22) and the Google Maps at Scale module (Phase 23)
+  // are LectureVisualizers with initialModule 'systemdesign' /
+  // 'googlemaps' / 'mapsscale' — they share the component with
   // Lectures, so the remount key below includes the module and
   // switching between them remounts the component.
   const initialModule =
@@ -525,9 +600,11 @@ export default function App() {
       ? 'systemdesign'
       : module === 'googlemaps'
         ? 'googlemaps'
-        : preset.module === 'lectures' && preset.searchModule
-          ? preset.searchModule
-          : undefined;
+        : module === 'mapsscale'
+          ? 'mapsscale'
+          : preset.module === 'lectures' && preset.searchModule
+            ? preset.searchModule
+            : undefined;
   const initialBank =
     preset.module === 'quiz' && preset.searchBank
       ? preset.searchBank

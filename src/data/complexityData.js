@@ -36,6 +36,13 @@ export const COMPLEXITY_DATA = {
   search: {
     linear: { label: 'Linear Search', time: 'O(n)', space: 'O(1)' },
     binary: { label: 'Binary Search', time: 'O(log n)', space: 'O(1)', note: 'Needs sorted input.' },
+    // Phase 24 (Track B): search & ranking — merged into the
+    // existing search group (a second top-level `search:` key
+    // would silently drop linear/binary: duplicate keys in an
+    // object literal keep only the last one).
+    invertedindex: { label: 'Inverted Index', time: 'O(1) lookup + O(k) per posting list', space: 'O(total terms)', note: 'One posting entry per term occurrence — the index is the size of the corpus. AND is a linear merge of sorted posting lists. Demo: "tree traversal" → [D2, D5].' },
+    tfidf:         { label: 'TF-IDF Ranking', time: 'O(q · N) per query', space: 'O(N)', note: 'q = query terms, N = documents; each term scores every document once. Demo: "binary tree" → D1 0.597, D2 0.448, D5 0.173.' },
+    pagerank:      { label: 'PageRank', time: 'O(iterations · (V + E))', space: 'O(V + E)', note: 'One pass over the edges per iteration; 10 fixed iterations in the demo. Demo: C 0.3745 > A 0.3496 > B 0.1761 after 10 iterations.' },
   },
   stack:      { stack:      { label: 'Stack',       time: 'O(1) push / pop / peek', space: 'O(n)' } },
   queue:      { queue:      { label: 'Queue',       time: 'O(1) enqueue / dequeue', space: 'O(n)' } },
@@ -58,9 +65,14 @@ export const COMPLEXITY_DATA = {
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
     maxflow:       { label: 'Max Flow (Edmonds-Karp)', time: { best: 'O(V·E²)', average: 'O(V·E²)', worst: 'O(V·E²)' }, space: 'O(V + E)', note: 'BFS finds each augmenting path; every augmentation saturates at least one edge, so there are O(V·E) of them.' },
+    hopcroftkarp:  { label: 'Hopcroft-Karp', time: 'O(E√V)', space: 'O(V + E)', note: 'Each phase finds all shortest augmenting paths at once; there are O(√V) phases. The demo matches 3 pairs in 2 phases.' },
+    mincostflow:   { label: 'Min-Cost Max-Flow', time: 'O(F·E·V) with SPFA', space: 'O(V + E)', note: 'One shortest-path search per augmentation; F = max flow (4 in the demo). Reverse edges carry negative costs, so SPFA — not Dijkstra — finds each path.' },
+    hungarian:     { label: 'Hungarian Algorithm', time: 'O(n³)', space: 'O(n²)', note: 'Row + column reduction, then cover-and-adjust until n lines cover the zeros. The demo assigns (0,1),(1,0),(2,2) at cost 5.' },
     bridges:       { label: 'Bridges & Articulation', time: 'O(V + E)', space: 'O(V)', note: 'One DFS pass tracking disc/low; low[v] > disc[u] marks a bridge.' },
     bidijkstra:    { label: 'Bidirectional Dijkstra', time: 'O(E log V)', space: 'O(V)', note: 'Two frontiers meet in the middle; each side settles far fewer nodes than plain Dijkstra. The demo settles 5 against Dijkstra’s 8.' },
     ch:            { label: 'Contraction Hierarchies', time: 'O((V + E) log V)', space: 'O(V + E)', note: 'Query time after preprocessing; the demo query settles 3 nodes against Dijkstra’s 6. Preprocessing adds one shortcut per contracted node pair with no shorter detour.' },
+    yen:           { label: "Yen's K-Shortest Paths", time: 'O(K·V·(E log V))', space: 'O(K·V)', note: 'K paths × up to V spur nodes per path × one Dijkstra each; the demo runs 9 spur Dijkstras for K=3 and returns 13, 14, 14.' },
+    traffic:       { label: 'Traffic-Aware Dijkstra', time: 'O((V + E) log V)', space: 'O(V)', note: 'Same as Dijkstra — the snapshot model fixes weights per run, so one Dijkstra per departure hour. The demo runs 8:00 (route 9) and 10:00 (route 7).' },
   },
   pathfinding: {
     astar:         { label: 'A*',            time: 'O(E) with a good heuristic · O(b^d) worst', space: 'O(b^d) worst', note: 'Open + closed sets hold the frontier.' },
@@ -86,6 +98,10 @@ export const COMPLEXITY_DATA = {
     query:  { label: 'Segment Tree — Range Sum', time: 'O(log n)', space: 'O(n)', note: 'Space is the tree itself (2n array).' },
     update: { label: 'Segment Tree — Point Update', time: 'O(log n)', space: 'O(n)' },
     fenwick: { label: 'Fenwick Tree', time: 'O(log n)', space: 'O(n)', note: 'Each step strips the lowest set bit (prefix) or adds it (update); 1-based by convention.' },
+    // Phase 25: advanced trees live in the segment tree's group.
+    hld:           { label: 'Heavy-Light Decomposition', time: 'O(log² n) per path query', space: 'O(n)', note: 'Build is O(n); a path query climbs O(log n) chains and each chain is one O(log n) range query. Demo: 4 chains, path 7 → 5 crosses 3 segments.' },
+    centroid:      { label: 'Centroid Decomposition', time: 'O(n log n) build · O(log n) per query', space: 'O(n)', note: 'Each level of recursion halves the largest component, so the centroid tree is O(log n) tall. Demo: 8 centroids, max level 2, first pick 1.' },
+    persistentseg: { label: 'Persistent Segment Tree', time: 'O(log n) per update / query', space: 'O((n + q) log n)', note: 'Each update copies O(log n) nodes on the path to the changed leaf and shares the rest. Demo: 9 → 12 → 16 nodes; query [1,3] is 6 on v0, 11 on v1 and v2.' },
   },
   string: {
     kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
@@ -97,6 +113,21 @@ export const COMPLEXITY_DATA = {
     ahocorasick: { label: 'Aho-Corasick', time: 'O(n + m + z)', space: 'O(m)', note: 'n = text, m = total pattern length, z = matches; the trie is the extra memory.' },
     manacher: { label: "Manacher's Algorithm", time: 'O(n)', space: 'O(n)', note: 'Mirror shortcut keeps every centre O(1) amortised; d1 odd, d2 even.' },
     geohash: { label: 'Geohash', time: 'O(precision)', space: 'O(precision)', note: 'One bit per bisection; 5 bits per base32 character. Precision 6 is 30 bits — about a 1.0 km × 0.6 km cell at the demo latitude.' },
+  },
+  // Phase 23: spatial indexes (Track A). Track B adds
+  // spatial.tsp to this group.
+  spatial: {
+    quadtree: { label: 'Quadtree', time: 'O(log n) average insert · O(n) worst', space: 'O(n)', note: 'A region query visits only overlapping nodes; capacity trades tree depth against per-leaf scan. Demo: 9 node visits for the NE query.' },
+    kdtree:   { label: 'K-d Tree', time: 'O(log n) average search · O(n) worst', space: 'O(n)', note: 'Average search is logarithmic when pruning fires; it degrades to a full scan when points sit at nearly the best distance. Demo: 4 visits, 1 prune.' },
+    rtree:    { label: 'R-Tree', time: 'O(log n) average · O(n) worst', space: 'O(n)', note: 'Minimum fill m keeps the tree shallow; each MBR test can prune a whole subtree. Demo query visits 2 nodes for 2 matches.' },
+    tsp:      { label: 'TSP — Nearest Neighbour + 2-Opt', time: 'O(n²) per 2-opt pass', space: 'O(n)', note: 'Nearest neighbour is O(n²); one 2-opt pass examines n(n−1)/2 segment reversals. The demo improves 312.6 → 294.0 → 268.1.' },
+  },
+  // Phase 24: computational geometry (Track A).
+  geometry: {
+    convexhull:  { label: 'Convex Hull — Graham Scan', time: 'O(n log n)', space: 'O(n)', note: 'Sorting dominates; the scan is linear because each point is pushed and popped at most once. Demo: 6 hull points, 2 pops.' },
+    closestpair: { label: 'Closest Pair', time: 'O(n log n)', space: 'O(n)', note: 'Divide and conquer with a linear strip merge; each point is compared with at most 7 neighbours. Demo: 1.414 for (7,2)–(8,1).' },
+    linesweep:   { label: 'Line Sweep', time: 'O((n + k) log n)', space: 'O(n + k)', note: 'n segments, k intersections; only neighbours in the y-ordered status are tested. Demo: 3 intersections.' },
+    voronoi:     { label: 'Voronoi Diagram', time: 'O(n²) half-plane intersection', space: 'O(n)', note: 'Each cell is the box clipped by n−1 bisectors; 12 clips for 4 sites. Cell areas sum to 100.' },
   },
   backtracking: { nqueens: { label: 'N-Queens', time: 'O(n!)', space: 'O(n)', note: 'n = 8 has 92 solutions; the search tree is the cost.' },
                   sudoku: { label: 'Sudoku Solver', time: 'O(9^m)', space: 'O(m)', note: 'm = empty cells (52 in the demo); each cell tries up to 9 digits. MRV picks the most constrained cell first, which prunes the search hard.' } },

@@ -431,6 +431,183 @@ export const QUIZ_DATA = {
         'Position 2 changes from 5 to 10, adding 5, and every ancestor is recomputed up to the root: 36 + 5 = 41. Only O(log n) nodes change — the rest of the tree is untouched.',
     },
   ],
+  // Phase 25: advanced trees — after the 'Segment Tree' bank.
+  'Heavy-Light Decomposition': [
+    {
+      question: 'What is heavy-light decomposition used for?',
+      options: [
+        'Splitting a tree into heavy paths so a path query becomes a few contiguous ranges in one base array',
+        'Sorting the nodes of a tree by subtree size',
+        'Finding the shortest path between two nodes in O(1)',
+        'Balancing a binary search tree after insertions',
+      ],
+      answer: 0,
+      explanation:
+        'The heavy child of a node is its largest subtree; following heavy children down forms a chain, and every light child starts a new chain. A path between two nodes then crosses O(log n) chains, and each chain is one contiguous range in the base array — so a path query is a few range queries, each O(log n).',
+    },
+    {
+      question: 'Demo tree 0:[1,2], 1:[3,4], 2:[5], 4:[6,7]. What is the subtree size of node 1, and its heavy child?',
+      options: [
+        'Size 5 — heavy child 4',
+        'Size 3 — heavy child 6',
+        'Size 8 — heavy child 1',
+        'Size 2 — heavy child 5',
+      ],
+      answer: 0,
+      explanation:
+        'Node 1\'s subtree is {1, 3, 4, 6, 7} — 5 nodes. Its children are 3 (size 1) and 4 (size 3), so the heavy child is 4. Node 0\'s heavy child is 1 (size 5 vs 2 for node 2).',
+    },
+    {
+      question: 'In the heavy-first DFS of the demo tree, which node sits at position 2?',
+      options: ['4', '6', '7', '3'],
+      answer: 0,
+      explanation:
+        'Heavy-first DFS visits 0, then its heavy child 1, then 1\'s heavy child 4, then 4\'s heavy child 6 — so positions are 0→0, 1→1, 4→2, 6→3, 7→4, 3→5, 2→6, 5→7. Position 2 is node 4.',
+    },
+    {
+      question: 'How many chains does the demo tree split into, and which nodes head them?',
+      options: [
+        '4 chains — heads 0, 2, 3, 7',
+        '3 chains — heads 0, 2, 7',
+        '2 chains — heads 0, 2',
+        '8 chains — every node heads its own chain',
+      ],
+      answer: 0,
+      explanation:
+        'The heavy paths are [0, 1, 4, 6] (head 0), [2, 5] (head 2), [3] (head 3) and [7] (head 7) — 4 chains. Nodes 3 and 7 are light children (of 1 and 4), so each starts a chain of its own.',
+    },
+    {
+      question: 'The demo path query is 7 → 5 (LCA 0). How many chain segments does it cross, and which are they?',
+      options: [
+        '3 — [7], [0, 1, 4], [2, 5]',
+        '2 — [7, 4, 1, 0] and [2, 5]',
+        '1 — the whole path is one chain',
+        '4 — one segment per node on the path',
+      ],
+      answer: 0,
+      explanation:
+        'The path is 7 → 4 → 1 → 0 → 2 → 5. Node 7 is alone in its chain, then the path runs through chain 0 as [0, 1, 4] (head first), then chain 2 as [2, 5] — 3 segments. Each segment is one contiguous range in the base array.',
+    },
+  ],
+  'Centroid Decomposition': [
+    {
+      question: 'What is the centroid of a tree?',
+      options: [
+        'The node whose removal leaves the smallest largest remaining component',
+        'The node with the most children',
+        'The middle node of the longest path through the tree',
+        'The root of the tree after balancing it',
+      ],
+      answer: 0,
+      explanation:
+        'Removing the centroid splits the tree into pieces that are all at most half the size — that is what makes the recursion O(log n) deep. The centroid is found by checking, for each node, the size of the largest component its removal leaves.',
+    },
+    {
+      question: 'Demo tree (8 nodes). Which node is picked as the first centroid, and at what level?',
+      options: [
+        '1 — level 0',
+        '0 — level 0',
+        '4 — level 0',
+        '2 — level 0',
+      ],
+      answer: 0,
+      explanation:
+        'Removing 1 leaves components of size 3 ({0, 2, 5}), 1 ({3}) and 3 ({4, 6, 7}) — largest 3. Removing 0 leaves a component of 5, so 0 is worse. Node 1 is the centroid and the root of the centroid tree at level 0.',
+    },
+    {
+      question: 'In what order are the centroids picked on the demo tree?',
+      options: [
+        '1, 2, 0, 5, 3, 4, 6, 7',
+        '0, 1, 2, 3, 4, 5, 6, 7',
+        '1, 4, 2, 0, 5, 3, 6, 7',
+        '1, 3, 4, 2, 0, 5, 6, 7',
+      ],
+      answer: 0,
+      explanation:
+        'After 1, the components are {0, 2, 5}, {3} and {4, 6, 7} (taken in adjacency order of 1). {0, 2, 5} gives 2, then 0 and 5; {3} gives 3; {4, 6, 7} gives 4, then 6 and 7. Pick order: 1, 2, 0, 5, 3, 4, 6, 7.',
+    },
+    {
+      question: 'What is the maximum centroid level on the demo tree — how tall is the centroid tree?',
+      options: [
+        '2 — the centroid tree is 3 levels tall (levels 0, 1, 2)',
+        '1 — every centroid after the first is at level 1',
+        '3 — one level per recursion of the 8-node tree',
+        '0 — all centroids sit at the same level',
+      ],
+      answer: 0,
+      explanation:
+        'Levels are {1: 0, 2: 1, 3: 1, 4: 1, 0: 2, 5: 2, 6: 2, 7: 2} — max level 2, so the centroid tree has 3 levels. Each recursion halves the largest component, which is why the height is O(log n) for any tree.',
+    },
+    {
+      question: 'On the demo tree, which node is the centroid parent of node 6?',
+      options: ['4', '1', '2', '7'],
+      answer: 0,
+      explanation:
+        'Node 6 sits in the component {4, 6, 7}, whose centroid is 4 — so 4 is 6\'s centroid parent, and 4\'s own parent is 1. The centroid parents are {2: 1, 3: 1, 4: 1, 0: 2, 5: 2, 6: 4, 7: 4}.',
+    },
+  ],
+  'Persistent Segment Tree': [
+    {
+      question: 'What makes a segment tree persistent?',
+      options: [
+        'Each update creates a new version by copying only the nodes on the path to the changed leaf; old versions stay queryable',
+        'The tree is stored on disk so it survives a restart',
+        'Updates are applied to every version at once',
+        'The tree never changes after it is built',
+      ],
+      answer: 0,
+      explanation:
+        'A point update changes O(log n) nodes — the path from the root to the leaf — so the new version copies just those and shares the rest with the old version. The old root still points at the old tree, so any version can be queried afterwards.',
+    },
+    {
+      question: 'Build the persistent segment tree over [3, 1, 4, 1, 5]. How many nodes does v0 have, and what is its total?',
+      options: [
+        '9 nodes (2n−1), total 14',
+        '10 nodes, total 14',
+        '5 nodes, total 14',
+        '9 nodes, total 19',
+      ],
+      answer: 0,
+      explanation:
+        'A segment tree over n = 5 leaves has 2n − 1 = 9 nodes: the root [0,4] = 14, [0,2] = 8 and [3,4] = 6, then [0,1] = 4, [2,2] = 4, [3,3] = 1, [4,4] = 5, and the leaves [0,0] = 3 and [1,1] = 1.',
+    },
+    {
+      question: 'Update index 2 from 4 to 9. How many new nodes does v1 create, and what is its total?',
+      options: [
+        '3 new nodes — 12 total, v1 sum 19',
+        '2 new nodes — 11 total, v1 sum 19',
+        '3 new nodes — 12 total, v1 sum 23',
+        '5 new nodes — 14 total, v1 sum 19',
+      ],
+      answer: 0,
+      explanation:
+        'Only the path root → [0,2] → [2,2] is copied — 3 new nodes — so the tree grows from 9 to 12 nodes. The value rises by 5 (4 → 9), so v1 totals 19 while v0 stays 14.',
+    },
+    {
+      question: 'What is the query [1, 3] on v0 of the demo tree, and why does it change on v1?',
+      options: [
+        '6 — values 1, 4, 1; on v1 the 4 became 9, so it is 11',
+        '11 — values 1, 9, 1; on v0 it was 6',
+        '14 — the whole array; the query covers everything',
+        '19 — the v1 total; v0 cannot answer the query',
+      ],
+      answer: 0,
+      explanation:
+        'Positions 1..3 hold 1, 4, 1 on v0, which sum to 6. The update changed position 2 from 4 to 9, so the same range on v1 is 1 + 9 + 1 = 11. Both versions answer correctly because v1 shares every node v0 had except the copied path.',
+    },
+    {
+      question: 'Update index 0 from 3 to 7 (creating v2). How many nodes are there now in total, and what is v2\'s sum?',
+      options: [
+        '16 nodes, v2 sum 23',
+        '15 nodes, v2 sum 23',
+        '16 nodes, v2 sum 19',
+        '14 nodes, v2 sum 27',
+      ],
+      answer: 0,
+      explanation:
+        'The path root → [0,2] → [0,1] → [0,0] is 4 new nodes, so the tree grows from 12 to 16 nodes. The value rises by 4 (3 → 7), so v2 totals 19 + 4 = 23 while v1 stays 19.',
+    },
+  ],
   // Fenwick Tree (Phase 16) — bank key is the display label
   // 'Fenwick Tree', the convention every other bank follows
   // ('Segment Tree', 'String Matching'); the PROGRESS_MODULES
@@ -1944,6 +2121,196 @@ export const QUIZ_DATA = {
         'min(13 on 0→2, 14 on 2→4, 4 on 4→5) = 4 — the edge into the sink, 4→5, saturates. After it, the running flow is 12 + 4 = 16.',
     },
   ],
+  // Phase 25 — Hopcroft-Karp (demo: left L1..L3, right R1..R3;
+  // edges 0-3, 0-4, 1-4, 1-5, 2-3; matching {0:4, 1:5, 2:3},
+  // size 3 in 2 phases — phase 1 finds 0→4 and 1→5, phase 2
+  // finds 2→3; 7 steps).
+  'Hopcroft-Karp': [
+    {
+      question: 'What is the size of the maximum matching in the Hopcroft-Karp demo (edges 0-3, 0-4, 1-4, 1-5, 2-3)?',
+      options: ['2', '3', '4', '5'],
+      answer: 1,
+      explanation:
+        '3: L1–R2, L2–R3 and L3–R1 match every left vertex. No 4th pair exists — there are only 3 left vertices, and each right vertex takes at most one.',
+    },
+    {
+      question: 'How many augmenting paths does phase 1 find, and which are they?',
+      options: [
+        '1: L1 → R2',
+        '2: L1 → R2 and L2 → R3',
+        '2: L1 → R1 and L3 → R1',
+        '3: L1 → R2, L2 → R3 and L3 → R1',
+      ],
+      answer: 1,
+      explanation:
+        'Phase 1 finds 2: L1 → R2 (0→4) and L2 → R3 (1→5). L3 stays free — its only edge is to R1, which the phase does not reach — so phase 2 is needed for L3 → R1 (2→3).',
+    },
+    {
+      question: 'Why is Hopcroft-Karp O(E√V) while plain augmenting-path (Kuhn) matching is O(V·E)?',
+      options: [
+        'BFS layers the free vertices, so each phase finds ALL shortest augmenting paths at once — and there are only O(√V) phases',
+        'DFS visits each edge only once per phase',
+        'The matching is built greedily, so no BFS is needed',
+        'It runs Dijkstra instead of BFS, which is faster on bipartite graphs',
+      ],
+      answer: 0,
+      explanation:
+        'One BFS builds distance layers from all free left vertices, then DFS augments along every shortest path in that layered graph — a whole phase in O(E). After O(√V) phases the remaining augmenting paths are long enough that only O(√V) more single augmentations can exist, so the total is O(E√V).',
+    },
+    {
+      question: 'In phase 2, which left vertex is still free, and which right vertex does it match?',
+      options: [
+        'L1 → R1',
+        'L2 → R2',
+        'L3 → R1',
+        'None — every left vertex was already matched in phase 1',
+      ],
+      answer: 2,
+      explanation:
+        'L3 (node 2) is the only free left vertex after phase 1, and its only edge goes to R1 (node 3), which is still free. Phase 2 augments L3 → R1, completing the size-3 matching.',
+    },
+    {
+      question: 'What does the final BFS prove when it finds no free left vertex reaching a free right vertex?',
+      options: [
+        'The graph has no edges left',
+        'The matching is maximum — no augmenting path exists, so it cannot grow (Berge’s theorem)',
+        'The BFS layers were built wrong and the run must restart',
+        'Every right vertex is matched, so the matching is perfect',
+      ],
+      answer: 1,
+      explanation:
+        'Berge’s theorem: a matching is maximum exactly when no augmenting path exists. The final BFS searches for one from every free left vertex and finds none, so size 3 is the maximum — even though R1, R2 and R3 are all matched, "perfect" would also need every vertex matched, which is the same thing here only because both sides have 3 vertices.',
+    },
+  ],
+  // Phase 25 — Min-Cost Max-Flow (demo: s=0, a=1, b=2, t=3;
+  // edges 0→1 (2,1), 0→2 (2,3), 1→3 (2,1), 2→3 (2,1),
+  // 1→2 (1,1); augment 1: 0→1→3 by 2, cost 4; augment 2:
+  // 0→2→3 by 2, cost 12; max flow 4, min cost 12; 3 steps).
+  'Min-Cost Max-Flow': [
+    {
+      question: 'What are the max flow and the min cost of the min-cost max-flow demo?',
+      options: ['Flow 3, cost 9', 'Flow 4, cost 12', 'Flow 5, cost 15', 'Flow 4, cost 10'],
+      answer: 1,
+      explanation:
+        'Flow 4, cost 12: augment 1 pushes 2 along 0→1→3 (path cost 2, cost so far 4), augment 2 pushes 2 along 0→2→3 (path cost 4, cost so far 12). After that no s→t path remains in the residual network, so 4 is the max flow.',
+    },
+    {
+      question: 'The first augmentation is 0 → 1 → 3. What is its bottleneck and its path cost?',
+      options: [
+        'Bottleneck 1, path cost 1',
+        'Bottleneck 2, path cost 2',
+        'Bottleneck 2, path cost 3',
+        'Bottleneck 1, path cost 2',
+      ],
+      answer: 1,
+      explanation:
+        'Bottleneck 2: min(2 on 0→1, 2 on 1→3) — both edges saturate. Path cost 2 = 1 on 0→1 plus 1 on 1→3, so the 2 units add 2 × 2 = 4 to the total cost.',
+    },
+    {
+      question: 'Why does the optimum never use the 1 → 2 shortcut (capacity 1, cost 1)?',
+      options: [
+        'Edge 1→2 is not in the residual network',
+        'A unit sent 0→1→2→3 costs 3, dearer than 0→1→3 at 2 — and after the first augmentation 0→1 is saturated anyway',
+        'SPFA never relaxes edges out of node 1',
+        'The shortcut would make the total cost negative',
+      ],
+      answer: 1,
+      explanation:
+        '0→1→2→3 costs 1 + 1 + 1 = 3 a unit against 2 for 0→1→3, so the shortest-path search never picks it. And after augment 1, edge 0→1 is saturated (flow 2 of capacity 2), so node 1 is unreachable from s in the residual network at all.',
+    },
+    {
+      question: 'The second augmentation is 0 → 2 → 3. What is its bottleneck, and what is the total cost after it?',
+      options: [
+        'Bottleneck 1, total cost 8',
+        'Bottleneck 2, total cost 12',
+        'Bottleneck 2, total cost 10',
+        'Bottleneck 1, total cost 12',
+      ],
+      answer: 1,
+      explanation:
+        'Bottleneck 2: min(2 on 0→2, 2 on 2→3). Path cost 4 = 3 on 0→2 plus 1 on 2→3, so the 2 units add 2 × 4 = 8 to the previous cost of 4, giving 12.',
+    },
+    {
+      question: 'Each round finds the cheapest s→t path with SPFA. Why SPFA (or Bellman-Ford) instead of Dijkstra?',
+      options: [
+        'Dijkstra is slower than SPFA on dense graphs',
+        'Reverse residual edges carry negative costs, and Dijkstra cannot handle negative edges',
+        'SPFA finds the max flow directly, without augmentations',
+        'Dijkstra needs the graph to be undirected',
+      ],
+      answer: 1,
+      explanation:
+        'Pushing flow creates a reverse residual edge with the negative of the forward cost (e.g. pushing along 0→1 creates 1→0 at −1). A later shortest path may use that reverse edge to reroute flow — Dijkstra assumes non-negative edges and would give the wrong path, so SPFA (Bellman-Ford style) is used.',
+    },
+  ],
+  // Phase 25 — Hungarian Algorithm (demo matrix
+  // [[4,1,3],[2,0,5],[3,2,2]]; row reduction
+  // [[3,0,2],[2,0,5],[1,0,0]]; column reduction
+  // [[2,0,2],[1,0,5],[0,0,0]]; cover 2 lines (column 1 +
+  // row 2); adjust (min uncovered 1) [[1,0,1],[0,0,4],
+  // [0,1,0]]; assignment (0,1),(1,0),(2,2), cost 5; 6 steps).
+  'Hungarian Algorithm': [
+    {
+      question: 'What is the optimal assignment for the demo matrix [[4,1,3],[2,0,5],[3,2,2]], and its cost?',
+      options: [
+        '(0,0),(1,1),(2,2) — cost 6',
+        '(0,1),(1,0),(2,2) — cost 5',
+        '(0,2),(1,1),(2,0) — cost 6',
+        '(0,1),(1,2),(2,0) — cost 9',
+      ],
+      answer: 1,
+      explanation:
+        'Cost 5 = 1 (row 0 → col 1) + 2 (row 1 → col 0) + 2 (row 2 → col 2). Brute force over all 6 permutations confirms 5 is the minimum — the next best is 6.',
+    },
+    {
+      question: 'After row reduction (subtract each row minimum), what is the matrix?',
+      options: [
+        '[[3,0,2],[2,0,5],[1,0,0]]',
+        '[[2,0,2],[1,0,5],[0,0,0]]',
+        '[[4,0,3],[2,0,5],[3,0,2]]',
+        '[[3,0,2],[1,0,4],[1,0,0]]',
+      ],
+      answer: 0,
+      explanation:
+        'Row minima are 1, 0 and 2: row 0 (4,1,3) − 1 = (3,0,2); row 1 (2,0,5) − 0 is unchanged; row 2 (3,2,2) − 2 = (1,0,0). Every row now has at least one zero.',
+    },
+    {
+      question: 'After column reduction, the matrix is [[2,0,2],[1,0,5],[0,0,0]] with 5 zeros. What is the minimum line cover, and why does the algorithm adjust instead of assigning?',
+      options: [
+        '3 lines — the algorithm assigns immediately',
+        '2 lines (column 1 + row 2) < 3, so no complete assignment exists yet',
+        '1 line (column 1) — the algorithm adjusts twice',
+        '5 lines, one per zero',
+      ],
+      answer: 1,
+      explanation:
+        'Column 1 (zeros at (0,1),(1,1),(2,1)) plus row 2 (zeros at (2,0),(2,1),(2,2)) covers all 5 zeros with 2 lines, and 2 is minimal — no single line covers them. Since 2 < n = 3, no 3 independent zeros exist yet, so the algorithm must adjust before it can assign.',
+    },
+    {
+      question: 'In the adjust step, the minimum uncovered value is 1. What happens to the matrix?',
+      options: [
+        'Every cell decreases by 1',
+        'Uncovered cells −1, double-covered cell (2,1) +1 — giving [[1,0,1],[0,0,4],[0,1,0]]',
+        'Covered cells −1, uncovered cells +1',
+        'Only the zeros change: they become 1',
+      ],
+      answer: 1,
+      explanation:
+        'Subtract 1 from every uncovered cell ((0,0),(0,2),(1,0),(1,2)) and add 1 to the double-covered cell (2,1) — covered-but-single cells stay. That creates the new zero at (1,0), which is what makes the assignment (0,1),(1,0),(2,2) possible.',
+    },
+    {
+      question: 'Why does the algorithm stop and assign as soon as the zero cover has n lines?',
+      options: [
+        'n lines means the matrix is all zeros',
+        'Kőnig’s theorem: a cover of n lines means n independent zeros exist — one per row and column — which is a complete assignment, and the reductions prove it is optimal',
+        'n lines means every row has exactly one zero',
+        'The cost cannot drop any further once n lines are drawn',
+      ],
+      answer: 1,
+      explanation:
+        'The minimum line cover equals the maximum number of independent zeros (Kőnig’s theorem). n lines ⇒ n independent zeros ⇒ a complete assignment. The row/column reductions only subtract constants per row/column, so every assignment’s cost shifts by the same total — the assignment that is optimal for the reduced matrix is optimal for the original.',
+    },
+  ],
   // Phase 20 — LFU Cache (LeetCode 460 demo, capacity 2: get
   // returns [1, -1, 3, -1, 3, 4]; evictions [None, None, 2, 1];
   // final cache {3: (3, 3), 4: (4, 2)}; 11 steps).
@@ -2263,6 +2630,178 @@ export const QUIZ_DATA = {
         'The even array finds it: d2[8] = 5 gives s[3..12] = "geeksskeeg", length 10. Every d1 entry is 1 (no odd palindrome longer than a single character), and the other even radii are 1 ("ee" at 4–5 and 10–11). Brute force over all substrings agrees.',
     },
   ],
+  // Phase 24 (Track B): search & ranking.
+  'Inverted Index': [
+    {
+      question: 'In the demo corpus, which documents contain the term "tree"?',
+      options: ['D1, D2', 'D1, D2, D5', 'D2, D5', 'D2, D5, D6'],
+      answer: 1,
+      explanation:
+        'The index is built term by term: "tree" appears in D1 ("binary tree search"), D2 ("binary search tree traversal") and D5 ("tree traversal preorder inorder"), so tree → [D1, D2, D5]. D6 mentions "traversal" but not "tree".',
+    },
+    {
+      question: 'The query "tree traversal" is an AND query. What does it return?',
+      options: ['[D1, D2, D5]', '[D2, D5]', '[D2, D5, D6]', '[D5]'],
+      answer: 1,
+      explanation:
+        'AND means intersect the posting lists: tree → [D1, D2, D5] and traversal → [D2, D5, D6]. The intersection is [D2, D5]. D1 drops out (no "traversal") and D6 drops out (no "tree").',
+    },
+    {
+      question: 'Why is an inverted index faster than scanning every document for a query term?',
+      options: [
+        'It compresses the documents so they fit in cache',
+        'It stores, per term, the sorted list of documents containing it, so a lookup is a direct jump instead of a scan',
+        'It sorts the documents alphabetically first',
+        'It hashes the query so it never touches the documents',
+      ],
+      answer: 1,
+      explanation:
+        'The index is a dictionary from term to posting list. Looking up "tree" jumps straight to [D1, D2, D5] — O(1) to find the list, then work proportional to the list length — instead of reading all 6 documents and checking each one.',
+    },
+    {
+      question: 'A new document D7 "binary tree graph" is added. Which posting lists change?',
+      options: [
+        'Only binary → [D1, D2, D7]',
+        'binary, tree and graph — each gains D7',
+        'Only graph → [D3, D6, D7]',
+        'None — the index is rebuilt from scratch, so nothing "changes"',
+      ],
+      answer: 1,
+      explanation:
+        'Indexing D7 tokenises it into binary, tree, graph and appends D7 to each term\'s posting list: binary → [D1, D2, D7], tree → [D1, D2, D5, D7], graph → [D3, D6, D7]. Every other posting list is untouched.',
+    },
+    {
+      question: 'The query "binary graph" (AND) returns what on the demo corpus?',
+      options: ['[D1, D2]', '[D3, D6]', '[] (empty — no document has both terms)', '[D2]'],
+      answer: 2,
+      explanation:
+        'binary → [D1, D2] and graph → [D3, D6]; the intersection is empty. No document contains both terms, so an AND query correctly returns nothing — this is why real search engines fall back to OR / ranked retrieval instead of pure AND.',
+    },
+  ],
+  'TF-IDF': [
+    {
+      question: 'For the query "binary tree", why does D1 (0.597) outrank D2 (0.448)?',
+      options: [
+        'D1 is longer, so it has more terms',
+        'D1 is shorter, so the same term counts give a higher term frequency (1/3 vs 1/4)',
+        'D1 contains "binary" twice',
+        'D1 was indexed first',
+      ],
+      answer: 1,
+      explanation:
+        'tf = count / doc length. Both docs contain "binary" and "tree" once each, but D1 has 3 terms and D2 has 4, so D1\'s tf (1/3) beats D2\'s (1/4) on both terms. The idf factors are identical — only the length differs.',
+    },
+    {
+      question: 'What does the idf factor ln(N/df) do in TF-IDF?',
+      options: [
+        'It rewards terms that appear in many documents',
+        'It down-weights terms that appear in many documents, so rare, discriminating terms count more',
+        'It normalises scores so they always sum to 1',
+        'It counts how many times the term appears in the query',
+      ],
+      answer: 1,
+      explanation:
+        '"tree" appears in 3 of 6 docs (idf ln 2 ≈ 0.693) while "binary" appears in 2 (idf ln 3 ≈ 1.099) — "binary" is rarer and therefore more discriminating, so a match on it is worth more. A term in every document would have idf ln 1 = 0 and contribute nothing.',
+    },
+    {
+      question: 'For the query "binary tree", what is D5\'s score and why is it not zero?',
+      options: [
+        '0 — D5 has neither query term',
+        '0.173 — D5 contains "tree" once in 4 terms (1/4 × ln 2)',
+        '0.448 — the same as D2',
+        '0.366 — D5 contains "binary" once',
+      ],
+      answer: 1,
+      explanation:
+        'D5 ("tree traversal preorder inorder") contains "tree" once in 4 terms: tf = 1/4, idf = ln(6/3) = ln 2 ≈ 0.693, so 0.25 × 0.693 ≈ 0.173. It misses "binary" entirely, which is why it trails D1 and D2.',
+    },
+    {
+      question: 'The second query "graph traversal" ranks D6 first (0.448). Why does D6 beat D3 (0.366)?',
+      options: [
+        'D6 is longer than D3',
+        'D6 contains both query terms; D3 contains only "graph"',
+        'D6 was indexed after D3',
+        '"graph" has a higher idf than "traversal"',
+      ],
+      answer: 1,
+      explanation:
+        'D6 ("graph traversal breadth depth") scores on both terms: graph 1/4 × ln 3 ≈ 0.275 plus traversal 1/4 × ln 2 ≈ 0.173, total 0.448. D3 ("graph shortest path") scores only on "graph": 1/3 × ln 3 ≈ 0.366. Two partial matches beat one.',
+    },
+    {
+      question: 'Two documents tie at 0.173 for "graph traversal" (D2 and D5). How is the tie broken?',
+      options: [
+        'The longer document wins',
+        'The document indexed first wins — ties break by doc id',
+        'The tie is broken at random',
+        'Both are dropped from the ranking',
+      ],
+      answer: 1,
+      explanation:
+        'The ranking is deterministic: scores descending, ties by document id. D2 and D5 both score 0.173 (each has "traversal" once in 4 terms), so D2 ranks ahead of D5. Deterministic tie-breaking is what makes the trace reproducible.',
+    },
+  ],
+  PageRank: [
+    {
+      question: 'After 10 iterations, which page ranks first and why?',
+      options: [
+        'A — it is linked to by C, the previous leader',
+        'C — it receives links from A, B, D and E, the most in-links of any page',
+        'B — it has the fewest out-links, so it keeps its rank',
+        'F — the dangling page collects the teleport mass',
+      ],
+      answer: 1,
+      explanation:
+        'C collects rank from four pages (A, B, D, E) and ends at 0.3745, ahead of A at 0.3496. PageRank is a vote: every in-link is a vote, and C simply gets the most votes. F has no in-links at all and sits last at 0.0291.',
+    },
+    {
+      question: 'What is the damping factor d = 0.85 doing in the PageRank update?',
+      options: [
+        'It makes the iteration converge faster by shrinking every rank',
+        'With probability 0.15 the surfer teleports to a random page instead of following a link — this keeps dangling pages and rank sinks from trapping all the rank',
+        'It removes 15% of the pages each iteration',
+        'It is the learning rate for the gradient step',
+      ],
+      answer: 1,
+      explanation:
+        'Each step, r = (1-d)/N + d × (link share + dangling/N). The 0.15 teleport term guarantees every page keeps at least (1-d)/N = 0.025 rank and that the iteration converges to a unique ranking even with dangling pages (F) and cycles (A → C → A).',
+    },
+    {
+      question: 'F has no out-links (dangling). How does the iteration handle it?',
+      options: [
+        'F is removed from the graph',
+        'F keeps its rank but never passes any on',
+        'F\'s rank is redistributed equally to all pages each iteration (the teleport fix)',
+        'F\'s rank is given entirely to the page it would have linked to',
+      ],
+      answer: 2,
+      explanation:
+        'A dangling page would otherwise drain rank out of the system (its mass goes nowhere). The fix adds dangling/N to every page\'s link share — F\'s 0.1667 initial rank is spread as 0.0278 to each page in iteration 1, which is why E and F end at 0.0486 rather than 0.025.',
+    },
+    {
+      question: 'After iteration 1, C is 0.4736 — much higher than its final 0.3745. Why does it fall?',
+      options: [
+        'The damping factor is lowered after iteration 1',
+        'Iteration 1 starts from a uniform 1/6 each, so C\'s four in-links give it a big first jump; later iterations let A (which C links to) take some of it back',
+        'C loses a link after iteration 1',
+        'The scores are normalised to sum to 1, so C must fall as others rise',
+      ],
+      answer: 1,
+      explanation:
+        'From uniform starts, C jumps to 0.4736 because four pages each hand it a sixth of their rank. But C links only to A, so from iteration 2 on it passes most of that back: A rises to 0.4345 in iteration 2 and the two oscillate (A leads at iterations 2 and 5) before settling at C 0.3745, A 0.3496.',
+    },
+    {
+      question: 'E and F tie at 0.0291 in the final ranking. How is the tie broken?',
+      options: [
+        'E wins because it has out-links and F does not',
+        'Ties break by page id — E ranks ahead of F',
+        'The tie is broken by iteration count',
+        'They are shown as a joint rank with no order',
+      ],
+      answer: 1,
+      explanation:
+        'E and F end with identical scores (both 0.0291) because neither receives any in-link rank beyond the teleport floor. The ranking breaks ties by page id, so E (index 4) ranks ahead of F (index 5): C > A > B > D > E = F.',
+    },
+  ],
   'System Design': [
     {
       question: 'In the cache-aside pattern, who writes data into the cache?',
@@ -2449,6 +2988,192 @@ export const QUIZ_DATA = {
         'Each settled node remembers its parent and, for shortcut edges, which node the shortcut goes via. Walking the forward parent chain from the meeting node (5) back to the source and the backward chain back to the target gives a chain of edges, some of which are shortcuts — shortcut (0, 3, 8) via 1 expands to 0–2–1–3, and (3, 5, 5) via 4 expands to 3–4–5, giving the real path 0 → 2 → 1 → 3 → 4 → 5 of length 13.',
     },
   ],
+  "Yen's K-Shortest Paths": [
+    {
+      question: 'In the demo, the first path is 13 via 0 → 2 → 1 → 3 → 4 → 5. Why is the second path 14 via 0 → 1 → 3 → 4 → 5, and not the tied 14 via 0 → 2 → 1 → 3 → 5?',
+      options: [
+        'The candidate pool is ordered by length first, then by the lexicographically smallest node sequence — [0, 1, …] beats [0, 2, …]',
+        'The spur search never generates 0 → 2 → 1 → 3 → 5, so it is not in the pool',
+        'Paths that reuse the first path’s meeting edge are discarded',
+        'Yen’s algorithm always prefers paths that start with the smallest-weight edge',
+      ],
+      answer: 0,
+      explanation:
+        'Both candidates cost 14, so the tie is broken by the node sequence: [0, 1, 3, 4, 5] is lexicographically smaller than [0, 2, 1, 3, 5]. The loser is not discarded — it stays in the pool and becomes path 3 in the next round, which is exactly why Yen’s algorithm keeps losing candidates.',
+    },
+    {
+      question: 'When Yen’s algorithm tries spur node i on path A[k-1], what is banned before the spur Dijkstra runs?',
+      options: [
+        'The whole path A[k-1] — every node and edge on it',
+        'The root nodes except the spur node, and, for every earlier path sharing the root prefix, the edge from the spur node to that path’s next node',
+        'Only the spur node itself, so the search is forced to leave by a different edge',
+        'Every edge incident to the spur node, so the spur path must start from scratch',
+      ],
+      answer: 1,
+      explanation:
+        'The root path up to the spur node is frozen (its nodes are banned, so the spur path cannot rejoin it), and for each earlier path that shares the root prefix, the edge leaving the spur node on that path is banned — that is what forces a genuinely different deviation. In the demo, spur 0 in round 3 bans both 0–2 and 0–1, so no spur path exists.',
+    },
+    {
+      question: 'In round 2, the spur attempt at node 1 finds no spur path. Why?',
+      options: [
+        'Node 1 is the source of the whole graph, so Dijkstra cannot start there',
+        'Node 1’s only neighbours are 0 and 2 (both root nodes, banned) and 3 — and edge 1–3 is banned because the first path uses it after the shared root 0 → 2 → 1',
+        'The spur Dijkstra ran out of its step budget at node 1',
+        'Node 1 was already contracted during preprocessing',
+      ],
+      answer: 1,
+      explanation:
+        'With root 0 → 2 → 1, the banned nodes are {0, 2} and the banned edge is (1, 3), taken from the first path’s prefix. Node 1’s neighbours are exactly 0, 2 and 3, so the spur Dijkstra from 1 has nowhere to go. The attempt is skipped and the round continues with the next spur node — a dead spur is normal, not an error.',
+    },
+    {
+      question: 'Why do losing candidates stay in the pool B across rounds instead of being discarded?',
+      options: [
+        'They are kept only for the trace export; the algorithm never reads them again',
+        'A candidate that loses in round k can win in round k+1 — the demo’s path 3 (14 via 0 → 2 → 1 → 3 → 5) was generated in round 2 and chosen in round 3',
+        'Yen’s algorithm re-runs every spur search each round, so the pool is just a cache',
+        'They are needed to prove the first path is the shortest',
+      ],
+      answer: 1,
+      explanation:
+        'Each round adds new candidates to B and takes the minimum, so a candidate generated in an earlier round competes again. The demo’s third path was generated as a round-2 candidate (spur 3, 14 via 0 → 2 → 1 → 3 → 5), lost to 14 via 0 → 1 → 3 → 4 → 5 on the tie-break, and then won round 3 against the new candidates 18 and 15.',
+    },
+    {
+      question: 'What does Yen’s algorithm cost, and what happens when K is larger than the number of distinct simple paths?',
+      options: [
+        'O(K log V) — one heap per path; it returns K paths by allowing repeated nodes',
+        'O(K·V·(E log V)) — up to V spur Dijkstras per path; when the candidate pool empties it stops early and returns fewer than K paths',
+        'O(E log V) — the same as one Dijkstra, because spur searches reuse the first run’s distances',
+        'O(K²·V) — it compares every pair of paths; it always returns exactly K paths, padding with duplicates',
+      ],
+      answer: 1,
+      explanation:
+        'Each of the K−1 rounds tries up to V spur nodes and runs a Dijkstra from each, so the cost is O(K·V·(E log V)). The demo runs 9 spur Dijkstras for K=3. If the graph has fewer than K distinct simple paths, the candidate pool B empties and the algorithm stops — it returns the paths it found rather than inventing duplicates.',
+    },
+  ],
+  'Traffic-Aware Routing': [
+    {
+      question: 'At 8:00 the route is 0 → 1 → 2 → 4 → 5 (length 9) instead of the plain shortest path 0 → 1 → 2 → 3 → 4 → 5. Why?',
+      options: [
+        'The 2–4 edge is closed at rush hour, so the search must detour',
+        'At rush hour the 2–3 edge costs 5 (base 1 × 5), so the route through 3 costs 3 + 1 + 5 + 2 + 1 = 12, while 0 → 1 → 2 → 4 → 5 costs 3 + 1 + 4 + 1 = 9',
+        'Traffic-aware Dijkstra settles nodes in a different order and misses the 2–3 edge',
+        'The 10:00 run already used the 2–3 edge, so it is unavailable at 8:00',
+      ],
+      answer: 1,
+      explanation:
+        'Rush hour multiplies each edge by its factor: 0–1 becomes 3, 0–2 becomes 6, 1–3 becomes 15 and 2–3 becomes 5. The road that looks cheapest on the base map (2–3, weight 1) is the jammed one, so the plain shortest path costs 12 at 8:00 and the detour through 4 costs 9. At 10:00 the factors are all 1 and the plain path wins at 7.',
+    },
+    {
+      question: 'What is the snapshot model, and when does it break down?',
+      options: [
+        'Weights are recomputed at every node from the arrival time; it breaks when two edges have the same factor',
+        'Each edge’s weight is fixed for the whole trip from the departure hour (rush factor if 7 ≤ hour ≤ 9, else 1) — it breaks on long trips where traffic changes mid-trip, which needs time-dependent Dijkstra with FIFO waiting',
+        'The route is computed once per hour and cached; it breaks when the graph has more than 12 edges',
+        'Weights are sampled live from a traffic feed during the search; it breaks when the feed is down',
+      ],
+      answer: 1,
+      explanation:
+        'Fixing the weights per run keeps Dijkstra exact — a static-weight shortest path is well defined. The approximation is that traffic is frozen at departure: on a 3-hour drive the jam that forms at 8:30 is invisible to an 8:00 departure. Real routers use time-dependent edge weights (travel time as a function of departure time) with the FIFO property, so waiting never helps.',
+    },
+    {
+      question: 'Why does the visualizer show the EFFECTIVE weight on each edge (3 on 0–1 at 8:00) instead of the base weight (2)?',
+      options: [
+        'The base weights are hidden from the backend and cannot be displayed',
+        'Dijkstra runs on effective weights, so showing base weights would make the settled order look wrong — 2–3 is labelled 1 on the base map but costs 5 at rush hour and is avoided',
+        'Effective weights are always smaller, so the labels fit better',
+        'The base weights change every step, while the effective weights are constant',
+      ],
+      answer: 1,
+      explanation:
+        'The trace is a Dijkstra run on the effective-weight graph: node 2 settles at 4 (3 + 1) and node 3 at 9 (4 + 5), which only makes sense if the edges read 3, 1 and 5. Showing base weights would leave the learner wondering why a weight-1 edge was skipped. The rush factor (×1.5, ×5) is shown next to the effective weight when it differs from ×1.',
+    },
+    {
+      question: 'The rush factors are [1.5, 1.5, 1, 3, 5, 1, 1, 1, 1, 1, 1], parallel to the edge list. Which edges do the 3 and the 5 apply to, and what are their effective weights at 8:00?',
+      options: [
+        '3 applies to 1–2 (effective 3) and 5 applies to 3–4 (effective 10)',
+        '3 applies to 1–3 (base 5, effective 15) and 5 applies to 2–3 (base 1, effective 5)',
+        '3 applies to 0–1 (effective 6) and 5 applies to 0–2 (effective 20)',
+        '3 and 5 are the departure hours, not edge factors',
+      ],
+      answer: 1,
+      explanation:
+        'The factors line up with the edge list in order: 0–1 ×1.5, 0–2 ×1.5, 1–2 ×1, 1–3 ×3, 2–3 ×5, the rest ×1. So 1–3 costs 5 × 3 = 15 and 2–3 costs 1 × 5 = 5 at rush hour — the two slow roads that push the 8:00 route around them. The values travel over the wire as integers in tenths (15 = ×1.5) because the request field is a List<Integer>.',
+    },
+    {
+      question: 'At 10:00 the route is 0 → 1 → 2 → 3 → 4 → 5 with length 7. Why does the factor list not matter at 10:00?',
+      options: [
+        'The factors are only applied on the first run of the day',
+        'Rush hour is 7:00–9:00, so at 10:00 every factor is 1 and the run is plain Dijkstra on the base weights',
+        'The 10:00 run reuses the 8:00 distances, which already include the factors',
+        'At 10:00 the graph has no traffic, so Dijkstra is skipped and the cached route is returned',
+      ],
+      answer: 1,
+      explanation:
+        'The snapshot model looks the hour up once: 7 ≤ hour ≤ 9 means rush factors, anything else means factor 1 on every edge. At 10:00 the effective weights equal the base weights, so the run settles 0, 1, 2, 3, 6, 7, 4, 5 and returns the plain shortest path 0 → 1 → 2 → 3 → 4 → 5, length 7 — the same route plain Dijkstra finds.',
+    },
+  ],
+  TSP: [
+    {
+      question: 'Why does nearest neighbour produce the tour A → B → F → C → E → D (312.6), which jumps across the map?',
+      options: [
+        'It picks a random unvisited stop at each step',
+        'It is greedy with no lookahead: from B the closest unvisited stop is F (42.4), and from F the three-way tie at 42.4 (C, D, E) breaks alphabetically to C — each step is locally cheapest and globally tangled',
+        'It always visits stops in alphabetical order',
+        'It minimises the longest single leg, not the total length',
+      ],
+      answer: 1,
+      explanation:
+        'Nearest neighbour only ever asks "what is closest right now". From A, B and C tie at 31.6 and B wins alphabetically; from B, F at 42.4 beats C and D at 60; from F, C, D and E are all 42.4 away and C wins the alphabetical tie-break. The result crosses the map twice, and the closing edge D → A alone costs 76.2 — more than any other single leg.',
+    },
+    {
+      question: 'The first 2-opt swap (i=2, j=5) reverses F–C–E–D into D–E–C–F and improves the tour from 312.6 to 294.0. Which edges does it remove and add?',
+      options: [
+        'It removes (B, F) and (D, A) and adds (B, D) and (F, A) — 118.6 of removed length against 100.0 added, a saving of 18.6',
+        'It removes (F, C) and (E, D) and adds (F, D) and (C, E)',
+        'It removes the two longest edges (D, A) and (C, E) and adds the two shortest',
+        'It swaps the positions of F and D without touching any other edge',
+      ],
+      answer: 0,
+      explanation:
+        'Reversing tour[2..5] cuts the two edges at the segment’s ends — (B, F) at 42.4 and (D, A) at 76.2 — and reconnects them crossed: (B, D) at 60 and (F, A) at 40. Removed length 118.6 minus added length 100.0 is a saving of 18.6, taking the tour from 312.6 to 294.0. The reversal is what untangles the crossing: the old tour crossed itself, the new one does not.',
+    },
+    {
+      question: 'The second swap (i=4, j=5) reverses just [C, F] and improves 294.0 to 268.1. How can reversing two adjacent stops help that much?',
+      options: [
+        'It cannot — the 268.1 comes from a different swap; the (i=4, j=5) swap is a no-op',
+        'Swapping adjacent stops C and F removes (E, C) at 60 and (F, A) at 40 and adds (E, F) at 42.4 and (C, A) at 31.6 — a saving of 26.0, because F sits far better between E and A than C does',
+        'It changes the depot, which resets all the distances',
+        'Adjacent swaps are free, so the improvement is counted twice',
+      ],
+      answer: 1,
+      explanation:
+        'A 2-opt swap of adjacent stops is just swapping their order, but the edges change: (E, C) 60 and (F, A) 40 come out, (E, F) 42.4 and (C, A) 31.6 go in — 100.0 removed against 74.0 added, saving 26.0. The tour becomes A → B → D → E → F → C at 268.1. A full pass after that finds no improving swap, so the tour is 2-optimal.',
+    },
+    {
+      question: 'The final tour A → B → D → E → F → C (268.1) equals the brute-force optimum over all 120 tours. Does 2-opt guarantee the optimum?',
+      options: [
+        'Yes — 2-opt always finds the global optimum, which is why the demo checks all 120 tours',
+        'No — 2-opt only guarantees a 2-optimal tour (no single segment reversal improves it). It happened to reach the optimum here; a better tour can hide behind two simultaneous reversals, which is 3-opt territory',
+        'Yes, but only when the points are in general position with no three collinear',
+        'No — 2-opt guarantees the optimum only for tours that start with nearest neighbour',
+      ],
+      answer: 1,
+      explanation:
+        '2-opt stops at a local optimum of the reversal neighbourhood: no ONE reversal helps. The global optimum may need two reversals at once, which 2-opt can never make in a single move. The demo happens to land on the optimum (verified by checking all 5! = 120 orderings of the non-depot stops), but that is luck of this point set, not a guarantee — the design pins it so the learner sees both the win and the limit.',
+    },
+    {
+      question: 'One full 2-opt pass examines every (i, j) pair with 1 ≤ i < j ≤ n−1. How many pairs is that for the demo (n=6), and what does each pair cost to evaluate?',
+      options: [
+        '15 pairs; O(1) each with the length delta (two edges out, two in) — the pass is O(n²), and the whole improvement loop repeats passes until one finds nothing',
+        '36 pairs; O(n) each, because the whole tour must be re-walked to measure it',
+        '6 pairs; one per stop, each O(1)',
+        '120 pairs — one per possible tour, which is why the demo brute-forces the optimum instead',
+      ],
+      answer: 0,
+      explanation:
+        'For n=6 there are 15 pairs (i, j). Each reversal’s effect is a constant-time delta — remove (tour[i−1], tour[i]) and (tour[j], tour[j+1]), add (tour[i−1], tour[j]) and (tour[i], tour[j+1]) — so one pass is O(n²) and the loop repeats passes until a full pass finds no improvement. The 120 is the number of complete tours (5!), which is what brute force checks, not what 2-opt examines.',
+    },
+  ],
   Geohash: [
     {
       question: 'How are the bits interleaved when encoding a geohash?',
@@ -2571,6 +3296,503 @@ export const QUIZ_DATA = {
       answer: 2,
       explanation:
         'Each road segment carries a travel-time profile that varies by time of day, built from historical speeds and live probe data. Routing runs on that time-dependent graph — a segment that takes 2 minutes at noon can take 9 at 5 pm — and the ETA sums the time-dependent weights along the chosen route, re-running the search as live conditions change.',
+    },
+  ],
+  Quadtree: [
+    {
+      question: 'In the demo, points A(10,10) B(20,80) C(70,20) D(80,80) E(55,55) F(60,60) are inserted with capacity 2. Which inserts split a node?',
+      options: [
+        'A and B — the first two inserts always split the root',
+        'C splits the root and F splits the north-east node; the other four inserts just store',
+        'D and E — the two points in the north-east quadrant',
+        'Only F — the root never splits because capacity 2 holds six points',
+      ],
+      answer: 1,
+      explanation:
+        'A and B fit in the root (2 points = capacity). C is the third point, so the root splits into NW=[B], NE=[], SW=[A], SE=[C]. D and E store in the north-east node (2 points), and F is its third point, so that node splits into NW=[], NE=[D], SW=[E,F], SE=[].',
+    },
+    {
+      question: 'How does a quadtree answer a region query without scanning every point?',
+      options: [
+        'It sorts all points by x and binary-searches the range',
+        'It visits only nodes whose bounds overlap the query rectangle and prunes the rest — a node that misses the rectangle can never contain a matching point',
+        'It checks the root only, because every point is stored in the root',
+        'It hashes the rectangle and looks up the answer in a table',
+      ],
+      answer: 1,
+      explanation:
+        'The query walks the tree and, at each node, tests whether the node’s bounds overlap the rectangle. A miss prunes the whole subtree beneath it. The demo query (50,50)–(100,100) visits 9 nodes (6 visits, 3 prunes) out of the whole tree and returns E, F and D.',
+    },
+    {
+      question: 'Point (50, 60) is inserted into a node spanning (0,0)–(100,100). Which quadrant does it go to?',
+      options: [
+        'NW — x is on the left half',
+        'NE — x is on the boundary, and a point on the x-boundary goes to the east side',
+        'SW — y is below the midpoint',
+        'It is stored in both NE and NW, because boundary points are duplicated',
+      ],
+      answer: 1,
+      explanation:
+        'The quadrant rule is x < mx → west, x >= mx → east; y >= my → north, y < my → south. At x = 50 = mx the point goes east, and y = 60 >= 50 goes north, so it is NE. The same rule sends a point on the y-boundary north. Boundary points are never duplicated.',
+    },
+    {
+      question: 'Why does a map tile system use a quadtree instead of a flat list of tiles?',
+      options: [
+        'A quadtree compresses the tile images',
+        'Tiles are the smallest routable road segments',
+        'The world is pre-rendered into 256×256-pixel tiles per zoom level, indexed by a quadtree, so the client fetches only the few tiles in view instead of one giant image',
+        'Tiles are the cached results of previous route queries',
+      ],
+      answer: 1,
+      explanation:
+        'At each zoom level the world is cut into a grid of 256×256 tiles (zoom 0 is one tile, zoom 1 is four, and so on). A quadtree maps a viewport to exactly the tiles it covers, so panning or zooming fetches a small set of pre-rendered images from a CDN. Tiles are static and cacheable; routing and search run on the separate graph and index underneath.',
+    },
+    {
+      question: 'What happens to query time if the capacity is set very high — say 10,000 points per leaf?',
+      options: [
+        'Queries get faster, because fewer splits mean a shallower tree',
+        'The tree degenerates into one flat list: every query scans all the points in the root leaf, so the index stops helping',
+        'Inserts get slower but queries stay logarithmic',
+        'Nothing changes — capacity only affects memory, not time',
+      ],
+      answer: 1,
+      explanation:
+        'Capacity is the trade-off knob. Too low and the tree is deep with many empty nodes; too high and each leaf is a long linear scan, so a query that lands in the root leaf checks every point. Capacity 2 in the demo makes the splits visible; real maps pick a capacity that balances tree depth against per-leaf scan cost.',
+    },
+  ],
+  'K-d Tree': [
+    {
+      question: 'How is the demo k-d tree built from (2,3) (5,4) (9,6) (4,7) (8,1) (7,2)?',
+      options: [
+        'Insert the points in order, splitting each leaf on the median of its own points',
+        'Sort all points by x, take the lower median (5,4) as the root, then recurse left and right alternating the axis — y at depth 1, x at depth 2',
+        'Sort by distance from the origin and take the closest point as the root',
+        'Pick the point with the median x as the root and split both children on x again',
+      ],
+      answer: 1,
+      explanation:
+        'The build sorts by the current axis and takes the lower median: x-sorted [2,3,4,5,7,8,9] (by x, ties by y) has lower median (5,4) as the root. The left half builds on y with root (2,3) and right child (4,7); the right half builds on y with root (7,2), left (8,1), right (9,6). The axis alternates x, y, x, … by depth.',
+    },
+    {
+      question: 'In the demo, query (9,2) visits (5,4), (7,2), (9,6), (8,1) — and never visits (2,3) or (4,7). Why?',
+      options: [
+        'The left subtree is empty',
+        'After (8,1) becomes the best at distance 1.414, the unwind reaches the root and |9 − 5| = 4 ≥ 1.414, so the whole left subtree is pruned without being visited',
+        'The search only ever visits the right side of the tree',
+        '(2,3) and (4,7) were deleted when the tree was built',
+      ],
+      answer: 1,
+      explanation:
+        'The unwind checks, at each node, whether the far side could contain a closer point: it can only if the distance from the query to the splitting plane is less than the best distance so far. At the root the plane is x = 5 and the query is 4 away, while the best is 1.414 — so the entire left subtree (2,3) and (4,7) is pruned in one test.',
+    },
+    {
+      question: 'What does the best distance do to the search as it runs?',
+      options: [
+        'Nothing — the search visits every node regardless',
+        'It only gets worse, so pruning never happens',
+        'It only ever shrinks, and a smaller best distance makes the prune test stricter, so later branches are pruned more aggressively',
+        'It resets to infinity at every level of the tree',
+      ],
+      answer: 2,
+      explanation:
+        'Best is a running minimum: each visit can only lower it (or leave it). The prune test is |q[axis] − node.point[axis]| >= best — a smaller best makes the test easier to pass, so the search prunes more as it finds closer points. That is why the first, greedy descent matters: it finds a good best early.',
+    },
+    {
+      question: 'Why does the k-d tree alternate the split axis by depth instead of always splitting on x?',
+      options: [
+        'To keep the code simple',
+        'Alternating axes partitions the plane in both directions, so the search can prune on x at one level and on y at the next; splitting on x alone would leave long thin strips that prune poorly',
+        'The median is only defined for alternating axes',
+        'It makes the tree perfectly balanced regardless of the data',
+      ],
+      answer: 1,
+      explanation:
+        'A split on x only narrows the x-range; the y-range stays the full plane, so the distance-to-plane test on y never prunes anything. Alternating axes shrinks both dimensions as the search descends, so both the x-test and the y-test can cut whole subtrees. The demo prunes on an x-plane at the root; a query near (3,6) would prune on y-planes instead.',
+    },
+    {
+      question: 'What is the worst case for a k-d tree nearest-neighbour search, and when does it happen?',
+      options: [
+        'O(log n) always — the tree is balanced by construction',
+        'O(n): when the points are arranged so the prune test almost never fires — e.g. points on a circle around the query, all at nearly the same distance, so the search visits nearly every node',
+        'O(n²): the search revisits nodes on the way back up',
+        'There is no worst case — pruning is guaranteed by the median split',
+      ],
+      answer: 1,
+      explanation:
+        'Average search is O(log n) when the data spreads out and pruning fires. But if many points are at nearly the best distance, the plane-distance test |q[axis] − point[axis]| < best stays true almost everywhere and the search degrades to visiting nearly all n nodes. The median split guarantees balance, not pruning — the two are different properties.',
+    },
+  ],
+  'R-Tree': [
+    {
+      question: 'In the demo (M=4, m=2), inserting R5 splits the root. Which pair seeds the two new groups?',
+      options: [
+        'R1 and R2 — the first two rectangles inserted',
+        'R4 and R1 — the pair with the greatest normalized separation (0.69 in x, versus 0.67 in y), so R4 starts one group and R1 the other',
+        'R5 and R4 — the two most recently inserted rectangles',
+        'R3 and R5 — the pair with the largest combined area',
+      ],
+      answer: 1,
+      explanation:
+        'The Guttman linear split picks seeds by normalized separation per dimension: (max low − min high) / width. In x that is (65 − 20) / 65 = 0.69 (R4 has the highest low-x, R1 the lowest high-x); in y it is 0.67. So x wins, R4 and R1 seed the groups, and the rest distribute by least enlargement into [R4,R3] and [R1,R2,R5].',
+    },
+    {
+      question: 'After a group is seeded, where does each remaining rectangle go?',
+      options: [
+        'It is assigned at random to keep the groups balanced',
+        'To the group whose MBR needs the least enlargement to include it — ties break by smaller area, then fewer entries, then the first group; and if a group would drop below m entries it gets the rest',
+        'Always to the first group, until it is full',
+        'To the group whose seed it overlaps the most',
+      ],
+      answer: 1,
+      explanation:
+        'Each remaining entry goes to the group needing the least enlargement of its MBR. The tie-break chain is smaller area, then fewer entries, then group 1. The force-fill rule protects the minimum fill m: if giving an entry to the other group would leave this group below m, this group takes it (and the rest, if needed).',
+    },
+    {
+      question: 'The sim caught a real bug: the (55,55,80,80) query returned [] until adjust-tree was added. What was wrong?',
+      options: [
+        'The query rectangle was parsed backwards',
+        'After R6 was inserted, the leaf MBR grew to (60,10,75,70) but the copy stored in its parent was still (60,10,75,25), so the query never descended into that leaf — ancestor MBRs must be refreshed after every insert',
+        'R6 was inserted into the wrong leaf',
+        'The split groups were swapped',
+      ],
+      answer: 1,
+      explanation:
+        'An internal node stores a copy of each child’s MBR. Inserting R6 (60,60,70,70) into the leaf (60,10,75,25) grows that leaf’s MBR to (60,10,75,70) — but the parent’s stored copy does not change by itself. Until adjust-tree refreshes it, the query tests the stale (60,10,75,25) against (55,55,80,80), finds no overlap, and never descends. Stale MBRs silently hide data.',
+    },
+    {
+      question: 'Why does the demo query (12,12,30,30) visit only 2 nodes instead of scanning all 6 rectangles?',
+      options: [
+        'It gets lucky — the answer happens to be near the root',
+        'The root MBR overlaps the query, so it descends; only the child leaf (10,10,25,70) overlaps, so the other leaf (60,10,75,70) is never visited — the MBR test prunes whole subtrees in one comparison',
+        'The tree stores the rectangles sorted by x, so it binary-searches',
+        'It checks the root only and the leaf entries are precomputed',
+      ],
+      answer: 1,
+      explanation:
+        'The query recurses only into children whose MBR overlaps the query rect. The root (10,10,75,70) overlaps, so it is visited; its child (60,10,75,70) does not overlap (12,12,30,30), so that whole subtree is skipped; the child (10,10,25,70) does overlap, so it is visited and R1, R2 are collected. Two node visits instead of six rectangle checks — and the gap grows with the data.',
+    },
+    {
+      question: 'What is m (the minimum fill) for, and what happens if a split ignores it?',
+      options: [
+        'm is the maximum entries per leaf; ignoring it makes leaves overflow',
+        'm guarantees every node except the root stays at least half full, so the tree stays shallow and balanced; without it, repeated splits could leave nearly-empty nodes and the tree degenerates toward a linked list',
+        'm is the number of dimensions the tree indexes',
+        'm only matters for the root — other nodes can hold any number of entries',
+      ],
+      answer: 1,
+      explanation:
+        'm = max(1, M//2), so M=4 gives m=2: every group from a split gets at least 2 entries, and the force-fill rule enforces it. That keeps the tree balanced and shallow — height O(log n) — because a node can never be nearly empty. Without a minimum fill, adversarial inserts could produce a chain of 1-entry nodes, and queries would degrade to a linear scan.',
+    },
+  ],
+  // Phase 24: computational geometry (Track A).
+  'Convex Hull': [
+    {
+      question: 'In the demo, which two points are NOT on the hull, and why?',
+      options: [
+        '(4,2) and (3,3) — each is popped by a right turn when the next point arrives',
+        '(2,4) and (4,6) — they are the highest points, so they are skipped',
+        '(5,1) and (7,2) — they are collinear with (1,1)',
+        'None — all 8 points are on the hull',
+      ],
+      answer: 0,
+      explanation:
+        '(4,2) pops when (6,5) arrives (the turn at (7,2)→(4,2)→(6,5) has cross product −9), and (3,3) pops when (4,6) arrives (cross −7). The other six points — (1,1), (5,1), (7,2), (6,5), (4,6), (2,4) — are the hull.',
+    },
+    {
+      question: 'Graham scan sorts the points by polar angle around the lowest point. What breaks ties between points on the same ray?',
+      options: [
+        'Distance from the lowest point — nearer first, so the farther point pops the nearer one if they are collinear',
+        'The x-coordinate, larger first',
+        'The input order is kept',
+        'Ties cannot happen — no two points share an angle',
+      ],
+      answer: 0,
+      explanation:
+        'The sort key is (angle, distance). With the pop rule cross <= 0, a nearer collinear point is popped by the farther one on the same ray, so the hull keeps only the extreme endpoint of each straight edge.',
+    },
+    {
+      question: 'The scan pops the last hull point while cross(hull[-2], hull[-1], p) <= 0. What does the <= (not just <) buy?',
+      options: [
+        'Nothing — collinear points are never popped',
+        'It also pops collinear points, so the hull keeps only the extreme endpoints of each straight edge',
+        'It makes the scan faster',
+        'It prevents the hull from closing',
+      ],
+      answer: 1,
+      explanation:
+        'With strict <, a collinear middle point would stay on the hull and the polygon would carry a redundant vertex on a straight edge. The <= pops it, so each hull edge runs from one extreme point to the next.',
+    },
+    {
+      question: 'What dominates the running time of Graham scan, and what is the total?',
+      options: [
+        'The scan — O(n²)',
+        'The sort — O(n log n) total; the scan itself is linear because each point is pushed and popped at most once',
+        'The cross products — O(n³)',
+        'Finding the lowest point — O(n log n)',
+      ],
+      answer: 1,
+      explanation:
+        'Sorting is O(n log n) and dominates. The scan is O(n): each point is pushed once and popped at most once, so the total number of pops across the whole scan is at most n.',
+    },
+    {
+      question: 'After the scan, the hull is (1,1), (5,1), (7,2), (6,5), (4,6), (2,4). How many vertices does it have, and which edge closes it?',
+      options: [
+        '6 points; the closing edge is (2,4) → (1,1)',
+        '5 points; the closing edge is (4,6) → (1,1)',
+        '6 points; the hull is open — there is no closing edge',
+        '8 points; every input point is a vertex',
+      ],
+      answer: 0,
+      explanation:
+        'The hull has 6 vertices. The trace closes it back to the first point, so the closing edge is (2,4) → (1,1) — the edge count equals the hull size, 6.',
+    },
+  ],
+  'Closest Pair': [
+    {
+      question: 'What is the closest pair in the demo, and its distance?',
+      options: [
+        '(2,3)–(5,4) at 3.162',
+        '(7,2)–(8,1) at 1.414',
+        '(5,4)–(7,2) at 2.828',
+        '(4,7)–(5,4) at 3.162',
+      ],
+      answer: 1,
+      explanation:
+        'The right half wins: (7,2)–(8,1) is √(1² + 1²) = √2 = 1.414. The left best is 3.162 and the strip pair (5,4)–(7,2) is 2.828, so neither beats it.',
+    },
+    {
+      question: 'The left half’s best is 3.162, from two pairs that tie: (2,3)–(5,4) and (4,7)–(5,4). Which one does the algorithm keep, and why?',
+      options: [
+        'The second — later comparisons overwrite ties',
+        'The first — a tie does not improve the best, so the first pair found stays',
+        'Neither — ties are re-checked in the strip',
+        'Both — the best is a list of pairs',
+      ],
+      answer: 1,
+      explanation:
+        'The best only changes on a strictly smaller distance, so the tie at 3.162 leaves the first pair, (2,3)–(5,4), in place. Either pair would be a correct left best — the algorithm just does not need to switch.',
+    },
+    {
+      question: 'Why is the strip only |x − 6| < 1.414 wide?',
+      options: [
+        '1.414 is the distance between the two halves',
+        'Any pair straddling the split that is closer than the best 1.414 must have both points within 1.414 of the split line — otherwise their x-distance alone exceeds the best',
+        'The strip is always 2 units wide',
+        '6 is the median x, and 1.414 is the split’s own distance',
+      ],
+      answer: 1,
+      explanation:
+        'The distance between two points is at least their x-distance. A cross-split pair closer than 1.414 needs |x1 − x2| < 1.414, and since the points sit on opposite sides of x=6, each must be within 1.414 of the line. Everything farther out cannot beat the best.',
+    },
+    {
+      question: 'In the strip, (5,4) and (7,2) are 2.828 apart. Why is that pair checked at all, and what happens?',
+      options: [
+        'It is not checked — strip points are only compared with their own half',
+        'Both are within 1.414 of the split, so they are candidates; 2.828 > 1.414, so the best stays (7,2)–(8,1)',
+        'It replaces the best because 2.828 is the strip’s minimum',
+        'The strip is empty — no pair is checked',
+      ],
+      answer: 1,
+      explanation:
+        '(5,4) is at x=5 and (7,2) at x=7, both within 1.414 of the split x=6, so they are the strip’s one candidate pair. Their distance √(2² + 2²) = 2.828 is worse than 1.414, so the right half’s pair stands.',
+    },
+    {
+      question: 'What is the recurrence and total time of the divide-and-conquer closest pair?',
+      options: [
+        'T(n) = 2T(n/2) + O(n), so O(n log n) — the strip merge is linear because each point is compared with at most 7 neighbours',
+        'T(n) = 2T(n/2) + O(n²), so O(n²)',
+        'O(n) — one pass over the sorted points',
+        'T(n) = T(n−1) + O(n), so O(n²)',
+      ],
+      answer: 0,
+      explanation:
+        'Two half-size recursions plus a linear strip merge: points in the strip are compared with the next few in y-order, and a packing argument bounds that to 7 neighbours per point. So the merge is O(n) and the total is O(n log n) after the initial O(n log n) sort.',
+    },
+  ],
+  'Line Sweep': [
+    {
+      question: 'How many intersections do the three demo segments have, and where?',
+      options: [
+        '2 — (2,2) and (3.5,3.5)',
+        '3 — (2,2), (2,5), (3.5,3.5)',
+        '4 — (2,2), (2,4), (2,5), (3.5,3.5)',
+        '1 — (3.5,3.5)',
+      ],
+      answer: 1,
+      explanation:
+        'S1×S3 cross at (2,2), S2×S3 at (2,5), and S1×S2 at (3.5,3.5). (2,4) is where S3 meets the horizontal line y=4 — but there is no fourth segment there, so it is not an intersection.',
+    },
+    {
+      question: 'At x=2 four events happen: S3 starts, S1×S3 crosses, S2×S3 crosses, S3 ends. In what order does the sweep process them?',
+      options: [
+        'In segment order: S1, S2, S3',
+        'In y order at x=2: start (2,0), crossing (2,2), crossing (2,5), end (2,7)',
+        'Ends first, then starts, then crossings',
+        'Crossings first, then starts and ends',
+      ],
+      answer: 1,
+      explanation:
+        'Events at the same x process in y order: the S3 start at y=0, the S1×S3 crossing at y=2, the S2×S3 crossing at y=5, and the S3 end at y=7. The order matters — the crossings are only found because S3 is already active when the sweep reaches them.',
+    },
+    {
+      question: 'Why does the sweep only test neighbours in the status, never all active pairs?',
+      options: [
+        'It does test all pairs — the status is just a list',
+        'Two segments that cross must become adjacent in the y-ordered status before they cross, so testing neighbours as the order changes finds every crossing',
+        'Neighbours are the only segments that overlap in x',
+        'The status holds at most 2 segments',
+      ],
+      answer: 1,
+      explanation:
+        'The status is the active segments in y-order at the sweep x. Two segments approach each other in that order and must become neighbours just before they cross — that is when the test fires. Testing all pairs would be O(n²); neighbour tests keep it at O((n + k) log n).',
+    },
+    {
+      question: 'What is the running time of the sweep, with n segments and k intersections?',
+      options: [
+        'O(n²) — every pair is tested',
+        'O((n + k) log n) — each event costs a status operation and there are 2n endpoint events plus k crossing events',
+        'O(n log n) — crossings are free',
+        'O(n + k) — no sorting is needed',
+      ],
+      answer: 1,
+      explanation:
+        'Sorting the 2n endpoints is O(n log n); each of the 2n endpoint events and k crossing events does O(log n) status work (insert, delete, neighbour lookup). Total O((n + k) log n) — and when k is small it is barely more than sorting.',
+    },
+    {
+      question: 'After S3 ends at (2,7), which segments are still active, in y-order?',
+      options: [
+        'S1, S2 — S1 is below S2 at x=2',
+        'S2, S1 — S2 is below S1 at x=2',
+        'S3, S1, S2 — S3 never leaves the status',
+        'None — the sweep is over',
+      ],
+      answer: 0,
+      explanation:
+        'S3 ends, leaving S1 and S2. At x=2, S1 is at y=2 and S2 at y=5, so the y-order is S1, S2. The sweep continues — S1 and S2 cross later at (3.5,3.5).',
+    },
+  ],
+  'Voronoi Diagram': [
+    {
+      question: 'Which cell is the bounded triangle (0.5,6.5), (5,2), (9.5,6.5), and why is it bounded?',
+      options: [
+        'Cell A — A is the lowest site',
+        'Cell D — D(5,5) sits in the middle, surrounded by A, B and C, so its bisectors close it into a triangle',
+        'Cell C — C is the highest site',
+        'No cell is bounded — all four touch the box',
+      ],
+      answer: 1,
+      explanation:
+        'D(5,5) is interior: its cell is cut by the bisectors against A, B and C, and the three bisectors meet pairwise to close a triangle. A, B and C are on the outside, so their cells run to the box edge.',
+    },
+    {
+      question: 'The four cell areas are 22.44, 22.44, 34.88 and 20.25. What do they sum to, and why?',
+      options: [
+        '100 — the cells tile the [0,0,10,10] box exactly, so their areas sum to the box area',
+        '99.99 — rounding loses a little',
+        '50 — each cell is half the box',
+        '200 — the cells overlap',
+      ],
+      answer: 0,
+      explanation:
+        'A Voronoi diagram partitions the plane: every point of the box belongs to exactly one cell, with no gaps and no overlaps. So the four areas add up to the box area, 10 × 10 = 100 — a useful check that the clipping is correct.',
+    },
+    {
+      question: 'Why does every edge of a Voronoi cell lie on a perpendicular bisector?',
+      options: [
+        'The box edges are bisectors',
+        'A cell edge is where two sites are equidistant — the set of points equidistant from two sites is their perpendicular bisector',
+        'The clip keeps the bisector as a vertex',
+        'Edges are drawn on bisectors by convention',
+      ],
+      answer: 1,
+      explanation:
+        'A cell boundary is where the nearest site changes — points on it are equally near to two sites. The equidistant set of two points is exactly their perpendicular bisector, so every cell edge is a piece of one.',
+    },
+    {
+      question: 'How many clip steps does the demo trace have, and why?',
+      options: [
+        '4 — one per site',
+        '12 — one per (site, other-site) pair: 4 sites × 3 others',
+        '16 — one per cell vertex',
+        '6 — one per pair of sites',
+      ],
+      answer: 1,
+      explanation:
+        'Each cell is the box clipped against every other site: A against B, C, D; B against A, C, D; and so on. That is 4 × 3 = 12 clips, one trace step each, plus the final step.',
+    },
+    {
+      question: 'Cell A is (0,0), (5,0), (5,2), (0.5,6.5), (0,6.75). Which bisectors make the vertex (0.5,6.5)?',
+      options: [
+        'The A–B bisector (x=5)',
+        'The A–C and A–D bisectors meet there',
+        'The B–C bisector',
+        'The box edge',
+      ],
+      answer: 1,
+      explanation:
+        '(0.5,6.5) satisfies x + y = 7, the A–D bisector, and x + 2y = 13.5, the A–C bisector — it is where those two bisectors cross. The A–B bisector is the vertical line x=5, which makes the (5,0) and (5,2) vertices instead.',
+    },
+  ],
+  'Google Maps at Scale': [
+    {
+      question: 'At zoom 15, roughly how many tiles cover the whole world, and why does Maps pre-render them instead of drawing them live?',
+      options: [
+        'About 16 thousand; pre-rendering is only for old phones',
+        'About 1 billion (4^15); pre-rendered tiles are static images a CDN can cache, so panning fetches a few files instead of re-rendering the planet',
+        'About 256; each tile covers a whole continent',
+        'Tiles are not pre-rendered — every pan re-renders from the road graph',
+      ],
+      answer: 1,
+      explanation:
+        'Zoom z has 4^z tiles, so zoom 15 is about 1.07 billion 256×256 images. Rendering them all live is impossible; pre-rendering moves the drawing offline, and the client fetches only the tiles in its viewport from a CDN. That is why panning feels instant: the work was done once, up front, and the result is cacheable.',
+    },
+    {
+      question: 'How does Maps shard its place index so a "near me" query hits one server, not all of them?',
+      options: [
+        'By restaurant name, alphabetically',
+        'By geohash prefix (or S2 cell): nearby places share a prefix, so they live on the same shard and the query goes to the shard owning the user’s cell',
+        'By city, with one server per city',
+        'Places are not sharded — every query scans all servers',
+      ],
+      answer: 1,
+      explanation:
+        'Geohash prefixes are spatially local: places that are near each other share a long prefix, so sharding on the prefix keeps neighbours on the same shard. A "near me" query routes to the shard owning the user’s cell (plus the neighbouring cells’ shards) and each shard answers from its local index — no global scan.',
+    },
+    {
+      question: 'What does the ETA pipeline combine to produce a route time?',
+      options: [
+        'Distance divided by the speed limit',
+        'Live probe speeds, historical speed profiles by time of day, and the route search over time-dependent edge weights',
+        'The driver’s average speed last week',
+        'A fixed 10-minute buffer on every route',
+      ],
+      answer: 1,
+      explanation:
+        'The ETA is not one number looked up once: the pipeline merges live speeds from phones on the road with historical profiles for that segment and time of day, builds time-dependent edge weights, and runs the route search on that graph. As live conditions change, the search re-runs and the ETA (and sometimes the route) updates.',
+    },
+    {
+      question: 'When you search "coffee near me", how are the results ordered?',
+      options: [
+        'Alphabetically by name',
+        'By distance, relevance and popularity combined — the closest café is not always first if a better-rated one is nearly as close',
+        'By who paid the most',
+        'Randomly, reshuffled on every search',
+      ],
+      answer: 1,
+      explanation:
+        'The spatial index returns candidates in the nearby cells, and a ranker scores each by a mix of distance, textual relevance to the query, and popularity (ratings, visits, hours). Distance alone would surface the nearest mediocre café; the blend is what makes the first result the one you would actually pick.',
+    },
+    {
+      question: 'Where does Maps’ live traffic data come from?',
+      options: [
+        'Road sensors only, installed by the city',
+        'Anonymized probe data from phones running Maps, aggregated into per-segment speeds and merged with historical profiles',
+        'Drivers reporting jams by hand',
+        'Satellite images of the roads, re-analysed every minute',
+      ],
+      answer: 1,
+      explanation:
+        'Phones running Maps (and Android location services) report anonymized speed samples as they move; the pipeline aggregates them into a current speed per road segment, merges that with the historical profile for the time of day, and feeds the result into routing and ETAs. Sparse segments fall back to history, which is why a quiet road still has an ETA.',
     },
   ],
 };

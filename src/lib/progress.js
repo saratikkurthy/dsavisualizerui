@@ -128,6 +128,42 @@ export const PROGRESS_MODULES = [
   { key: 'ch', quizKey: 'Contraction Hierarchies', lectureKey: 'ch', label: 'Contraction Hierarchies' },
   { key: 'geohash', quizKey: 'Geohash', lectureKey: 'geohash', label: 'Geohash' },
   { key: 'googlemaps', quizKey: 'Google Maps', lectureKey: 'googlemaps', label: 'Google Maps' },
+  // Phase 23: Quadtree, K-d Tree, R-Tree, Yen's K-Shortest
+  // Paths, Traffic-Aware Dijkstra and TSP — rows in My Progress,
+  // not Learning Path steps (same precedent as Fenwick in
+  // Phase 16). Google Maps at Scale gets a row too: it has
+  // both a quiz bank and a lecture module.
+  { key: 'quadtree', quizKey: 'Quadtree', lectureKey: 'quadtree', label: 'Quadtree' },
+  { key: 'kdtree', quizKey: 'K-d Tree', lectureKey: 'kdtree', label: 'K-d Tree' },
+  { key: 'rtree', quizKey: 'R-Tree', lectureKey: 'rtree', label: 'R-Tree' },
+  { key: 'yen', quizKey: "Yen's K-Shortest Paths", lectureKey: 'yen', label: "Yen's K-Shortest Paths" },
+  { key: 'traffic', quizKey: 'Traffic-Aware Routing', lectureKey: 'traffic', label: 'Traffic-Aware Dijkstra' },
+  { key: 'tsp', quizKey: 'TSP', lectureKey: 'tsp', label: 'TSP' },
+  { key: 'mapsscale', quizKey: 'Google Maps at Scale', lectureKey: 'mapsscale', label: 'Google Maps at Scale' },
+  // Phase 24: Convex Hull, Closest Pair, Line Sweep and Voronoi
+  // Diagram (computational geometry) plus Inverted Index, TF-IDF
+  // and PageRank (search & ranking) — rows in My Progress, not
+  // Learning Path steps (same precedent as Fenwick in Phase 16).
+  // The cheat-sheet page gets NO row (it has no quiz bank).
+  { key: 'convexhull', quizKey: 'Convex Hull', lectureKey: 'convexhull', label: 'Convex Hull' },
+  { key: 'closestpair', quizKey: 'Closest Pair', lectureKey: 'closestpair', label: 'Closest Pair' },
+  { key: 'linesweep', quizKey: 'Line Sweep', lectureKey: 'linesweep', label: 'Line Sweep' },
+  { key: 'voronoi', quizKey: 'Voronoi Diagram', lectureKey: 'voronoi', label: 'Voronoi Diagram' },
+  { key: 'invertedindex', quizKey: 'Inverted Index', lectureKey: 'invertedindex', label: 'Inverted Index' },
+  { key: 'tfidf', quizKey: 'TF-IDF', lectureKey: 'tfidf', label: 'TF-IDF' },
+  { key: 'pagerank', quizKey: 'PageRank', lectureKey: 'pagerank', label: 'PageRank' },
+  // Phase 25: Heavy-Light Decomposition, Centroid
+  // Decomposition and Persistent Segment Tree (advanced trees)
+  // plus Hopcroft-Karp, Min-Cost Max-Flow and Hungarian
+  // Algorithm (matching & flow) — rows in My Progress, not
+  // Learning Path steps (same precedent as Fenwick in Phase 16).
+  // The interview-packs page gets NO row (it has no quiz bank).
+  { key: 'hld', quizKey: 'Heavy-Light Decomposition', lectureKey: 'hld', label: 'Heavy-Light Decomposition' },
+  { key: 'centroid', quizKey: 'Centroid Decomposition', lectureKey: 'centroid', label: 'Centroid Decomposition' },
+  { key: 'persistentseg', quizKey: 'Persistent Segment Tree', lectureKey: 'persistentseg', label: 'Persistent Segment Tree' },
+  { key: 'hopcroftkarp', quizKey: 'Hopcroft-Karp', lectureKey: 'hopcroftkarp', label: 'Hopcroft-Karp' },
+  { key: 'mincostflow', quizKey: 'Min-Cost Max-Flow', lectureKey: 'mincostflow', label: 'Min-Cost Max-Flow' },
+  { key: 'hungarian', quizKey: 'Hungarian Algorithm', lectureKey: 'hungarian', label: 'Hungarian Algorithm' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from

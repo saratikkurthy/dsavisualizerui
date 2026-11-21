@@ -646,7 +646,8 @@
 @media print {
   .app-header,
   .app-footer,
-  .complexity-print-bar {
+  .complexity-print-bar,
+  .packs-print-bar {
     display: none !important;
   }
 
@@ -659,5 +660,16 @@
     color: #000 !important;
     background: #fff !important;
     border-color: #999 !important;
+  }
+
+  /* Cheat Sheet page (Phase 24): a page break between groups so
+     each group starts on a fresh page, and no group splits
+     across pages. */
+  .cheatsheet-group {
+    break-inside: avoid;
+  }
+
+  .cheatsheet-group + .cheatsheet-group {
+    break-before: page;
   }
 }
