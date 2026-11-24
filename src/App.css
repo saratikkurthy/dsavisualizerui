@@ -17,6 +17,20 @@
   --accent: #38bdf8;
   --accent-hover: #7dd3fc;
   --accent-deep: #2563eb;
+  /* Group accents (Phase 30): one per nav tab; redefined per
+     theme in product.css so tiles read on every background. */
+  --group-sorting: #38bdf8;
+  --group-searching: #a78bfa;
+  --group-stacks: #f59e0b;
+  --group-trees: #34d399;
+  --group-graphs: #f472b6;
+  --group-dp: #fb923c;
+  --group-strings: #e879f9;
+  --group-matrices: #a3e635;
+  --group-range: #818cf8;
+  --group-hashing: #facc15;
+  --group-spatial: #2dd4bf;
+  --group-study: #f87171;
   color-scheme: dark;
 }
 
@@ -55,32 +69,140 @@ body {
   font-size: 1.6rem;
 }
 
-.tabs {
+/* --- Grouped nav (Phase 30): tab bar + tile grid --- */
+
+.topic-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.tabs button {
+.topic-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  white-space: nowrap;
 }
 
-.tabs button:hover {
+.topic-tabs button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.topic-tabs button:hover {
   background: var(--surface-hover);
   color: var(--text);
 }
 
-.tabs button.active {
+.topic-tabs button.active {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
   font-weight: 600;
+}
+
+.topic-group-heading {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+.topic-group-heading span {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.topic-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.topic-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tile-accent, var(--accent));
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+  min-height: 118px;
+}
+
+.topic-tile:hover {
+  background: var(--surface-hover);
+  border-color: var(--tile-accent, var(--accent));
+}
+
+.topic-tile.active {
+  border-color: var(--tile-accent, var(--accent));
+  box-shadow: 0 0 0 1px var(--tile-accent, var(--accent));
+}
+
+.topic-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--tile-accent, var(--accent));
+}
+
+.topic-tile-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.topic-tile h3 {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.topic-tile p {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Per-group tile accent (Phase 30): the tile reads its group's
+   theme variable, so the accent follows the active theme. */
+.topic-tile[data-group='sorting'] { --tile-accent: var(--group-sorting); }
+.topic-tile[data-group='searching'] { --tile-accent: var(--group-searching); }
+.topic-tile[data-group='stacks'] { --tile-accent: var(--group-stacks); }
+.topic-tile[data-group='trees'] { --tile-accent: var(--group-trees); }
+.topic-tile[data-group='graphs'] { --tile-accent: var(--group-graphs); }
+.topic-tile[data-group='dp'] { --tile-accent: var(--group-dp); }
+.topic-tile[data-group='strings'] { --tile-accent: var(--group-strings); }
+.topic-tile[data-group='matrices'] { --tile-accent: var(--group-matrices); }
+.topic-tile[data-group='range'] { --tile-accent: var(--group-range); }
+.topic-tile[data-group='hashing'] { --tile-accent: var(--group-hashing); }
+.topic-tile[data-group='spatial'] { --tile-accent: var(--group-spatial); }
+.topic-tile[data-group='study'] { --tile-accent: var(--group-study); }
+
+/* Way back from a running module to the tile grid (Phase 30). */
+.back-to-topics {
+  margin-bottom: 16px;
 }
 
 /* --- Main / footer --- */
@@ -1725,18 +1847,27 @@ button.active {
     font-size: 1.3rem;
   }
 
-  /* Nav: horizontally scrollable, no wrap — all 13 modules stay
-     reachable without stacking into a tall column. */
-  .tabs {
+  /* Nav: horizontally scrollable, no wrap — all 12 group tabs
+     stay reachable without stacking into a tall column. */
+  .topic-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
   }
 
-  .tabs button {
+  .topic-tabs button {
     flex: 0 0 auto;
     min-height: 44px;
+  }
+
+  /* Tiles: two-across on phones, single column on very narrow. */
+  .topic-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .topic-tile {
+    min-height: 104px;
   }
 
   /* Inputs: full-width and stacked. */

@@ -20,6 +20,20 @@
   --accent: #0969da;
   --accent-hover: #1f6feb;
   --accent-deep: #0969da;
+  /* Group accents (Phase 30): darker hues so tiles read on
+     the white surface. */
+  --group-sorting: #0369a1;
+  --group-searching: #6d28d9;
+  --group-stacks: #b45309;
+  --group-trees: #047857;
+  --group-graphs: #be185d;
+  --group-dp: #c2410c;
+  --group-strings: #a21caf;
+  --group-matrices: #4d7c0f;
+  --group-range: #4338ca;
+  --group-hashing: #a16207;
+  --group-spatial: #0f766e;
+  --group-study: #b91c1c;
   color-scheme: light;
 }
 
@@ -42,6 +56,20 @@
   --accent: #2aa198;
   --accent-hover: #35b5a8;
   --accent-deep: #1f7a70;
+  /* Group accents (Phase 30): bright hues, same as dark — the
+     surface is dark here too. */
+  --group-sorting: #38bdf8;
+  --group-searching: #a78bfa;
+  --group-stacks: #f59e0b;
+  --group-trees: #34d399;
+  --group-graphs: #f472b6;
+  --group-dp: #fb923c;
+  --group-strings: #e879f9;
+  --group-matrices: #a3e635;
+  --group-range: #818cf8;
+  --group-hashing: #facc15;
+  --group-spatial: #2dd4bf;
+  --group-study: #f87171;
   color-scheme: dark;
 }
 
@@ -60,6 +88,19 @@
   --accent: #ffff00;
   --accent-hover: #ffff00;
   --accent-deep: #cccc00;
+  /* Group accents (Phase 30): bright hues read on black. */
+  --group-sorting: #38bdf8;
+  --group-searching: #a78bfa;
+  --group-stacks: #f59e0b;
+  --group-trees: #34d399;
+  --group-graphs: #f472b6;
+  --group-dp: #fb923c;
+  --group-strings: #e879f9;
+  --group-matrices: #a3e635;
+  --group-range: #818cf8;
+  --group-hashing: #facc15;
+  --group-spatial: #2dd4bf;
+  --group-study: #f87171;
   color-scheme: dark;
 }
 

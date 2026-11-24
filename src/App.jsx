@@ -144,6 +144,14 @@ import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
 // visualizer route. It never clears storage — progress lives in
 // localStorage and must survive a render crash.
 import VisualizerErrorBoundary from './components/VisualizerErrorBoundary.jsx';
+// Grouped nav (Phase 30): 12 tabs + tile grid instead of the flat
+// 97-button row — see components/TopicNav.jsx for the table.
+import {
+  TOPIC_GROUPS,
+  TopicTabs,
+  TopicTiles,
+  groupOfModule,
+} from './components/TopicNav.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
 import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
 
@@ -533,6 +541,16 @@ export default function App() {
     const last = getLastModule();
     return MODULES.some((m) => m.key === last) ? last : 'sorting';
   });
+  // Grouped nav (Phase 30): the 97 modules live in 12 tabs
+  // (TOPIC_GROUPS in components/TopicNav.jsx). `browse` shows
+  // the active group's tile grid; a tile click — or any other
+  // navigation through goToModule — hides it and runs the
+  // module. The tab bar stays visible either way.
+  const [activeGroup, setActiveGroup] = useState(() =>
+    groupOfModule(module),
+  );
+  const [browse, setBrowse] = useState(false);
+
   // Favorites filter (Phase 21): the list of favorited module
   // keys. The favorites lib is loaded LAZILY (dynamic import)
   // so it stays out of the initial chunk — the same reason the
@@ -622,9 +640,27 @@ export default function App() {
     MODULES.find((m) => m.key === module) ?? MODULES[0];
   const ActiveComponent = active.Component;
 
+  // Grouped nav (Phase 30): the tile grid shows the active
+  // group's modules, in MODULES order. Favorites shows ALL
+  // favourited modules at once, across groups — the old flat
+  // nav did the same, and favourites usually span groups.
+  // (Integration fix 2026-11-24: scoping Favorites to the
+  // active tab hid favourites in other groups.)
+  const activeGroupKeys =
+    TOPIC_GROUPS.find((g) => g.id === activeGroup)?.keys ?? [];
+  const visibleTiles = MODULES.filter((m) =>
+    favoritesOnly
+      ? favorites.includes(m.key)
+      : activeGroupKeys.includes(m.key),
+  );
+
   function goToModule(key) {
     setModule(key);
     setLastModule(key);
+    // Grouped nav (Phase 30): any navigation runs the module —
+    // hide the tile grid and keep the tab bar on its group.
+    setActiveGroup(groupOfModule(key));
+    setBrowse(false);
   }
 
   function handleTryIt(targetModule, input) {
@@ -1032,30 +1068,18 @@ export default function App() {
         >
           ★ Favorites{favorites.length > 0 ? ` (${favorites.length})` : ''}
         </button>
-        <nav className="tabs" aria-label="Topics">
-          {(() => {
-            const visible = favoritesOnly
-              ? MODULES.filter((m) => favorites.includes(m.key))
-              : MODULES;
-            if (visible.length === 0) {
-              return (
-                <p className="note">
-                  No favorites yet — tap ★ on any visualizer.
-                </p>
-              );
-            }
-            return visible.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                className={module === m.key ? 'active' : ''}
-                onClick={() => goToModule(m.key)}
-              >
-                {m.label}
-              </button>
-            ));
-          })()}
-        </nav>
+        {/* Grouped nav (Phase 30): 12 tabs + tile grid instead of
+            the flat 97-button row. A tab click opens that group's
+            tiles; a tile click runs the module. The Favorites
+            toggle narrows the active group's tiles to favorites. */}
+        <TopicTabs
+          groups={TOPIC_GROUPS}
+          activeGroup={activeGroup}
+          onSelectGroup={(groupId) => {
+            setActiveGroup(groupId);
+            setBrowse(true);
+          }}
+        />
         {pwaUpdate && (
           <div className="pwa-banner" role="status">
             <span>New version available.</span>
@@ -1093,6 +1117,29 @@ export default function App() {
       </header>
 
       <main className="app-main">
+        {/* Grouped nav (Phase 30): the tile grid is the browse
+            view; a running module shows with a way back to it.
+            Opening the tiles unmounts the visualizer (same as
+            switching modules always did) — its trace is
+            re-runnable and progress is persisted. */}
+        {browse ? (
+          <TopicTiles
+            modules={visibleTiles}
+            activeGroup={activeGroup}
+            activeModule={module}
+            onSelectModule={goToModule}
+            favoritesOnly={favoritesOnly}
+            favorites={favorites}
+          />
+        ) : (
+          <>
+            <button
+              type="button"
+              className="back-to-topics"
+              onClick={() => setBrowse(true)}
+            >
+              ← All topics
+            </button>
         {/* Lazy visualizers (Phase 17): a plain "Loading…" panel
             while the chunk for the module loads. */}
         <Suspense fallback={<p className="note">Loading…</p>}>
@@ -1124,6 +1171,8 @@ export default function App() {
             />
           </VisualizerErrorBoundary>
         </Suspense>
+          </>
+        )}
       </main>
 
       <footer className="app-footer">
