@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
 import {
   loadProgress,
-  recordReviewAnswer,
+  recordReviewGrade,
+  gradeReviewPreview,
   todayString,
 } from '../lib/progress.js';
 
@@ -17,12 +18,14 @@ import {
 // with due <= today, sorted by due date), then Not yet due (the
 // rest, each with its due date). A round takes up to 10 due
 // questions, 30 seconds each, same question card as the Quiz
-// module. Answering correctly advances the step (1 → 3 → 7 →
-// 14 days); a correct answer at the top step graduates the
-// question — it leaves the missed list AND the schedule.
-// Answering wrong (or timing out) restarts the step at 0, due
-// tomorrow. This REPLACES the Phase 13 rule "a correct answer
-// clears the missed question immediately".
+// module. After answering, the user GRADES the recall
+// (Phase 28, Study v4) — Again / Hard / Good / Easy — and the
+// grade moves the SAME { due, step } entry: Again restarts at
+// step 0 (due tomorrow), Hard keeps the step, Good advances one
+// step, Easy advances two (capped at step 3). A time-out counts
+// as Again. Grading never graduates a question (the design as
+// written): at step 3 Good/Easy reschedule it for +14 days, so
+// it stays in the missed list and comes back.
 //
 // Review is NOT in PROGRESS_MODULES (it has no bank of its own)
 // and is NOT a Learning Path step.
@@ -94,9 +97,10 @@ export default function ReviewVisualizer({ onGoToModule }) {
   const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null); // option index, null = unanswered
+  const [graded, setGraded] = useState(false); // grade picked for this question
   const [answerNote, setAnswerNote] = useState('');
-  const [cleared, setCleared] = useState(0); // graduated this round
-  const [advanced, setAdvanced] = useState(0); // correct, next review later
+  const [againCount, setAgainCount] = useState(0); // graded Again this round
+  const [advanced, setAdvanced] = useState(0); // graded Hard/Good/Easy this round
   const [remaining, setRemaining] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -139,8 +143,9 @@ export default function ReviewVisualizer({ onGoToModule }) {
     setQuestions(sampled);
     setIndex(0);
     setPicked(null);
+    setGraded(false);
     setAnswerNote('');
-    setCleared(0);
+    setAgainCount(0);
     setAdvanced(0);
     setRemaining(0);
     setTimeLeft(REVIEW_SECONDS);
@@ -161,26 +166,39 @@ export default function ReviewVisualizer({ onGoToModule }) {
     if (answered || !question) return;
     const correct = optionIndex === question.answer;
     setPicked(optionIndex);
-    const result = recordReviewAnswer(
+    setGraded(false);
+    // The SRS write happens in gradeQuestion, not here — the
+    // grade is how hard the recall felt, not whether the
+    // picked option was right.
+    setAnswerNote(
+      correct
+        ? 'Correct — grade how hard it felt below.'
+        : 'Not quite — grade how hard it felt below.',
+    );
+  }
+
+  // Phase 28, Study v4: difficulty grading. The grade moves
+  // the question's { due, step } entry (see recordReviewGrade
+  // in progress.js); the next-review date under each button
+  // comes from gradeReviewPreview on the question's step.
+  function gradeQuestion(grade) {
+    if (!answered || graded || !question) return;
+    const result = recordReviewGrade(
       question.bankKey,
       question.index,
-      correct,
+      grade,
     );
-    if (correct) {
-      if (result.graduated) {
-        setCleared((c) => c + 1);
-        setAnswerNote(
-          'Correct — graduated! This question leaves your review list.',
-        );
-      } else {
-        setAdvanced((a) => a + 1);
-        setAnswerNote(
-          `Correct — next review in ${result.intervalDays} day${result.intervalDays === 1 ? '' : 's'}.`,
-        );
-      }
+    setGraded(true);
+    if (grade === 'again') {
+      setAgainCount((c) => c + 1);
     } else {
-      setAnswerNote('Not quite — it is due again tomorrow.');
+      setAdvanced((a) => a + 1);
     }
+    setAnswerNote(
+      result.graduated
+        ? `Graded ${grade} — graduated, this question leaves review.`
+        : `Graded ${grade} — next review ${formatDueDate(result.nextDue)} (${result.intervalDays} day${result.intervalDays === 1 ? '' : 's'}).`,
+    );
   }
 
   function nextQuestion() {
@@ -189,13 +207,15 @@ export default function ReviewVisualizer({ onGoToModule }) {
     } else {
       setIndex((i) => i + 1);
       setPicked(null);
+      setGraded(false);
       setAnswerNote('');
     }
   }
 
   function handleTimeout() {
-    // A time-out counts as a wrong answer: step 0, due tomorrow.
-    recordReviewAnswer(question.bankKey, question.index, false);
+    // A time-out counts as a wrong answer: Again (step 0, due
+    // tomorrow) — the same as grading it Again by hand.
+    recordReviewGrade(question.bankKey, question.index, 'again');
     if (isLast) {
       finishReview();
     } else {
@@ -222,9 +242,10 @@ export default function ReviewVisualizer({ onGoToModule }) {
 
       <p className="note">
         The questions you got wrong in the Quiz, on a schedule — 1
-        day, then 3, 7, then 14 days. Answer one correctly four
-        times and it graduates out of review; get one wrong and it
-        comes back tomorrow. 30 seconds per question.
+        day, then 3, 7, then 14 days. After answering, grade how
+        hard the recall felt: Again brings it back tomorrow, Hard
+        keeps the step, Good advances one step, Easy advances two.
+        30 seconds per question.
       </p>
 
       {missedTotal === 0 && phase !== 'playing' && phase !== 'done' && (
@@ -325,9 +346,45 @@ export default function ReviewVisualizer({ onGoToModule }) {
                 </p>
               )}
               <p className="quiz-explanation">{question.explanation}</p>
-              <button type="button" className="primary" onClick={nextQuestion}>
-                {isLast ? 'See results' : 'Next question'}
-              </button>
+              {/* Grade buttons (Phase 28, Study v4): the
+                  next-review date under each comes from the
+                  question's current step. The Next button
+                  appears only after grading. */}
+              {!graded && (
+                <div>
+                  <p>How hard was that to recall?</p>
+                  <div className="input-row">
+                    {['again', 'hard', 'good', 'easy'].map((grade) => {
+                      const preview = gradeReviewPreview(
+                        question.step,
+                        grade,
+                      );
+                      return (
+                        <button
+                          key={grade}
+                          type="button"
+                          onClick={() => gradeQuestion(grade)}
+                        >
+                          {grade[0].toUpperCase() + grade.slice(1)}
+                          <br />
+                          <span className="note">
+                            {preview
+                              ? preview.graduated
+                                ? 'Graduates'
+                                : formatDueDate(preview.due)
+                              : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {graded && (
+                <button type="button" className="primary" onClick={nextQuestion}>
+                  {isLast ? 'See results' : 'Next question'}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -336,7 +393,7 @@ export default function ReviewVisualizer({ onGoToModule }) {
       {phase === 'done' && (
         <div className="quiz-score">
           <p>
-            <strong>{cleared}</strong> graduated
+            <strong>{againCount}</strong> graded Again (due tomorrow)
             {advanced > 0 && (
               <>
                 , <strong>{advanced}</strong> scheduled for a later review

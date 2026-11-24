@@ -61,6 +61,7 @@ export const COMPLEXITY_DATA = {
     toposort:      { label: 'Topological Sort', time: 'O(V+E)', space: 'O(V)' },
     prim:          { label: "Prim's",        time: 'O((V+E) log V)', space: 'O(V)', note: 'O(V²) with a plain array.' },
     kruskal:       { label: "Kruskal's",     time: 'O(E log E)', space: 'O(V)' },
+    boruvka:       { label: "Boruvka's",     time: 'O(E log V)', space: 'O(V)', note: 'Each phase at least halves the components, so there are O(log V) phases. The demo finishes in 2 phases.' },
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
@@ -112,6 +113,11 @@ export const COMPLEXITY_DATA = {
     lazyseg:     { label: 'Lazy Segment Tree', time: 'O(log n) per range update / query', space: 'O(n)', note: 'A fully covered node is updated in place and tagged lazy; a query pushes tags down only along its path. Demo: add +10 to [2, 5] on [1, 2, 3, 4, 5, 6, 7, 8] — nodes 5 and 6 keep lazy 10; sum [0, 7] = 76, sum [2, 5] = 58.' },
     pstkth:      { label: 'Persistent Segment Tree — K-th Smallest', time: 'O(log n) per query', space: 'O((n + q) log n)', note: 'Version i is the tree over the first i elements; the k-th smallest in [l, r] walks versions r+1 and l side by side, subtracting the left counts. Demo: 3rd smallest in [1, 5] is 4, 6th smallest in [0, 7] is 5.' },
     sqrtdecomp2: { label: 'Sqrt Decomposition v2 — Range Add, Range Min', time: 'O(√n) per query / update', space: 'O(n)', note: 'Partial blocks are updated element by element; a fully covered block only gets lazy[b] += x and blockMin[b] += x. Demo: add +2 to [1, 7] — block 1 is fully covered (lazy 2); min [0, 7] = 3, min [4, 7] = 4.' },
+    // Phase 28: range queries v4 — merged into the existing
+    // segment tree group (never a second top-level key).
+    bit2d:          { label: '2D Fenwick Tree', time: 'O(log² n) per update / query', space: 'O(n²)', note: 'One log factor per dimension: the update walks i += i&-i, j += j&-j and a rectangle sum is four prefix sums. Demo: query (0,0)-(2,2) = 54, update +5 at (1,1), query (1,1)-(3,3) = 104.' },
+    implicittreap: { label: 'Implicit Treap', time: 'O(log n) expected per split / merge', space: 'O(n)', note: 'Inorder is the array; the heap order is by priority (smaller = higher). A range reverse is two splits, one REV flag toggle, and two merges. Demo: split@3, reverse [2, 5] → [1, 5, 4, 3, 2, 6, 7, 8].' },
+    cartesiantree: { label: 'Cartesian Tree', time: 'O(n) build', space: 'O(n)', note: 'Inorder is the array and the heap property holds on values; the monotone stack builds it in one pass (each node pushed once, popped at most once). Demo: [3, 1, 4, 1, 5, 9, 2, 6] → root index 1 (value 1).' },
   },
   string: {
     kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
@@ -131,6 +137,22 @@ export const COMPLEXITY_DATA = {
     ahocorasick: { label: 'Aho-Corasick', time: 'O(n + m + z)', space: 'O(m)', note: 'n = text, m = total pattern length, z = matches; the trie is the extra memory.' },
     manacher: { label: "Manacher's Algorithm", time: 'O(n)', space: 'O(n)', note: 'Mirror shortcut keeps every centre O(1) amortised; d1 odd, d2 even.' },
     geohash: { label: 'Geohash', time: 'O(precision)', space: 'O(precision)', note: 'One bit per bisection; 5 bits per base32 character. Precision 6 is 30 bits — about a 1.0 km × 0.6 km cell at the demo latitude.' },
+    // Phase 28: string algorithms v4 live in the string group.
+    bwt:    { label: 'Burrows–Wheeler Transform', time: 'O(n log n)', space: 'O(n)', note: 'Sorting n rotations dominates; the BWT itself is the last column. Demo: "banana" → "annb$aa"; the sentinel $ sorts first, so rotation 6 ("$banana") leads.' },
+    lz77:   { label: 'LZ77 Compression', time: 'O(n²) worst · O(n) with hashing', space: 'O(n)', note: 'Each position searches the window for the longest match; ties go to the smallest offset. Demo: "abracadabra" → 6 tokens; the last token (7,4,END) copies "abra".' },
+    bitap:  { label: 'Bitap (Shift-Or)', time: 'O(n)', space: 'O(m)', note: 'One word holds the whole state when the pattern fits in it; S = 0 at the top bit means a match ends here. Demo: "abc" in "xabcy" matches at [1,3] with S = 011.' },
+  },
+  // Phase 28: matrices — a new top-level group (the first
+  // matrix algorithms in the app; Matrix Chain Multiplication
+  // stays in the dp group).
+  matrix: {
+    rotatematrix: { label: 'Rotate Matrix', time: 'O(n²)', space: 'O(1)', note: 'Each cell moves once, in 4-cycles layer by layer. Demo: 4×4 → [[13,9,5,1],[14,10,6,2],[15,11,7,3],[16,12,8,4]].' },
+    spiralorder:  { label: 'Spiral Order', time: 'O(m·n)', space: 'O(1)', note: 'Walk top, right, bottom, left, then shrink the boundaries. Demo: 3×4 → [1,2,3,4,8,12,11,10,9,5,6,7] in 5 boundaries.' },
+    matrixmult:   { label: 'Matrix Multiplication', time: 'O(n³)', space: 'O(n²)', note: 'C[i][j] is the dot product of row i of A and column j of B. Demo: 2×3 × 3×2 = [[22,28],[49,64]]; C[0][0] = 1+6+15 = 22.' },
+    // Phase 29: matrices v2 — merged into the existing matrix group.
+    search2d:     { label: 'Search a 2D Matrix', time: 'O(log(m·n))', space: 'O(1)', note: 'The rows are sorted end to end, so the whole matrix is one flat sorted list; binary search probes (0,11,5,11), (0,4,2,5), (0,1,0,1), (1,1,1,3) and finds 3 at (0,1) in 4 probes.' },
+    setzeroes:    { label: 'Set Matrix Zeroes', time: 'O(m·n)', space: 'O(1)', note: 'The first row and column record which rows and columns hold a zero; the demo zero at (1,1) marks (0,1) and (1,0), then zeroes row 1 and column 1.' },
+    wordsearch:   { label: 'Word Search', time: 'O(m·n·3^L)', space: 'O(L)', note: 'DFS from the first letter, neighbours up, right, down, left; the demo finds "ABCCED" along (0,0),(0,1),(0,2),(1,2),(2,2),(2,1) with 3 dead ends.' },
   },
   // Phase 23: spatial indexes (Track A). Track B adds
   // spatial.tsp to this group.

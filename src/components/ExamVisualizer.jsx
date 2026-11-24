@@ -6,16 +6,24 @@ import {
   recordMissedQuestions,
 } from '../lib/progress.js';
 
-// Exam mode (Phase 16) — a timed exam across all quiz banks:
-// exactly 1 question from each bank, plus 1 extra from a random
-// bank (never repeating a question already picked). 30:00 on the
-// clock; one question at a time, no immediate feedback — answers
-// are recorded, not judged, until the end. At 0:00 the exam
+// Exam mode (Phase 16) — a timed exam across quiz banks: one
+// question at a time, no immediate feedback — answers are
+// recorded, not judged, until the end. At 0:00 the exam
 // auto-submits.
 //
+// Phase 28, Study v4: the exam starts from a SETUP screen —
+// the user picks banks (multi-select, default all), a question
+// count (10 / 20 / 40 / all) and an optional time limit (none,
+// 15, 30, 60 min — a countdown that auto-submits). The draw is
+// round-robin across the selected banks (one question per bank
+// per pass, a random unpicked question each time, the Focus Quiz
+// / drill-plan rotation) until the count is met; "all" is one
+// per bank plus one extra (the full exam). The pass mark is
+// ceil(80% of the questions actually drawn).
+//
 // The totals are DERIVED from QUIZ_DATA (Phase 17), never
-// hardcoded: total = number of banks + 1, pass mark =
-// ceil(80% of total). Adding a bank grows the exam automatically.
+// hardcoded: full-exam total = number of banks + 1. Adding a
+// bank grows the exam automatically.
 //
 // Results: score / total, a per-bank breakdown, and a full review
 // of every question (your answer vs the correct answer, with the
@@ -23,20 +31,29 @@ import {
 // question, so it appears in Review mode under spaced repetition
 // (Phase 17, §C2). At >= pass mark a "Download certificate"
 // button renders an exam certificate (canvas PNG, same 1200x850
-// shape as the Learning Path one). A "Retake" button starts a
-// fresh exam (new sample, timer reset).
+// shape as the Learning Path one). A "Retake" button returns to
+// the setup screen (new sample, timer reset).
 //
 // Timer rules (the Sprint pattern): a single interval drives the
 // countdown; it is created when the round starts and cleared on
 // submit and on unmount, so no stale timer can fire afterwards.
+// With "No limit" there is no interval and no auto-submit.
 //
 // The exam is NOT a Learning Path step and gets NO
 // PROGRESS_MODULES entry. Results are recorded through
-// recordExamResult in progress.js (best / attempts / last score).
+// recordExamResult in progress.js (best / attempts / last score
+// + history, which now also carries the banks used and the
+// per-question results).
 
-const EXAM_COUNT = Object.keys(QUIZ_DATA).length + 1;
-const EXAM_SECONDS = 30 * 60;
-const PASS_MARK = Math.ceil(0.8 * EXAM_COUNT);
+const ALL_BANKS = Object.keys(QUIZ_DATA);
+const EXAM_COUNT = ALL_BANKS.length + 1;
+const COUNT_OPTIONS = [10, 20, 40, 'all'];
+const TIME_OPTIONS = [
+  { value: 0, label: 'No limit' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '60 min' },
+];
 
 // Fisher-Yates shuffle of a copy (same helper as QuizVisualizer).
 function shuffled(list) {
@@ -48,31 +65,43 @@ function shuffled(list) {
   return copy;
 }
 
-// Exported for a headless test: 1 question per bank + 1 extra
-// from a random bank, no repeated question.
-export function buildExamQuestions() {
-  const banks = Object.keys(QUIZ_DATA);
+// Exported for a headless test: round-robin draw across
+// `selectedBanks` (default: all banks) until `count` is met
+// ('all' = one per bank plus one extra). One question per bank
+// per pass, a random unpicked question each time; a bank with no
+// fresh question left is skipped. The result is shuffled, so the
+// bank order does not leak the answer order.
+export function buildExamQuestions(selectedBanks, count) {
+  const banks = (
+    Array.isArray(selectedBanks) && selectedBanks.length > 0
+      ? selectedBanks
+      : ALL_BANKS
+  ).filter((bank) => (QUIZ_DATA[bank] || []).length > 0);
+  if (banks.length === 0) return [];
+  const totalAvailable = banks.reduce(
+    (n, bank) => n + QUIZ_DATA[bank].length,
+    0,
+  );
+  const target =
+    count === 'all'
+      ? banks.length + 1
+      : Math.min(count || banks.length + 1, totalAvailable);
   const picked = [];
   const used = new Set();
-  for (const bank of banks) {
-    const bankQs = QUIZ_DATA[bank] || [];
-    if (bankQs.length === 0) continue;
-    const idx = Math.floor(Math.random() * bankQs.length);
-    picked.push({ ...bankQs[idx], module: bank, bankIndex: idx });
-    used.add(`${bank}:${idx}`);
-  }
-  // One extra from a random bank — a question not already picked.
-  // Banks are tried in random order; a bank with only one question
-  // (already picked) is skipped.
-  for (const bank of shuffled(banks)) {
-    const bankQs = QUIZ_DATA[bank] || [];
-    const available = bankQs
-      .map((q, i) => i)
-      .filter((i) => !used.has(`${bank}:${i}`));
-    if (available.length === 0) continue;
-    const idx = available[Math.floor(Math.random() * available.length)];
-    picked.push({ ...bankQs[idx], module: bank, bankIndex: idx });
-    break;
+  let added = true;
+  while (picked.length < target && added) {
+    added = false;
+    for (const bank of banks) {
+      if (picked.length >= target) break;
+      const available = QUIZ_DATA[bank]
+        .map((q, i) => i)
+        .filter((i) => !used.has(`${bank}:${i}`));
+      if (available.length === 0) continue;
+      const idx = available[Math.floor(Math.random() * available.length)];
+      used.add(`${bank}:${idx}`);
+      picked.push({ ...QUIZ_DATA[bank][idx], module: bank, bankIndex: idx });
+      added = true;
+    }
   }
   return shuffled(picked);
 }
@@ -86,7 +115,7 @@ function formatTime(seconds) {
 
 // Exam certificate (Phase 16) — same 1200x850 canvas shape as the
 // Learning Path certificate in ProgressVisualizer.jsx.
-function downloadExamCertificate(name, score) {
+function downloadExamCertificate(name, score, total) {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 850;
@@ -121,7 +150,7 @@ function downloadExamCertificate(name, score) {
   ctx.fillText(name, 600, 500);
   ctx.fillStyle = '#8b949e';
   ctx.font = '28px Georgia, serif';
-  ctx.fillText(`has passed the DSA Visualizer exam with ${score}/${EXAM_COUNT}`, 600, 560);
+  ctx.fillText(`has passed the DSA Visualizer exam with ${score}/${total}`, 600, 560);
   const date = new Date().toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -143,8 +172,14 @@ export default function ExamVisualizer() {
   const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState([]); // option index or null per question
-  const [timeLeft, setTimeLeft] = useState(EXAM_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(30 * 60);
   const [finalScore, setFinalScore] = useState(0);
+  // Setup (Phase 28, Study v4): banks selected, question count
+  // and time limit for the next exam. Defaults: all banks, the
+  // full exam, 30 minutes (the pre-Phase-28 behaviour).
+  const [selectedBanks, setSelectedBanks] = useState(ALL_BANKS);
+  const [countChoice, setCountChoice] = useState('all');
+  const [timeChoice, setTimeChoice] = useState(30);
   // How many questions were wrong in the finished exam — shown
   // on the results screen (they were added to Review for spaced
   // repetition). Reset on every new exam.
@@ -165,22 +200,34 @@ export default function ExamVisualizer() {
   const question = phase === 'playing' ? questions[index] : null;
   const isLast = phase === 'playing' && index >= questions.length - 1;
   const answeredCount = answers.filter((a) => a !== null && a !== undefined).length;
+  // Pass mark for the exam actually taken (not the full-exam
+  // total when the setup asked for fewer questions).
+  const passMark = Math.ceil(
+    0.8 * (questions.length > 0 ? questions.length : EXAM_COUNT),
+  );
 
   // Countdown: a single interval for the whole exam, created when
-  // the round starts and cleared on submit and on unmount.
+  // the round starts and cleared on submit and on unmount. Only
+  // when a time limit was chosen — "No limit" has no interval.
   useEffect(() => {
-    if (phase !== 'playing') return undefined;
+    if (phase !== 'playing' || timeChoice === 0) return undefined;
     const id = setInterval(() => {
       setTimeLeft((t) => Math.max(0, t - 1));
     }, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, timeChoice]);
 
   // Auto-submit: when the clock hits 0 the exam submits
   // immediately. The effect re-runs every second, so its closure
-  // always sees the current answers.
+  // always sees the current answers. Only with a time limit —
+  // "No limit" never auto-submits.
   useEffect(() => {
-    if (phase === 'playing' && timeLeft === 0 && questions.length > 0) {
+    if (
+      phase === 'playing' &&
+      timeChoice !== 0 &&
+      timeLeft === 0 &&
+      questions.length > 0
+    ) {
       finishExam();
     }
     // finishExam is intentionally not a dep: the effect must fire
@@ -188,14 +235,23 @@ export default function ExamVisualizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, phase, questions]);
 
+  function toggleBank(bank) {
+    setSelectedBanks((prev) =>
+      prev.includes(bank)
+        ? prev.filter((b) => b !== bank)
+        : [...prev, bank],
+    );
+  }
+
   function startExam() {
-    const built = buildExamQuestions();
+    if (selectedBanks.length === 0) return;
+    const built = buildExamQuestions(selectedBanks, countChoice);
     if (built.length === 0) return;
     submittedRef.current = false;
     setQuestions(built);
     setAnswers(built.map(() => null));
     setIndex(0);
-    setTimeLeft(EXAM_SECONDS);
+    setTimeLeft(timeChoice === 0 ? 0 : timeChoice * 60);
     setFinalScore(0);
     setMissedAdded(0);
     setPhase('playing');
@@ -221,7 +277,17 @@ export default function ExamVisualizer() {
       }
     });
     setMissedAdded(missed);
-    const updated = recordExamResult(score, EXAM_COUNT);
+    // Phase 28: the history entry also carries the banks used
+    // and the per-question results, for the dashboard trends.
+    const perQuestion = questions.map((q, i) => ({
+      bank: q.module,
+      index: q.bankIndex,
+      correct: answers[i] === q.answer,
+    }));
+    const updated = recordExamResult(score, questions.length, {
+      banks: [...selectedBanks],
+      perQuestion,
+    });
     setExamStats(
       updated.exam || { best: 0, attempts: 0, lastScore: 0, lastDate: null },
     );
@@ -266,43 +332,113 @@ export default function ExamVisualizer() {
     return rows;
   }
 
-  const timerLow = timeLeft <= 60;
-  const passed = finalScore >= PASS_MARK;
+  const timerLow = timeChoice !== 0 && timeLeft <= 60;
+  const passed = finalScore >= passMark;
+  const lastHistory =
+    Array.isArray(examStats.history) && examStats.history.length > 0
+      ? examStats.history[examStats.history.length - 1]
+      : null;
 
   return (
     <section className="visualizer quiz exam">
       <h2>Exam</h2>
 
       <p className="note">
-        A timed exam across every module — {EXAM_COUNT} questions, 30
-        minutes, pass mark {PASS_MARK}/{EXAM_COUNT}. One question at
-        a time, no feedback until the end. The clock auto-submits at
-        0:00.
+        A timed exam across the modules you pick — one question at
+        a time, no feedback until the end. Pick your banks, how
+        many questions, and a time limit (or none); the clock
+        auto-submits at 0:00. The full exam is {EXAM_COUNT}{' '}
+        questions (one from each module, plus one extra) with pass
+        mark {Math.ceil(0.8 * EXAM_COUNT)}/{EXAM_COUNT}.
       </p>
 
       {phase === 'idle' && (
         <div className="quiz-start">
-          <p>
-            <strong>{EXAM_COUNT} questions</strong> — one from each
-            module, plus one extra. <strong>30 minutes</strong> on the
-            clock. Pass mark:{' '}
-            <strong>
-              {PASS_MARK}/{EXAM_COUNT}
-            </strong>
-            .
-          </p>
           {examStats.attempts > 0 ? (
             <p>
-              Personal best: <strong>{examStats.best} / {EXAM_COUNT}</strong>{' '}
-              ({examStats.attempts} {examStats.attempts === 1 ? 'attempt' : 'attempts'}
-              , last score {examStats.lastScore} / {EXAM_COUNT}).
+              Personal best: <strong>{examStats.best}</strong> (
+              {examStats.attempts}{' '}
+              {examStats.attempts === 1 ? 'attempt' : 'attempts'}, last
+              score {examStats.lastScore}
+              {lastHistory ? ` / ${lastHistory.total}` : ''}).
             </p>
           ) : (
             <p>No attempts yet — this is your first exam.</p>
           )}
-          <button type="button" className="primary" onClick={startExam}>
-            Start exam
-          </button>
+          <h3>Banks ({selectedBanks.length} of {ALL_BANKS.length})</h3>
+          <p>
+            <button type="button" onClick={() => setSelectedBanks(ALL_BANKS)}>
+              Select all
+            </button>{' '}
+            <button type="button" onClick={() => setSelectedBanks([])}>
+              Clear
+            </button>
+          </p>
+          <div
+            style={{
+              maxHeight: 220,
+              overflowY: 'auto',
+              border: '1px solid var(--border)',
+              borderRadius: 6,
+              padding: 8,
+              textAlign: 'left',
+            }}
+          >
+            {ALL_BANKS.map((bank) => (
+              <label
+                key={bank}
+                style={{ display: 'block', padding: '2px 0' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedBanks.includes(bank)}
+                  onChange={() => toggleBank(bank)}
+                />{' '}
+                {bank}
+              </label>
+            ))}
+          </div>
+          <h3>Questions</h3>
+          <div className="input-row">
+            {COUNT_OPTIONS.map((option) => (
+              <label key={String(option)} style={{ marginRight: 12 }}>
+                <input
+                  type="radio"
+                  name="exam-count"
+                  checked={countChoice === option}
+                  onChange={() => setCountChoice(option)}
+                />{' '}
+                {option === 'all' ? `All (${EXAM_COUNT})` : option}
+              </label>
+            ))}
+          </div>
+          <h3>Time limit</h3>
+          <div className="input-row">
+            {TIME_OPTIONS.map((option) => (
+              <label key={option.value} style={{ marginRight: 12 }}>
+                <input
+                  type="radio"
+                  name="exam-time"
+                  checked={timeChoice === option.value}
+                  onChange={() => setTimeChoice(option.value)}
+                />{' '}
+                {option.label}
+              </label>
+            ))}
+          </div>
+          <p>
+            <button
+              type="button"
+              className="primary"
+              onClick={startExam}
+              disabled={selectedBanks.length === 0}
+            >
+              Start exam
+            </button>
+          </p>
+          {selectedBanks.length === 0 && (
+            <p className="note">Pick at least one bank to start.</p>
+          )}
         </div>
       )}
 
@@ -312,14 +448,21 @@ export default function ExamVisualizer() {
             Question {index + 1} of {questions.length} — {question.module} ·
             answered {answeredCount}/{questions.length}
           </p>
-          <p className="challenge-meta">
-            <span
-              className={`challenge-timer${timerLow ? ' low' : ''}`}
-              aria-label={`${formatTime(timeLeft)} left`}
-            >
-              {formatTime(timeLeft)} left
-            </span>
-          </p>
+          {timeChoice !== 0 && (
+            <p className="challenge-meta">
+              <span
+                className={`challenge-timer${timerLow ? ' low' : ''}`}
+                aria-label={`${formatTime(timeLeft)} left`}
+              >
+                {formatTime(timeLeft)} left
+              </span>
+            </p>
+          )}
+          {timeChoice === 0 && (
+            <p className="challenge-meta">
+              <span aria-label="No time limit">No time limit</span>
+            </p>
+          )}
           <p className="quiz-question">{question.question}</p>
           <div className="quiz-options">
             {question.options.map((option, i) => (
@@ -370,12 +513,13 @@ export default function ExamVisualizer() {
           </p>
           <p>
             {passed
-              ? `Passed — ${PASS_MARK} or more out of ${questions.length}. Interview-ready on this set.`
-              : `Not yet — the pass mark is ${PASS_MARK}/${questions.length}. Review the questions below, run the visualizer for the modules you missed, and retake.`}
+              ? `Passed — ${passMark} or more out of ${questions.length}. Interview-ready on this set.`
+              : `Not yet — the pass mark is ${passMark}/${questions.length}. Review the questions below, run the visualizer for the modules you missed, and retake.`}
           </p>
           <p>
-            Personal best: <strong>{examStats.best} / {EXAM_COUNT}</strong>{' '}
-            ({examStats.attempts} {examStats.attempts === 1 ? 'attempt' : 'attempts'}).
+            Personal best: <strong>{examStats.best}</strong> (
+            {examStats.attempts}{' '}
+            {examStats.attempts === 1 ? 'attempt' : 'attempts'}).
           </p>
           {missedAdded > 0 && (
             <p>
@@ -392,6 +536,7 @@ export default function ExamVisualizer() {
                   downloadExamCertificate(
                     loadProgress().name || 'DSA Learner',
                     finalScore,
+                    questions.length,
                   )
                 }
               >
@@ -425,17 +570,23 @@ export default function ExamVisualizer() {
                     ? 'Your answer: no answer given.'
                     : `Your answer: ${q.options[picked]}${correct ? ' ✓' : ' ✗'}`}
                 </p>
-                {!correct && (
-                  <p className="quiz-result">
-                    Correct answer: {q.options[q.answer]}
-                  </p>
-                )}
+                <p className="quiz-result">
+                  Correct answer: {q.options[q.answer]}
+                </p>
                 <p className="quiz-explanation">{q.explanation}</p>
               </div>
             );
           })}
-          <button type="button" className="primary" onClick={startExam}>
-            Retake
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setPhase('idle');
+              setQuestions([]);
+              setAnswers([]);
+            }}
+          >
+            Back to setup
           </button>
         </div>
       )}

@@ -790,6 +790,193 @@ export const QUIZ_DATA = {
         'The 3 lives at a[0] and a[1] — both outside [4, 7]. Inside the range: a[4] = 7 and a[5] = 11 (block 1, partial — their true values include lazy[1] = 2), and a[6] = 4 and a[7] = 8 (block 2, partial). The minimum of {7, 11, 4, 8} is 4. A range query only ever looks inside its own range.',
     },
   ],
+  // Phase 28: range queries v4 — merged after the Phase 27 banks.
+  '2D Fenwick Tree': [
+    {
+      question: 'What does the 2D BIT cell BIT[i][j] hold (1-indexed)?',
+      options: [
+        'The sum of the sub-rectangle ending at (i, j) with sides lowbit(i) and lowbit(j)',
+        'The single matrix cell A[i][j]',
+        'The prefix sum of the rectangle (0,0)-(i,j)',
+        'The sum of row i up to column j',
+      ],
+      answer: 0,
+      explanation:
+        'Like the 1D BIT, each cell covers a range whose size is the lowest set bit: BIT[i][j] sums rows i−lowbit(i)+1..i and columns j−lowbit(j)+1..j. BIT[4][4] covers the whole 4x4 matrix, so it holds the total 136.',
+    },
+    {
+      question: 'Demo matrix 1..16. Update +5 at (1,1) (0-indexed). Which BIT cells change?',
+      options: [
+        'BIT(2,2), BIT(2,4), BIT(4,2), BIT(4,4)',
+        'BIT(1,1) only — a point update touches one cell',
+        'BIT(2,2), BIT(3,3), BIT(4,4)',
+        'Every cell in row 2 and column 2',
+      ],
+      answer: 0,
+      explanation:
+        'The update walks i += i&-i and j += j&-j from (2,2): i = 2 visits j = 2 and 4, then i = 4 visits j = 2 and 4. Those four cells each grow by 5 — BIT(4,4) goes 136 → 141.',
+    },
+    {
+      question: 'Query rectangle (0,0)-(2,2) = 54. Which BIT cells does the prefix sum sum(2,2) read?',
+      options: [
+        'BIT(3,3), BIT(3,2), BIT(2,3), BIT(2,2) — 11 + 19 + 10 + 14 = 54',
+        'BIT(1,1) through BIT(3,3) — all nine cells',
+        'BIT(3,3) only — it covers the whole rectangle',
+        'BIT(2,2), BIT(2,3), BIT(3,2), BIT(3,3) — the 2x2 corner',
+      ],
+      answer: 0,
+      explanation:
+        'sum(2,2) walks i -= i&-i, j -= j&-j from (3,3): i = 3 reads j = 3 then 2, i = 2 reads j = 3 then 2. The four cells are 11, 19, 10, 14 — their sum is 54, which brute-force confirms (1+2+3+5+6+7+9+10+11).',
+    },
+    {
+      question: 'After the +5 update, query (1,1)-(3,3) = 104. Which four prefix sums give it?',
+      options: [
+        'sum(3,3) = 141 − sum(0,3) = 10 − sum(3,0) = 28 + sum(0,0) = 1',
+        'sum(3,3) = 141 − sum(1,3) = 10 − sum(3,1) = 28 + sum(1,1) = 6',
+        'sum(2,2) = 54 + the update 5, times the four corners',
+        'sum(3,3) = 136 − sum(0,3) = 10 − sum(3,0) = 28 + sum(0,0) = 1',
+      ],
+      answer: 0,
+      explanation:
+        'Inclusion-exclusion: rect = sum(3,3) − sum(0,3) − sum(3,0) + sum(0,0). After the update sum(3,3) is the new total 141 (136 + 5); the strips are sum(0,3) = 10 (row 0: 1+2+3+4) and sum(3,0) = 28 (column 0: 1+5+9+13), and the corner sum(0,0) = 1 is added back: 141 − 10 − 28 + 1 = 104.',
+    },
+    {
+      question: 'What is the time complexity of a point update and a rectangle sum in a 2D BIT on an n×n matrix?',
+      options: [
+        'O(log² n) each; space O(n²)',
+        'O(log n) each; space O(n)',
+        'O(1) update, O(n²) query',
+        'O(n²) update, O(1) query — the same as a 2D prefix-sum array',
+      ],
+      answer: 0,
+      explanation:
+        'Each dimension contributes one log factor: the update walks O(log n) rows × O(log n) columns, and a rectangle sum is four prefix sums of O(log² n) each. A plain 2D prefix-sum array answers a query in O(1) but pays O(n²) per point update — the BIT is the dynamic version.',
+    },
+  ],
+  'Implicit Treap': [
+    {
+      question: 'What is the inorder traversal of an implicit treap?',
+      options: [
+        'The array itself, in order — the treap is keyed by position, not by value',
+        'The values sorted ascending',
+        'The values in priority order',
+        'The insertion order of the values',
+      ],
+      answer: 0,
+      explanation:
+        'Implicit means the key is the position: the inorder sequence IS the array. The heap order (by priority) decides the shape, but the inorder never changes — that is what makes split by size and merge by priority work.',
+    },
+    {
+      question: 'Demo priorities {1:5, 2:2, 3:8, 4:1, 5:6, 6:3, 7:7, 8:4} (smaller = higher). Which value is the root of the built treap, and why?',
+      options: [
+        '4 — it has the smallest priority (1), so it wins every merge on the way up',
+        '1 — it is the first value appended',
+        '8 — it has the largest value',
+        '3 — it has the largest priority (8)',
+      ],
+      answer: 0,
+      explanation:
+        'Merge keeps the smaller priority at the root: 4 (priority 1) beats every other value it meets, so it ends up the root, with 2 (priority 2) as its left child and 6 (priority 3) as its right child.',
+    },
+    {
+      question: 'Split the demo treap at 3. Which nodes go left, and which go right?',
+      options: [
+        'Left [1, 2, 3] (3 nodes), right [4, 5, 6, 7, 8] (5 nodes)',
+        'Left [1, 2, 3, 4] (4 nodes), right [5, 6, 7, 8] (4 nodes)',
+        'Left [4] (the root), right everything else',
+        'Left [1, 2] (2 nodes), right [3, 4, 5, 6, 7, 8] (6 nodes)',
+      ],
+      answer: 0,
+      explanation:
+        'Split by size sends the first k nodes (in inorder) left: the first 3 are 1, 2, 3. The left tree is rooted at 2 (left 1, right 3) and the right tree at 4 (right 6, which holds 5, 8, 7).',
+    },
+    {
+      question: 'Reverse the range [2, 5] in the demo. What does the lazy REV flag do, and what is the final array?',
+      options: [
+        'It toggles REV on the root of the [2, 5] subtree (node 4); the children swap when pushed, giving [1, 5, 4, 3, 2, 6, 7, 8]',
+        'It swaps the values 2 and 5 immediately and rebuilds the tree',
+        'It reverses the whole array to [8, 7, 6, 5, 4, 3, 2, 1]',
+        'It sets a flag on every node in [2, 5] and the array becomes [1, 2, 3, 4, 5, 6, 7, 8]',
+      ],
+      answer: 0,
+      explanation:
+        'The range [2, 5] is split out as its own tree (root 4, left 2 with right 3, right 5) and only its root gets the REV flag — O(1) work. The flag means "this subtree reads reversed": pushing it swaps the children down the tree, so [2, 3, 4, 5] reads as [5, 4, 3, 2] and the final array is [1, 5, 4, 3, 2, 6, 7, 8].',
+    },
+    {
+      question: 'What is the expected time of split, merge, and a lazy range reverse in an implicit treap?',
+      options: [
+        'O(log n) expected each — the random (here pinned) priorities keep the tree balanced in expectation',
+        'O(n) each — split and merge both walk the whole array',
+        'O(1) each — the lazy flag makes everything constant time',
+        'O(n log n) each — every operation rebuilds the tree',
+      ],
+      answer: 0,
+      explanation:
+        'Random priorities make the treap a balanced BST in expectation (height O(log n)), so split and merge recurse down O(log n) levels. The reverse itself is O(1) — one flag toggle — plus the two splits and two merges that isolate and reattach the range, each O(log n).',
+    },
+  ],
+  'Cartesian Tree': [
+    {
+      question: 'What two properties define the (min) Cartesian tree of an array?',
+      options: [
+        'Its inorder traversal is the array, and it satisfies the heap property on values (parent ≤ children)',
+        'Its preorder traversal is the array, and it is a balanced BST',
+        'Its inorder traversal is the sorted array, and it is a complete binary tree',
+        'Its level order is the array, and every node has at most one child',
+      ],
+      answer: 0,
+      explanation:
+        'The Cartesian tree is the unique tree with the array as its inorder and the heap property on values: the root is the minimum, its left subtree is the Cartesian tree of the elements before it, its right subtree the tree of the elements after it.',
+    },
+    {
+      question: 'Demo array [3, 1, 4, 1, 5, 9, 2, 6]. What is the root, and why?',
+      options: [
+        'Index 1 (value 1) — the minimum of the array; the first minimum wins on ties',
+        'Index 0 (value 3) — the first element is always the root',
+        'Index 3 (value 1) — the second 1 is the minimum',
+        'Index 5 (value 9) — the maximum is the root of a max Cartesian tree',
+      ],
+      answer: 0,
+      explanation:
+        'The root is the minimum value: 1, which occurs at indices 1 and 3. The first minimum (index 1) becomes the root, so index 0 (value 3) is its left child and everything from index 2 on is its right subtree.',
+    },
+    {
+      question: 'Build the demo tree with the monotone stack. After inserting a[6] = 2, what is the stack size?',
+      options: [
+        '3 — inserting 2 pops 9 and 5 off the stack ([1, 3, 4, 5] → [1, 3, 6])',
+        '4 — nothing is popped, the stack just grows',
+        '2 — inserting 2 pops 9, 5, and 1',
+        '5 — the stack holds every element inserted so far',
+      ],
+      answer: 0,
+      explanation:
+        'Before the insertion the stack is [1, 3, 4, 5] (values 1, 1, 5, 9). Inserting 2 pops while the top is larger: 9 pops, then 5 pops, then the top is 1, which is not larger — stop. The stack becomes [1, 3, 6], size 3. The stack sizes over the whole build are [1, 1, 2, 2, 3, 4, 3, 4].',
+    },
+    {
+      question: 'In the demo tree, who is the parent of index 4 (value 5)?',
+      options: [
+        'Index 6 (value 2)',
+        'Index 3 (value 1)',
+        'Index 5 (value 9)',
+        'Index 1 (value 1, the root)',
+      ],
+      answer: 0,
+      explanation:
+        'The pinned parents are {0:1, 2:3, 3:1, 4:6, 5:4, 6:3, 7:6}: index 4 is the left child of index 6, because inserting 2 popped 5 off the stack and made it the left child of the new node.',
+    },
+    {
+      question: 'What is the stack at the end of the demo build, and what is it in the tree?',
+      options: [
+        'Indices [1, 3, 6, 7] — the right-spine path from the root (values 1, 1, 2, 6)',
+        'Indices [0, 1, 2, 3, 4, 5, 6, 7] — every index, in order',
+        'Indices [1] — only the root remains on the stack',
+        'Indices [7, 6, 3, 1] — the left-spine path from the root',
+      ],
+      answer: 0,
+      explanation:
+        'The monotone stack is always the path from the root to the rightmost node: after the last insertion (a[7] = 6, right child of 6) the stack is [1, 3, 6, 7]. Each insertion pops the larger tops and pushes the new node, so every node is pushed and popped at most once — the O(n) build.',
+    },
+  ],
   'Heavy-Light Decomposition': [
     {
       question: 'What is heavy-light decomposition used for?',
@@ -4562,6 +4749,642 @@ export const QUIZ_DATA = {
       answer: 1,
       explanation:
         'Phones running Maps (and Android location services) report anonymized speed samples as they move; the pipeline aggregates them into a current speed per road segment, merges that with the historical profile for the time of day, and feeds the result into routing and ETAs. Sparse segments fall back to history, which is why a quiet road still has an ETA.',
+    },
+  ],
+
+  // Burrows–Wheeler Transform (Phase 28) — word 'banana':
+  // 7 rotations of "banana$"; sorted order [6,5,3,1,0,4,2];
+  // BWT "annb$aa" (last column of the sorted rotations).
+  'BWT': [
+    {
+      question: 'How many rotations does "banana$" have?',
+      options: ['6', '7', '8', '12'],
+      answer: 1,
+      explanation:
+        'One rotation per starting position: 6 letters plus the sentinel $ gives 7 rotations.',
+    },
+    {
+      question: 'What is the Burrows–Wheeler transform of "banana"?',
+      options: ['"annb$aa"', '"banana$"', '"$bananaa"', '"aabnn$a"'],
+      answer: 0,
+      explanation:
+        'Sort the rotations and read the last column: "$banana" gives a, "a$banan" gives n, "ana$ban" gives n, "anana$b" gives b, "banana$" gives $, "na$bana" gives a, "nana$ba" gives a — "annb$aa".',
+    },
+    {
+      question: 'Which rotation sorts first?',
+      options: ['"$banana"', '"a$banan"', '"banana$"', '"ana$ban"'],
+      answer: 0,
+      explanation:
+        "The sentinel $ sorts before 'a', so the rotation starting at the sentinel, \"$banana\", leads the sorted table.",
+    },
+    {
+      question:
+        "Why is a sentinel '$' appended before building the rotations?",
+      options: [
+        'To mark the end of the string and give the sort a smallest character',
+        'To make the word longer',
+        'To separate the vowels',
+        'To pad the word to a power of 2',
+      ],
+      answer: 0,
+      explanation:
+        "The sentinel marks the end of the string so the original can be recovered from the BWT, and because it sorts before every letter it pins the rotation order.",
+    },
+    {
+      question:
+        'The BWT is "annb$aa". Which rotation contributes its first character, \'a\'?',
+      options: ['"$banana"', '"a$banan"', '"banana$"', '"nana$ba"'],
+      answer: 0,
+      explanation:
+        'The first sorted rotation is "$banana", and its last character is \'a\' — that is the first character of the BWT.',
+    },
+  ],
+
+  // LZ77 Compression (Phase 28) — word 'abracadabra':
+  // tokens (0,0,'a'), (0,0,'b'), (0,0,'r'), (3,1,'c'),
+  // (2,1,'d'), (7,4,END); 6 tokens, decodes back.
+  'LZ77 Compression': [
+    {
+      question: "What does the token (3, 1, 'c') mean?",
+      options: [
+        "Copy 1 character from 3 positions back, then the literal 'c'",
+        "Copy 3 characters from 1 position back, then 'c'",
+        'Skip 3 characters, then read 1',
+        "The character 'c' appears 3 times",
+      ],
+      answer: 0,
+      explanation:
+        "Offset 3, length 1, next 'c': at position 3 the 'a' is copied from position 0, then 'c' is written literally.",
+    },
+    {
+      question: 'How many tokens does LZ77 emit for "abracadabra"?',
+      options: ['5', '6', '7', '11'],
+      answer: 1,
+      explanation:
+        "Six: (0,0,'a'), (0,0,'b'), (0,0,'r'), (3,1,'c'), (2,1,'d'), (7,4,END).",
+    },
+    {
+      question: 'The last token is (7, 4, END). What does it encode?',
+      options: [
+        '"abra" copied from 7 positions back, with no literal after it',
+        '"abra" as four literals',
+        'The last 4 characters deleted',
+        '"dabra" copied from 7 back',
+      ],
+      answer: 0,
+      explanation:
+        'At position 7, "abra" repeats the "abra" starting at position 0 (offset 7, length 4), and the input ends there, so there is no next character — END.',
+    },
+    {
+      question:
+        'At position 5 the longest match has length 1, and two offsets give it (2 and 5). Which offset does the token use, and why?',
+      options: [
+        'Offset 2 — ties go to the smallest offset',
+        'Offset 5 — ties go to the largest offset',
+        'Offset 2 — the nearest match is always longest',
+        'Neither — length-1 matches are skipped',
+      ],
+      answer: 0,
+      explanation:
+        "Both offsets copy the same 'a'; the rule breaks ties toward the smallest offset, so the token is (2,1,'d').",
+    },
+    {
+      question: "Decoding the tokens, what does (0, 0, 'b') produce?",
+      options: [
+        "The literal 'b'",
+        'A copy of the previous character',
+        'Nothing — it is a marker',
+        'The character at offset 0',
+      ],
+      answer: 0,
+      explanation:
+        'Offset 0 and length 0 mean no copy — the next character is written literally.',
+    },
+  ],
+
+  // Bitap (Shift-Or) (Phase 28) — pattern 'abc', text 'xabcy':
+  // masks a=110, b=101, c=011; S per char 111, 110, 101, 011
+  // (MATCH), 111; match "abc" at [1,3], ends at index 3.
+  'Bitap (Shift-Or)': [
+    {
+      question: 'With pattern "abc", what are the masks for \'a\', \'b\', \'c\'?',
+      options: [
+        'a=110, b=101, c=011',
+        'a=011, b=101, c=110',
+        'a=001, b=010, c=100',
+        'a=111, b=111, c=111',
+      ],
+      answer: 0,
+      explanation:
+        "Bit i is 0 where the character matches pattern position i (LSB = position 0): 'a' matches position 0, so 110; 'b' position 1, so 101; 'c' position 2, so 011.",
+    },
+    {
+      question: "After reading 'a' at index 1, what is S?",
+      options: ['110', '111', '101', '011'],
+      answer: 0,
+      explanation:
+        "S was 111; shift left and OR the 'a' mask 110, giving 110.",
+    },
+    {
+      question: 'At which index is the match found, and what is S there?',
+      options: [
+        'Index 3, S = 011',
+        'Index 2, S = 101',
+        'Index 4, S = 111',
+        'Index 1, S = 110',
+      ],
+      answer: 0,
+      explanation:
+        "Reading 'c' at index 3 gives S = 011 — the top bit (bit 2) is 0, so \"abc\" ends at index 3, at [1,3].",
+    },
+    {
+      question: 'What does S = 111 mean?',
+      options: [
+        'No prefix of the pattern matches ending here',
+        'A match ends here',
+        'The pattern is longer than the text',
+        'The text is exhausted',
+      ],
+      answer: 0,
+      explanation:
+        "All bits set means no pattern prefix matches — after 'x' (index 0) and after 'y' (index 4), S is 111.",
+    },
+    {
+      question:
+        'With a pattern that fits in one machine word, what is Bitap\'s time complexity?',
+      options: ['O(n)', 'O(n·m)', 'O(n log n)', 'O(n²)'],
+      answer: 0,
+      explanation:
+        'Each text character costs one shift and one OR on a single word, so the scan is linear in the text length.',
+    },
+  ],
+
+  // Rotate Matrix (Phase 28) — 4×4 demo rotates to
+  // [[13,9,5,1],[14,10,6,2],[15,11,7,3],[16,12,8,4]] in
+  // 4 cycles.
+  'Rotate Matrix': [
+    {
+      question:
+        'After rotating the 4×4 demo matrix 90° clockwise, what is at (0,0)?',
+      options: ['13', '1', '4', '16'],
+      answer: 0,
+      explanation:
+        'Cell (0,0) takes the value from (3,0), which is 13.',
+    },
+    {
+      question: 'How many 4-cycles does rotating a 4×4 matrix need?',
+      options: ['4', '8', '16', '2'],
+      answer: 0,
+      explanation:
+        'The outer layer has 3 cycles and the inner layer 1 — 4 cycles total, one per group of 4 cells.',
+    },
+    {
+      question: 'Which four cells form the first cycle?',
+      options: [
+        '(0,0), (0,3), (3,3), (3,0)',
+        '(0,0), (0,1), (1,1), (1,0)',
+        '(0,0), (3,0), (3,3), (0,3)',
+        '(1,1), (1,2), (2,2), (2,1)',
+      ],
+      answer: 0,
+      explanation:
+        'The corners in rotation order: top-left → top-right → bottom-right → bottom-left.',
+    },
+    {
+      question:
+        'What is the time and space complexity of in-place rotation?',
+      options: [
+        'O(n²) time, O(1) space',
+        'O(n) time, O(n) space',
+        'O(n²) time, O(n²) space',
+        'O(n log n) time, O(1) space',
+      ],
+      answer: 0,
+      explanation:
+        'Every cell moves once (n² cells) and only a temporary variable is needed.',
+    },
+    {
+      question: 'After rotation, what is at (0,3)?',
+      options: ['1', '13', '4', '16'],
+      answer: 0,
+      explanation:
+        'Cell (0,3) takes the value from (0,0), which is 1.',
+    },
+  ],
+
+  // Spiral Order (Phase 28) — 3×4 demo:
+  // [1,2,3,4,8,12,11,10,9,5,6,7] in 5 boundaries
+  // (top, right, bottom, left, top).
+  'Spiral Order': [
+    {
+      question: 'What is the spiral order of the 3×4 demo matrix?',
+      options: [
+        '[1,2,3,4,8,12,11,10,9,5,6,7]',
+        '[1,2,3,4,5,6,7,8,9,10,11,12]',
+        '[1,5,9,10,11,12,8,4,3,2,6,7]',
+        '[4,8,12,11,10,9,5,1,2,3,6,7]',
+      ],
+      answer: 0,
+      explanation:
+        'Top row 1,2,3,4, then the right column 8,12, then the bottom row right-to-left 11,10,9, then the left column 5, then the inner top row 6,7.',
+    },
+    {
+      question: 'What is the 5th element of the spiral order?',
+      options: ['8', '12', '5', '4'],
+      answer: 0,
+      explanation:
+        'The top row gives 1,2,3,4; the right column starts with 8.',
+    },
+    {
+      question: 'After the top row, which boundary is walked next?',
+      options: [
+        'The right column, top to bottom',
+        'The bottom row, right to left',
+        'The left column, bottom to top',
+        'The top row again',
+      ],
+      answer: 0,
+      explanation:
+        'The walk goes top, right, bottom, left, then shrinks the edges and repeats.',
+    },
+    {
+      question: 'How many boundaries are walked for the 3×4 matrix?',
+      options: ['5', '4', '3', '12'],
+      answer: 0,
+      explanation:
+        'Top, right, bottom, left, then the inner top row — 5 boundaries for 12 cells.',
+    },
+    {
+      question:
+        'What is the time complexity of spiral order for an m×n matrix?',
+      options: ['O(m·n)', 'O(m + n)', 'O(m·n) time and O(m·n) space', 'O(n²)'],
+      answer: 0,
+      explanation:
+        'Every cell is visited exactly once; only the four boundary edges are stored.',
+    },
+  ],
+
+  // Matrix Multiplication (Phase 28) — A(2×3) × B(3×2) =
+  // [[22,28],[49,64]]; C[0][0] = 1×1+2×3+3×5 = 22.
+  'Matrix Multiplication': [
+    {
+      question: 'What is C[0][0] for the demo?',
+      options: ['22', '28', '49', '64'],
+      answer: 0,
+      explanation:
+        'C[0][0] = 1×1 + 2×3 + 3×5 = 1 + 6 + 15 = 22.',
+    },
+    {
+      question: 'What is C[1][1] for the demo?',
+      options: ['64', '49', '28', '22'],
+      answer: 0,
+      explanation:
+        'C[1][1] = 4×2 + 5×4 + 6×6 = 8 + 20 + 36 = 64.',
+    },
+    {
+      question: 'What are the dimensions of C = A(2×3) × B(3×2)?',
+      options: ['2×2', '3×3', '2×3', '3×2'],
+      answer: 0,
+      explanation:
+        "C has A's rows (2) and B's columns (2).",
+    },
+    {
+      question: 'In C[0][1] = 1×2 + 2×4 + 3×6, what is the middle product?',
+      options: ['8', '2', '18', '28'],
+      answer: 0,
+      explanation:
+        'The middle term pairs A[0][1] = 2 with B[1][1] = 4, giving 8.',
+    },
+    {
+      question:
+        'How many scalar multiplications does the demo need in total?',
+      options: ['12', '4', '6', '36'],
+      answer: 0,
+      explanation:
+        '4 cells in C, each a dot product of 3 pairs — 4 × 3 = 12.',
+    },
+  ],
+
+  // Search a 2D Matrix (Phase 29) — 3×4 demo, target 3 found
+  // at (0,1) in 4 probes: (0,11,5,11), (0,4,2,5),
+  // (0,1,0,1), (1,1,1,3).
+  'Search a 2D Matrix': [
+    {
+      question:
+        'What is the time complexity of searching the 3×4 demo matrix?',
+      options: ['O(m·n)', 'O(log(m·n))', 'O(m + n)', 'O(log m + log n)'],
+      answer: 1,
+      explanation:
+        'The 12 cells form one flat sorted list, so binary search needs 4 probes.',
+    },
+    {
+      question:
+        'The first probe looks at mid = 5, value 11, with target 3. What happens next?',
+      options: [
+        'lo moves to 6',
+        'hi moves to 4',
+        'Found at (1,1)',
+        'mid moves to 2',
+      ],
+      answer: 1,
+      explanation:
+        '11 > 3, so the target must be in the lower half: hi becomes mid − 1 = 4.',
+    },
+    {
+      question: 'Which cell is probed third in the demo?',
+      options: ['(0,0)', '(0,2)', '(1,1)', '(0,1)'],
+      answer: 0,
+      explanation:
+        'After the second probe lo = 0 and hi = 1, so mid = 0 — cell (0,0), value 1, which is less than 3.',
+    },
+    {
+      question: 'Why does the flattened binary search work on this matrix?',
+      options: [
+        'Each row is sorted and each row starts after the previous row ends',
+        'The matrix is square',
+        'The target is always in the first row',
+        'Binary search works on any matrix',
+      ],
+      answer: 0,
+      explanation:
+        'Row i’s first element is greater than row i−1’s last, so flattening row-major gives one sorted list.',
+    },
+    {
+      question: 'How many probes does the demo need to find 3?',
+      options: ['4', '3', '2', '12'],
+      answer: 0,
+      explanation:
+        'Probes at mid 5 (11), 2 (5), 0 (1), 1 (3) — found on the 4th.',
+    },
+  ],
+
+  // Set Matrix Zeroes (Phase 29) — 3×3 demo, zero at (1,1)
+  // -> [[1,0,1],[0,0,0],[1,0,1]]; markers written at (0,1)
+  // and (1,0).
+  'Set Matrix Zeroes': [
+    {
+      question:
+        'What is the space complexity of the first-row/first-column marker method?',
+      options: ['O(1)', 'O(m·n)', 'O(m + n)', 'O(m)'],
+      answer: 0,
+      explanation:
+        'The first row and column are the markers, so no extra storage grows with the matrix.',
+    },
+    {
+      question:
+        'The demo zero is at (1,1). Which cells do the markers write?',
+      options: ['(0,1) and (1,0)', '(0,0) and (1,1)', '(1,0) and (1,2)', '(0,1) and (2,1)'],
+      answer: 0,
+      explanation:
+        'The marker for column 1 goes in the first row, (0,1); the marker for row 1 goes in the first column, (1,0).',
+    },
+    {
+      question: 'After the mark step, what is the demo matrix?',
+      options: [
+        '[[1,0,1],[0,0,1],[1,1,1]]',
+        '[[1,1,1],[0,0,0],[1,1,1]]',
+        '[[0,1,1],[1,0,1],[1,1,1]]',
+        '[[1,0,1],[0,0,0],[1,0,1]]',
+      ],
+      answer: 0,
+      explanation:
+        'Only the two marker cells change: (0,1) and (1,0) become 0; the rest of the row and column are zeroed in the next steps.',
+    },
+    {
+      question:
+        'How many zero steps does the demo need after marking?',
+      options: ['2', '1', '3', '9'],
+      answer: 0,
+      explanation:
+        'One distinct zero row (row 1) and one distinct zero column (column 1) — rows first, then columns.',
+    },
+    {
+      question: 'What is the final demo matrix?',
+      options: [
+        '[[1,0,1],[0,0,0],[1,0,1]]',
+        '[[0,0,0],[0,0,0],[0,0,0]]',
+        '[[1,0,1],[0,0,1],[1,1,1]]',
+        '[[0,1,0],[0,0,0],[0,1,0]]',
+      ],
+      answer: 0,
+      explanation:
+        'Row 1 is all zeroes and column 1 is all zeroes; every other cell keeps its 1.',
+    },
+  ],
+
+  // Word Search (Phase 29) — board A,B,C,E;S,F,C,S;A,D,E,E,
+  // word "ABCCED" found along (0,0),(0,1),(0,2),(1,2),(2,2),
+  // (2,1), with 3 dead ends (0,3), (1,3), (2,3).
+  'Word Search': [
+    {
+      question:
+        'What is the time complexity of word search on an m×n board for a word of length L?',
+      options: ['O(m·n·3^L)', 'O(m·n·L)', 'O(m·n)', 'O(4^L)'],
+      answer: 0,
+      explanation:
+        'Each cell can start the search, and each step branches to at most 3 unvisited neighbours (the cell it came from is visited).',
+    },
+    {
+      question:
+        'In the demo, which neighbour of (0,2) is tried first?',
+      options: ['(0,3) — right', '(1,2) — down', '(0,1) — left', '(0,2) has no neighbours'],
+      answer: 0,
+      explanation:
+        'Neighbours are tried up, right, down, left; up is out of bounds, so (0,3) is tried first — and it is a dead end (E ≠ C).',
+    },
+    {
+      question:
+        'How many dead ends does the demo hit before finding "ABCCED"?',
+      options: ['3', '1', '2', '0'],
+      answer: 0,
+      explanation:
+        '(0,3), (1,3) and (2,3) are examined and rejected before the path completes at (2,1).',
+    },
+    {
+      question: 'What is the path for "ABCCED" in the demo?',
+      options: [
+        '(0,0),(0,1),(0,2),(1,2),(2,2),(2,1)',
+        '(0,0),(0,1),(0,2),(0,3),(1,3),(2,3)',
+        '(0,0),(1,0),(2,0),(2,1),(2,2),(1,2)',
+        '(0,0),(0,1),(1,1),(1,2),(2,2),(2,1)',
+      ],
+      answer: 0,
+      explanation:
+        'A→B→C down to (1,2), C→E at (2,2), then back left to D at (2,1).',
+    },
+    {
+      question:
+        'Why is (0,3) not in the final path even though it was examined?',
+      options: [
+        'It was examined and did not match, so it was never added to the path',
+        'It was never visited',
+        'It is out of bounds',
+        'The word has no E',
+      ],
+      answer: 0,
+      explanation:
+        'A cell joins the path only when its letter matches the next letter of the word; (0,3) is E, but the 4th letter needed is C.',
+    },
+  ],
+
+  // Prim's MST (Phase 29) — demo graph 0-1:4, 0-2:2, 1-2:1,
+  // 1-3:5, 2-3:8, 2-4:10, 3-4:2, 3-5:6, 4-5:3; MST order
+  // 0, 2, 1, 3, 4, 5; total weight 13; 16 steps.
+  "Prim's MST": [
+    {
+      question: "What does Prim's algorithm build?",
+      options: [
+        'A minimum spanning tree',
+        'The shortest path from a start node',
+        'A topological ordering',
+        'A maximum flow',
+      ],
+      answer: 0,
+      explanation:
+        "Prim's grows one tree that connects every node with the smallest total edge weight — a minimum spanning tree.",
+    },
+    {
+      question: "In Prim's, what is key[v]?",
+      options: [
+        'The cheapest single edge connecting v to the tree',
+        'The shortest path distance from the start to v',
+        'The number of edges from the start to v',
+        'The largest edge on the path to v',
+      ],
+      answer: 0,
+      explanation:
+        "key[v] is the minimum weight of one edge joining v to the MST; Dijkstra's distance is the total path length from the start. Same greedy shape, different key.",
+    },
+    {
+      question:
+        "Run Prim's from node 0 on the demo graph (edges 0-1:4, 0-2:2, 1-2:1, 1-3:5, 2-3:8, 2-4:10, 3-4:2, 3-5:6, 4-5:3). Which node joins the MST second, after 0?",
+      options: ['2', '1', '3', '4'],
+      answer: 0,
+      explanation:
+        'After adding 0, the keys are 1 → 4 and 2 → 2; the smallest key is 2, so node 2 joins next, via edge 0-2.',
+    },
+    {
+      question: 'After nodes 0 and 2 are in the MST, what is key[1]?',
+      options: ['1', '2', '4', '5'],
+      answer: 0,
+      explanation:
+        "Relaxing node 2's edges finds 2-1 with weight 1, cheaper than the 0-1 edge's 4, so key[1] drops from 4 to 1.",
+    },
+    {
+      question:
+        "With a binary heap, what is Prim's time complexity?",
+      options: ['O(V + E)', 'O((V + E) log V)', 'O(E log E)', 'O(V³)'],
+      answer: 1,
+      explanation:
+        'Each edge can trigger a heap update, giving O((V + E) log V); with a plain array it is O(V²).',
+    },
+  ],
+
+  // Kruskal's MST (Phase 29) — demo graph as above; adds 1-2,
+  // 0-2, 3-4, 4-5, skips 0-1, adds 1-3; total 13; 13 steps.
+  // Edges 3-5, 2-3, 2-4 are never considered.
+  "Kruskal's MST": [
+    {
+      question: "What does Kruskal's algorithm sort first?",
+      options: [
+        'All edges by weight',
+        'All nodes by degree',
+        'All nodes by id',
+        'All paths by length',
+      ],
+      answer: 0,
+      explanation:
+        "Kruskal's sorts every edge by weight, cheapest first, then takes them one by one.",
+    },
+    {
+      question: 'On the demo graph, which edge is considered first?',
+      options: ['1-2', '0-2', '3-4', '0-1'],
+      answer: 0,
+      explanation:
+        'Edge 1-2 weighs 1, the lightest in the graph, so it is considered — and added — first.',
+    },
+    {
+      question: 'On the demo graph, which edge is skipped, and why?',
+      options: [
+        '0-1, because 0 and 1 are already connected',
+        '2-3, because it is the heaviest edge',
+        '3-5, because 5 is already in the tree',
+        '1-3, because it would exceed the weight limit',
+      ],
+      answer: 0,
+      explanation:
+        'By the time 0-1 (weight 4) is considered, 0 and 1 are already connected through 0-2 and 1-2, so adding it would form a cycle.',
+    },
+    {
+      question:
+        "How many edges does Kruskal's consider on the demo graph before the MST is complete?",
+      options: ['6', '9', '5', '7'],
+      answer: 0,
+      explanation:
+        'It considers 1-2, 0-2, 3-4, 4-5, 0-1 and 1-3 — six. Once 1-3 makes 5 edges, the loop stops; 3-5, 2-3 and 2-4 are never considered.',
+    },
+    {
+      question:
+        "What data structure tells Kruskal's whether an edge would form a cycle?",
+      options: ['Union-find', 'Stack', 'Heap', 'Hash table'],
+      answer: 0,
+      explanation:
+        'Union-find tracks the connected components; if both endpoints share a root, the edge would form a cycle and is skipped. Sorting dominates the runtime at O(E log E).',
+    },
+  ],
+
+  // Boruvka's MST (Phase 29) — demo graph as above; phase 1
+  // picks 0-2, 1-2, 1-2 (dup), 3-4, 3-4 (dup), 4-5; phase 2
+  // picks 1-3, 1-3 (dup); total 13; 18 steps; 2 phases.
+  "Boruvka's MST": [
+    {
+      question:
+        "What does each component do in one phase of Boruvka's algorithm?",
+      options: [
+        'Picks its cheapest outgoing edge',
+        'Picks its most expensive outgoing edge',
+        'Adds every edge to its cheapest neighbour',
+        'Merges with the largest component',
+      ],
+      answer: 0,
+      explanation:
+        'Every component simultaneously picks its cheapest edge to the outside; all picks are computed from the same phase-start partition.',
+    },
+    {
+      question:
+        'In phase 1 of the demo, which edge does the component {0} pick?',
+      options: ['0-2', '0-1', '1-2', '2-3'],
+      answer: 0,
+      explanation:
+        'Component {0} has two outgoing edges, 0-1 (4) and 0-2 (2); the cheapest is 0-2.',
+    },
+    {
+      question:
+        'In phase 1, edge 1-2 is picked twice — once by component {1} and once by component {2}. What happens the second time?',
+      options: [
+        'It is skipped, because it is already in the MST',
+        'It is added a second time',
+        'The phase restarts',
+        'Component {2} picks 2-3 instead',
+      ],
+      answer: 0,
+      explanation:
+        'The picks are simultaneous, so both components pick 1-2 from the phase-start partition; the first pick adds it and the second is skipped as already in the MST.',
+    },
+    {
+      question:
+        "How many phases does Boruvka's need on the demo graph?",
+      options: ['2', '1', '3', '5'],
+      answer: 0,
+      explanation:
+        'Phase 1 leaves two components, {0, 1, 2} and {3, 4, 5}; phase 2 connects them with edge 1-3, and the MST is complete at weight 13.',
+    },
+    {
+      question: "What is Boruvka's time complexity?",
+      options: ['O(E log V)', 'O(V + E)', 'O(E log E)', 'O(V²)'],
+      answer: 0,
+      explanation:
+        'Each phase costs O(E) to find every component’s cheapest edge, and the components at least halve each phase, so there are O(log V) phases.',
     },
   ],
 };

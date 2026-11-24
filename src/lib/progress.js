@@ -192,6 +192,41 @@ export const PROGRESS_MODULES = [
   { key: 'lazyseg', quizKey: 'Lazy Segment Tree', lectureKey: 'lazyseg', label: 'Lazy Segment Tree' },
   { key: 'pstkth', quizKey: 'Persistent Segment Tree: K-th Smallest', lectureKey: 'pstkth', label: 'Persistent K-th Smallest' },
   { key: 'sqrtdecomp2', quizKey: 'Sqrt Decomposition v2', lectureKey: 'sqrtdecomp2', label: 'Sqrt Decomposition v2' },
+  // Phase 28: Burrows-Wheeler Transform, LZ77 Compression and
+  // Bitap (Shift-Or) (string algorithms v4) plus 2D Fenwick
+  // Tree, Implicit Treap and Cartesian Tree (range queries v4)
+  // plus Rotate Matrix, Spiral Order and Matrix
+  // Multiplication (matrices) — rows in My Progress, not
+  // Learning Path steps (same precedent as Fenwick in Phase 16).
+  // quizKey is the quiz bank key (the display-name convention
+  // every other bank follows); lectureKey is the lecture module
+  // key (lowercase id). The exam total (getExamTotal) is now
+  // 78 banks + 1 = 79, pass mark 64.
+  { key: 'bwt', quizKey: 'BWT', lectureKey: 'bwt', label: 'Burrows-Wheeler Transform' },
+  { key: 'lz77', quizKey: 'LZ77 Compression', lectureKey: 'lz77', label: 'LZ77 Compression' },
+  { key: 'bitap', quizKey: 'Bitap (Shift-Or)', lectureKey: 'bitap', label: 'Bitap (Shift-Or)' },
+  { key: 'bit2d', quizKey: '2D Fenwick Tree', lectureKey: 'bit2d', label: '2D Fenwick Tree' },
+  { key: 'implicittreap', quizKey: 'Implicit Treap', lectureKey: 'implicittreap', label: 'Implicit Treap' },
+  { key: 'cartesiantree', quizKey: 'Cartesian Tree', lectureKey: 'cartesiantree', label: 'Cartesian Tree' },
+  { key: 'rotatematrix', quizKey: 'Rotate Matrix', lectureKey: 'rotatematrix', label: 'Rotate Matrix' },
+  { key: 'spiralorder', quizKey: 'Spiral Order', lectureKey: 'spiralorder', label: 'Spiral Order' },
+  { key: 'matrixmult', quizKey: 'Matrix Multiplication', lectureKey: 'matrixmult', label: 'Matrix Multiplication' },
+  // Phase 29: Prim's, Kruskal's and Boruvka's MST (MST +
+  // graph classics — Prim's/Kruskal's existed as backend
+  // endpoints since Phase 8 but had no frontend, so no row
+  // until now) plus Search a 2D Matrix, Set Matrix Zeroes
+  // and Word Search (matrices v2) — rows in My Progress, not
+  // Learning Path steps (same precedent as Fenwick in Phase 16).
+  // quizKey is the quiz bank key (the display-name convention
+  // every other bank follows); lectureKey is the lecture module
+  // key (lowercase id). The exam total (getExamTotal) is now
+  // 84 banks + 1 = 85, pass mark 68.
+  { key: 'prim', quizKey: "Prim's MST", lectureKey: 'prim', label: "Prim's MST" },
+  { key: 'kruskal', quizKey: "Kruskal's MST", lectureKey: 'kruskal', label: "Kruskal's MST" },
+  { key: 'boruvka', quizKey: "Boruvka's MST", lectureKey: 'boruvka', label: "Boruvka's MST" },
+  { key: 'search2d', quizKey: 'Search a 2D Matrix', lectureKey: 'search2d', label: 'Search a 2D Matrix' },
+  { key: 'setzeroes', quizKey: 'Set Matrix Zeroes', lectureKey: 'setzeroes', label: 'Set Matrix Zeroes' },
+  { key: 'wordsearch', quizKey: 'Word Search', lectureKey: 'wordsearch', label: 'Word Search' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from
@@ -644,11 +679,16 @@ function sanitize(parsed) {
       }
     }
   }
-  // Exam (Phase 16): best and last score clamped to 0..(the
+    // Exam (Phase 16): best and last score clamped to 0..(the
   // current exam total — number of quiz banks + 1), attempts a
   // non-negative integer, lastDate a YYYY-MM-DD string or null.
   // History (Phase 18): the last 20 attempts as
   // { score, total, date }; malformed entries are dropped.
+  // History detail (Phase 28, Study v4): entries MAY carry
+  // optional { banks, perQuestion: [{ bank, index, correct }] }
+  // from the new exam setup; old entries lack them and stay
+  // valid. A malformed banks/perQuestion is dropped, never
+  // the whole entry.
   if (parsed.exam && typeof parsed.exam === 'object') {
     const e = parsed.exam;
     const examTotal = getExamTotal();
@@ -666,11 +706,43 @@ function sanitize(parsed) {
           typeof entry.date === 'string' &&
           /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
         ) {
-          history.push({
+          const clean = {
             score: entry.score,
             total: entry.total,
             date: entry.date,
-          });
+          };
+          if (Array.isArray(entry.banks)) {
+            const banks = [
+              ...new Set(
+                entry.banks.filter(
+                  (b) => typeof b === 'string' && b.length > 0,
+                ),
+              ),
+            ];
+            if (banks.length > 0) clean.banks = banks;
+          }
+          if (Array.isArray(entry.perQuestion)) {
+            const perQuestion = [];
+            for (const q of entry.perQuestion) {
+              if (
+                q &&
+                typeof q === 'object' &&
+                typeof q.bank === 'string' &&
+                q.bank.length > 0 &&
+                Number.isInteger(q.index) &&
+                q.index >= 0 &&
+                typeof q.correct === 'boolean'
+              ) {
+                perQuestion.push({
+                  bank: q.bank,
+                  index: q.index,
+                  correct: q.correct,
+                });
+              }
+            }
+            if (perQuestion.length > 0) clean.perQuestion = perQuestion;
+          }
+          history.push(clean);
         }
       }
     }
@@ -899,23 +971,36 @@ export async function mergeCloudProgress(uid) {
   // Exam history (Phase 18): union of both histories, deduped
   // on date+score+total, oldest first, capped at the last 20.
   // Both copies are sanitized by now, so entries are well-formed.
+  // Phase 28: the optional { banks, perQuestion } detail rides
+  // along — when two entries share a dedup key, the one with
+  // detail wins (local first, then cloud fills gaps).
   const localHistory = Array.isArray(localExam.history)
     ? localExam.history
     : [];
   const cloudHistory = Array.isArray(cloudExam.history)
     ? cloudExam.history
     : [];
-  const seenHistory = new Set();
   const mergedHistory = [];
   for (const entry of [...localHistory, ...cloudHistory]) {
     const key = `${entry.date}|${entry.score}|${entry.total}`;
-    if (seenHistory.has(key)) continue;
-    seenHistory.add(key);
-    mergedHistory.push({
+    const existing = mergedHistory.find(
+      (h) => `${h.date}|${h.score}|${h.total}` === key,
+    );
+    if (existing) {
+      if (!existing.banks && entry.banks) existing.banks = entry.banks;
+      if (!existing.perQuestion && entry.perQuestion) {
+        existing.perQuestion = entry.perQuestion;
+      }
+      continue;
+    }
+    const clean = {
       score: entry.score,
       total: entry.total,
       date: entry.date,
-    });
+    };
+    if (entry.banks) clean.banks = entry.banks;
+    if (entry.perQuestion) clean.perQuestion = entry.perQuestion;
+    mergedHistory.push(clean);
   }
   mergedHistory.sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
@@ -1155,6 +1240,128 @@ export function recordReviewAnswer(bankKey, index, correct) {
   return { progress, graduated, nextDue, intervalDays };
 }
 
+// SRS difficulty grading (Phase 28, Study v4) — the four
+// Anki-style grades, applied to the SAME { due, step } entry
+// recordReviewAnswer writes, so no new store and no new shape.
+// The Review flow calls this instead of recordReviewAnswer
+// once the user has answered: the grade is how hard the recall
+// felt, not whether the picked option was right.
+//   Again: step = 0, due = tomorrow (interval[0] = 1 day).
+//   Hard:  step unchanged, due = today + interval[step].
+//   Good:  step = min(step + 1, 3), due = today + interval[new step].
+//   Easy:  step = min(step + 2, 3), due = today + interval[new step].
+// Backward compatible: entries with no grade history behave as
+// before (their step is read the same way), and old entries are
+// still { due, step } — the grade is never stored.
+// Integration (Phase 28): Good/Easy AT the top step (3)
+// graduates the question — it leaves `missed` and `srs`,
+// mirroring recordReviewAnswer (a correct answer at step 3
+// graduates). The design as written had no graduation rule
+// for grades, which stranded questions in Review forever
+// ("still to review" never decreased); the coordinator call
+// is that Good/Easy at step 3 graduates, Again/Hard never do.
+export const SRS_GRADES = ['again', 'hard', 'good', 'easy'];
+
+// Pure: the result of grading a question at `step` with
+// `grade` — { grade, nextStep, intervalDays, due, graduated }.
+// Exported so the Review screen can show the next-review date
+// under each grade button (or "Graduates" at the top step),
+// and for headless testing. Good/Easy at the top step (3)
+// graduates (nextStep/due null); Again/Hard never graduate.
+export function gradeReviewPreview(step, grade) {
+  if (!SRS_GRADES.includes(grade)) return null;
+  const current =
+    Number.isInteger(step) && step >= 0
+      ? Math.min(step, SRS_INTERVALS.length - 1)
+      : 0;
+  if (
+    (grade === 'good' || grade === 'easy') &&
+    current >= SRS_INTERVALS.length - 1
+  ) {
+    return {
+      grade,
+      nextStep: null,
+      intervalDays: null,
+      due: null,
+      graduated: true,
+    };
+  }
+  let nextStep;
+  if (grade === 'again') nextStep = 0;
+  else if (grade === 'hard') nextStep = current;
+  else if (grade === 'good') nextStep = Math.min(current + 1, 3);
+  else nextStep = Math.min(current + 2, 3); // 'easy'
+  const intervalDays = SRS_INTERVALS[nextStep];
+  return {
+    grade,
+    nextStep,
+    intervalDays,
+    due: addDays(todayString(), intervalDays),
+    graduated: false,
+  };
+}
+
+// Record one graded Review answer. Writes the SAME { due, step }
+// entry as recordReviewAnswer (same bank/index keys), counts as
+// a day of activity for the streak, and returns
+// { progress, graduated, nextStep, nextDue, intervalDays } so the
+// UI can tell the user when the next review is due (or that the
+// question graduated). Good/Easy at the top step (3) graduates:
+// the question leaves `missed` and `srs`, like a correct answer
+// at step 3 in recordReviewAnswer; Again/Hard never graduate.
+export function recordReviewGrade(bankKey, index, grade) {
+  const progress = loadProgress();
+  warmQuizBankLengths();
+  const preview = gradeReviewPreview(
+    progress.srs?.[bankKey]?.[index]?.step,
+    grade,
+  );
+  if (!preview)
+    return {
+      progress,
+      graduated: false,
+      nextStep: null,
+      nextDue: null,
+      intervalDays: null,
+    };
+  if (preview.graduated) {
+    removeMissedEntry(progress, bankKey, index);
+    removeSrsEntry(progress, bankKey, index);
+    recordActivity(progress);
+    saveProgress(progress);
+    return {
+      progress,
+      graduated: true,
+      nextStep: null,
+      nextDue: null,
+      intervalDays: null,
+    };
+  }
+  if (
+    !progress.srs ||
+    typeof progress.srs !== 'object' ||
+    Array.isArray(progress.srs)
+  ) {
+    progress.srs = {};
+  }
+  if (!progress.srs[bankKey] || typeof progress.srs[bankKey] !== 'object') {
+    progress.srs[bankKey] = {};
+  }
+  progress.srs[bankKey][index] = {
+    due: preview.due,
+    step: preview.nextStep,
+  };
+  recordActivity(progress);
+  saveProgress(progress);
+  return {
+    progress,
+    graduated: false,
+    nextStep: preview.nextStep,
+    nextDue: preview.due,
+    intervalDays: preview.intervalDays,
+  };
+}
+
 // Set the daily quiz goal (Phase 16): target quiz questions per
 // day, clamped to 1..20. Persists (and syncs) through the same
 // save path as the rest of progress. A non-numeric value leaves
@@ -1183,7 +1390,13 @@ export function setDailyGoal(n) {
 // capped at the last 20. An exam does not add to the daily
 // activity counts (the design counts quiz rounds and completed
 // lectures only). Returns the updated progress.
-export function recordExamResult(score, total) {
+//
+// Phase 28, Study v4: `details` is optional
+// { banks, perQuestion: [{ bank, index, correct }] } from the
+// new exam setup; it is stored on the history entry (and only
+// there) so the dashboard trends can show a per-bank breakdown.
+// Old entries have no details and stay valid.
+export function recordExamResult(score, total, details) {
   const progress = loadProgress();
   const examTotal = getExamTotal();
   const safeTotal =
@@ -1199,7 +1412,39 @@ export function recordExamResult(score, total) {
     history: [],
   };
   const history = Array.isArray(exam.history) ? [...exam.history] : [];
-  history.push({ score: safe, total: safeTotal, date: todayString() });
+  const entry = { score: safe, total: safeTotal, date: todayString() };
+  if (details && typeof details === 'object') {
+    if (Array.isArray(details.banks)) {
+      const banks = [
+        ...new Set(
+          details.banks.filter((b) => typeof b === 'string' && b.length > 0),
+        ),
+      ];
+      if (banks.length > 0) entry.banks = banks;
+    }
+    if (Array.isArray(details.perQuestion)) {
+      const perQuestion = [];
+      for (const q of details.perQuestion) {
+        if (
+          q &&
+          typeof q === 'object' &&
+          typeof q.bank === 'string' &&
+          q.bank.length > 0 &&
+          Number.isInteger(q.index) &&
+          q.index >= 0 &&
+          typeof q.correct === 'boolean'
+        ) {
+          perQuestion.push({
+            bank: q.bank,
+            index: q.index,
+            correct: q.correct,
+          });
+        }
+      }
+      if (perQuestion.length > 0) entry.perQuestion = perQuestion;
+    }
+  }
+  history.push(entry);
   progress.exam = {
     best: Math.max(exam.best || 0, safe),
     attempts: (exam.attempts || 0) + 1,
@@ -1354,4 +1599,106 @@ export function appKeyForQuizModule(quizKey) {
 export function appKeyForLectureModule(lectureKey) {
   const found = PROGRESS_MODULES.find((m) => m.lectureKey === lectureKey);
   return found ? found.key : null;
+}
+
+// --- Mastery levels (Phase 29, Study v5) ---
+//
+// Pure functions over the existing progress + SRS state —
+// nothing is stored, so the level re-computes from live
+// progress on every render (a quiz round, a review
+// graduation or a lecture read updates it immediately).
+// `bankLength` is QUIZ_DATA[row.quizKey].length (null when
+// the row has no quiz bank); it is passed in so this module
+// never imports QUIZ_DATA (the Phase 22 constraint).
+//
+// The denominator is the ROUND size, not the raw bank
+// length: quiz rounds are 5 questions (QUESTIONS_PER_QUIZ
+// in QuizVisualizer; 5 per bank in drill/focus rounds) and
+// recordQuizScore stores the round score, so `best` can
+// never exceed 5 — even for a 14-question bank (Graph).
+// The design's "100%" / "60% of bank length" is read as
+// 100% / 60% of a perfect round: perfect =
+// min(bankLength, 5). The literal reading would make
+// Mastered unreachable for 12 banks (every bank longer
+// than 5: Sorting 10, BST 7, B-Tree 10, Hash Table 15,
+// Graph 14, Pathfinding 6, AVL 7, RBT 6, Trie 6, String
+// Matching 8, DP 11, Interview Problems 11) and Practiced
+// unreachable for 6 of them (60% of the bank exceeds 5).
+//
+//   Mastered:   a perfect round AND no missed entries for
+//               the bank AND no pending SRS entries for the
+//               bank AND the lecture completed. The lecture
+//               condition is vacuous when the row has no
+//               lecture (e.g. 'interview' — no lecture
+//               module exists, so nothing can block it).
+//   Practiced:  best >= 60% of a perfect round.
+//   Learning:   attempted (quiz attempts > 0, or the
+//               lecture started, or missed/SRS entries
+//               exist) but best < 60%.
+//   New:        nothing recorded for the module at all.
+//
+// A row with NO quiz bank is judged on the lecture only —
+// in practice that is just 'trace' (quizKey null), which
+// also has no lecture: it can only be New (nothing
+// recorded) or Learning (a Trace Quiz round was played —
+// TraceQuizVisualizer records under app key 'trace'). It
+// can never be Practiced or Mastered, which the summary
+// reports as-is rather than inventing a denominator.
+export const MASTERY_LEVELS = ['Mastered', 'Practiced', 'Learning', 'New'];
+
+export function masteryLevelForModule(progress, row, bankLength) {
+  const quizEntry = progress?.quiz?.[row.key];
+  const lectureEntry = progress?.lectures?.[row.key];
+  const missed = progress?.missed?.[row.quizKey];
+  const srs = progress?.srs?.[row.quizKey];
+  const hasMissed = Array.isArray(missed) && missed.length > 0;
+  const hasSrs =
+    srs && typeof srs === 'object' && Object.keys(srs).length > 0;
+  const attempted =
+    (!!quizEntry && (quizEntry.attempts || 0) > 0) ||
+    !!lectureEntry ||
+    hasMissed ||
+    hasSrs;
+  // No quiz bank: lecture completion only ('trace' has
+  // neither — see the note above).
+  if (!row.quizKey || !Number.isFinite(bankLength)) {
+    if (!attempted) return 'New';
+    if (!row.lectureKey) return 'Learning';
+    return lectureEntry && lectureEntry.completed ? 'Mastered' : 'Learning';
+  }
+  const perfect = Math.max(1, Math.min(bankLength, 5));
+  const best =
+    quizEntry && Number.isFinite(quizEntry.best) ? quizEntry.best : 0;
+  const lectureDone = !row.lectureKey || !!lectureEntry?.completed;
+  if (
+    best >= perfect &&
+    !hasMissed &&
+    !hasSrs &&
+    lectureDone
+  ) {
+    return 'Mastered';
+  }
+  if (best >= 0.6 * perfect) return 'Practiced';
+  if (attempted) return 'Learning';
+  return 'New';
+}
+
+// Pure: one { appKey, label, level } per PROGRESS_MODULES
+// row, plus the counts by level. `bankLengths` maps quiz
+// bank keys to their QUIZ_DATA lengths. Exported for the
+// Study Dashboard and My Progress (both read live progress)
+// and for headless testing.
+export function masterySummary(progress, bankLengths) {
+  const rows = PROGRESS_MODULES.map((row) => ({
+    appKey: row.key,
+    label: row.label,
+    level: masteryLevelForModule(
+      progress,
+      row,
+      row.quizKey ? bankLengths?.[row.quizKey] : null,
+    ),
+  }));
+  const counts = { Mastered: 0, Practiced: 0, Learning: 0, New: 0 };
+  for (const row of rows) counts[row.level] += 1;
+  return { rows, counts };
 }

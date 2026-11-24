@@ -24,7 +24,6 @@
   box-sizing: border-box;
 }
 
-
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -1074,6 +1073,16 @@ button.active {
 .graph-edge.mst {
   stroke: #22c55e;
   stroke-width: 3.5;
+}
+
+/* Edge skipped by Kruskal's / Boruvka's (it would form a cycle,
+   or it is already in the MST): dashed red, so it reads as
+   rejected against the green MST edges. Its label is struck
+   through in the visualizer. */
+.graph-edge.skipped {
+  stroke: #ef4444;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
 }
 
 /* Edge on the current augmenting path (Max Flow): amber and

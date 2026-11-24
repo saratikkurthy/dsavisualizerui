@@ -10,6 +10,7 @@ import {
   addDays,
   exportProgressData,
   importProgressData,
+  masteryLevelForModule,
 } from '../lib/progress.js';
 import { BADGES } from '../lib/badges.js';
 import { QUIZ_DATA } from '../data/quizData.js';
@@ -1334,6 +1335,19 @@ export default function ProgressVisualizer({ sharedProgress }) {
           const lectureCompleted = shared
             ? sharedLectures[mod.key] === true
             : !!lectureSeen?.completed;
+          // Mastery level (Phase 29, Study v5): a pure function
+          // over the live progress + SRS state, so the badge
+          // updates the moment a quiz round, a review graduation
+          // or a lecture read lands. Not shown in the shared view
+          // — the shared payload carries no missed/SRS data, so
+          // the level cannot be computed there.
+          const masteryLevel = shared
+            ? null
+            : masteryLevelForModule(
+                progress,
+                mod,
+                mod.quizKey ? QUIZ_DATA[mod.quizKey]?.length : null,
+              );
           return (
             <div className="progress-row" key={mod.key}>
               <span className="progress-row-label">{mod.label}</span>
@@ -1353,6 +1367,11 @@ export default function ProgressVisualizer({ sharedProgress }) {
                       ? 'Lecture: —'
                       : 'Lecture: —'}
               </span>
+              {masteryLevel && (
+                <span className="progress-row-mastery">
+                  Mastery: {masteryLevel}
+                </span>
+              )}
             </div>
           );
         })}

@@ -16,9 +16,11 @@ export async function postTrace(path, body) {
     });
   } catch (err) {
     // Network failure (backend down, wrong URL, CORS, ...).
+    recordLastTraceError(path, 0);
     throw new Error(`Could not reach the backend at ${API_URL} — ${err.message}`);
   }
   if (!res.ok) {
+    recordLastTraceError(path, res.status);
     let detail = '';
     try {
       detail = await res.text();
@@ -30,6 +32,46 @@ export async function postTrace(path, body) {
     );
   }
   return res.json();
+}
+
+// Phase 28, Track C: the last trace failure (endpoint + status +
+// time, ONE entry) is recorded in localStorage for diagnosis —
+// the backend-error panel reads it. Only one entry is kept; a
+// successful trace does not clear it (the last failure stays
+// until the next one). Recording never throws.
+export const LAST_ERROR_KEY = 'dsa-visualizer-last-error';
+
+export function recordLastTraceError(path, status) {
+  try {
+    localStorage.setItem(
+      LAST_ERROR_KEY,
+      JSON.stringify({
+        endpoint: path,
+        status,
+        time: new Date().toISOString(),
+      }),
+    );
+  } catch {
+    // Storage unavailable — diagnosis only.
+  }
+}
+
+export function getLastTraceError() {
+  try {
+    const raw = localStorage.getItem(LAST_ERROR_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.endpoint === 'string' &&
+      typeof parsed.time === 'string'
+    ) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 // Health check: GET /api/health -> { status: "ok" }.

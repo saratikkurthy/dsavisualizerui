@@ -870,6 +870,178 @@ export const LECTURE_DATA = {
       },
     ],
   },
+  // Phase 28: range queries v4 — merged after the Phase 27 modules.
+  bit2d: {
+    title: '2D Fenwick Tree',
+    slides: [
+      {
+        title: 'One BIT cell, one sub-rectangle',
+        body: 'A 2D BIT is the 1D Fenwick tree in both directions at once. The cell BIT[i][j] (1-indexed) holds the sum of the sub-rectangle ending at (i, j) with sides lowbit(i) and lowbit(j): rows i−lowbit(i)+1..i and columns j−lowbit(j)+1..j. BIT[1][1] is a single cell; BIT[4][4] covers the whole matrix, so it holds the total. On the demo 4x4 matrix 1..16 the BIT rows are [1, 3, 3, 10], [6, 14, 10, 36], [9, 19, 11, 42], [28, 60, 36, 136] — BIT[4][4] = 136 is the sum of all sixteen cells.',
+        bullets: [
+          'BIT[i][j] sums the sub-rectangle ending at (i, j), sides lowbit(i) × lowbit(j).',
+          '1-indexed by convention, exactly like the 1D BIT.',
+          'Demo BIT rows: [1, 3, 3, 10], [6, 14, 10, 36], [9, 19, 11, 42], [28, 60, 36, 136].',
+          'BIT[4][4] = 136 is the total of the whole matrix.',
+        ],
+      },
+      {
+        title: 'Point update: walk up and right',
+        body: 'Adding delta to A[x][y] touches every BIT cell whose rectangle contains (x, y): walk i = x+1, then j = y+1, each stepping by its own lowest set bit (i += i&-i, j += j&-j). On the demo, +5 at (1,1) starts at BIT cell (2,2) and touches (2,2), (2,4), (4,2), (4,4) — four cells, each growing by 5. BIT[4][4] goes 136 → 141, and the source cell A[1][1] goes 6 → 11. Each step doubles the covered area in one direction, so the walk visits O(log² n) cells.',
+        bullets: [
+          'Update walks i += i&-i, j += j&-j from (x+1, y+1).',
+          '+5 at (1,1) touches (2,2), (2,4), (4,2), (4,4) — four cells.',
+          'BIT[4][4] 136 → 141; A[1][1] 6 → 11.',
+          'O(log² n) cells per update — one log factor per dimension.',
+        ],
+        tryIt: { module: 'bit2d', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'Prefix sums: walk down and left',
+        body: 'The prefix sum sum(x, y) — the rectangle (0,0)-(x,y) — walks the other way: i = x+1, j = y+1, each stepping down by its lowest set bit (i −= i&-i, j −= j&-j). On the demo, sum(2,2) starts at BIT cell (3,3) and reads (3,3), (3,2), (2,3), (2,2) = 11 + 19 + 10 + 14 = 54. Brute force agrees: rows 0–2, columns 0–2 are 1+2+3+5+6+7+9+10+11 = 54. The walk reads O(log² n) cells and never visits a cell twice.',
+        bullets: [
+          'Prefix sum walks i −= i&-i, j −= j&-j from (x+1, y+1).',
+          'sum(2,2) reads (3,3), (3,2), (2,3), (2,2) = 11 + 19 + 10 + 14 = 54.',
+          'Brute force: 1+2+3+5+6+7+9+10+11 = 54.',
+          'O(log² n) cells read, none twice.',
+        ],
+      },
+      {
+        title: 'Rectangle sums: four prefix sums',
+        body: 'A rectangle (x1,y1)-(x2,y2) is four prefix sums by inclusion-exclusion: sum(x2,y2) − sum(x1−1,y2) − sum(x2,y1−1) + sum(x1−1,y1−1). The last term adds back the top-left corner, which was subtracted twice. On the demo, the second query (1,1)-(3,3) is sum(3,3) = 141 (the new total after the update) − sum(0,3) = 10 (row 0: 1+2+3+4) − sum(3,0) = 28 (column 0: 1+5+9+13) + sum(0,0) = 1 = 104. The first query (0,0)-(2,2) is simpler: its x1−1 and y1−1 terms are empty, so it is just sum(2,2) = 54.',
+        bullets: [
+          'rect = sum(x2,y2) − sum(x1−1,y2) − sum(x2,y1−1) + sum(x1−1,y1−1).',
+          'Query 2: 141 − 10 − 28 + 1 = 104.',
+          'Query 1: the strip terms are empty, so it is just sum(2,2) = 54.',
+          'The corner term is added back because it was subtracted twice.',
+        ],
+        tryIt: { module: 'bit2d', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'Point update O(log² n), rectangle sum O(log² n) (four prefix sums), space O(n²) for an n×n matrix. Compare with a 2D prefix-sum array: O(1) queries but O(n²) per point update, because the whole suffix of the prefix table must be rebuilt. The 2D BIT is the dynamic version — the right structure when the matrix changes between queries. Typical uses: dynamic 2D range sums (image processing, game grids, spreadsheets), counting points in a rectangle, and the 2D BIT of order statistics (a BIT of sorted vectors) behind offline rectangle-count queries.',
+        bullets: [
+          'Update and rectangle sum: O(log² n); space O(n²).',
+          '2D prefix sums: O(1) query but O(n²) per update — the BIT is the dynamic version.',
+          'Uses: dynamic grids, point counting in rectangles, offline queries.',
+          'One log factor per dimension — the same pattern generalises to 3D.',
+        ],
+      },
+    ],
+  },
+  implicittreap: {
+    title: 'Implicit Treap',
+    slides: [
+      {
+        title: 'A BST keyed by position',
+        body: 'An implicit treap is a BST whose key is the position in the array, not the value: the inorder traversal IS the array. The heap order comes from a priority per node — here pinned per value so the shape is deterministic: {1:5, 2:2, 3:8, 4:1, 5:6, 6:3, 7:7, 8:4}, smaller = higher. Value 4 has the smallest priority (1), so it is the root; 2 (priority 2) is its left child and 6 (priority 3) its right child. Split by size and merge by priority are the only two operations — everything else (insert, delete, reverse a range) is built from them.',
+        bullets: [
+          'Inorder is the array — the key is the position.',
+          'Heap order by priority; smaller = higher.',
+          'Demo priorities: {1:5, 2:2, 3:8, 4:1, 5:6, 6:3, 7:7, 8:4}; root is 4.',
+          'Split and merge are the only primitives; the rest is built from them.',
+        ],
+      },
+      {
+        title: 'Build by merge-append',
+        body: 'The tree is built by appending values one at a time with merge: merging the tree so far with a single new node. Merge keeps the smaller priority at the root and recurses into the side the new node belongs to, updating subtree sizes on the way back. After appending 1 the tree is just [1]; appending 2 (priority 2, smaller than 1’s 5) makes 2 the root with 1 as its left child; appending 3 goes right of 2; appending 4 (priority 1) becomes the new root with the whole tree as its left child. After all eight appends the root is 4, left 2 (left 1, right 3), right 6 (left 5, right 8 with left 7).',
+        bullets: [
+          'Append = merge(tree, new node); smaller priority wins the root.',
+          'Append 2 beats 1 (priority 2 < 5); append 4 beats everything (priority 1).',
+          'Built root 4, left 2 (1, 3), right 6 (5, 8 with left 7).',
+          'Each append is O(log n) expected; the build is O(n log n).',
+        ],
+        tryIt: { module: 'implicittreap', input: '1,2,3,4,5,6,7,8' },
+      },
+      {
+        title: 'Split by size',
+        body: 'split(t, k) sends the first k nodes (in inorder) to the left tree and the rest to the right: push the lazy flag, then if the left subtree has at least k nodes, split it and keep the root on the right; otherwise split the right subtree with k minus the left size minus one. On the demo, split@3 gives left [1, 2, 3] (root 2) and right [4, 5, 6, 7, 8] (root 4). Two more splits isolate the range to reverse: split@1 peels off [1], and split@5 (on the rest) peels off [2, 3, 4, 5], leaving [6, 7, 8]. Three splits, each O(log n) expected, and the range is its own tree.',
+        bullets: [
+          'split(t, k): first k nodes left, rest right — recurse by left-subtree size.',
+          'split@3 → [1, 2, 3] | [4, 5, 6, 7, 8].',
+          'split@1 then split@5 isolate [2, 3, 4, 5] as its own tree.',
+          'Each split is O(log n) expected.',
+        ],
+      },
+      {
+        title: 'Lazy reverse: one flag',
+        body: 'Reversing [2, 5] costs O(1) once the range is its own tree: toggle the REV flag on its root (node 4). The flag means "this subtree reads reversed" — nothing is re-linked. When a later operation descends into the flagged node, push() swaps its children and passes the flag to them, so the reversal materialises lazily, one level at a time. The two merges that reattach the pieces then push the flag down as they go: the final tree reads [1, 5, 4, 3, 2, 6, 7, 8], with the REV flags still visible on nodes 5 and 3 until a push reaches them.',
+        bullets: [
+          'Reverse = split out the range, toggle REV on its root — O(1).',
+          'Nothing is re-linked; the flag is the whole operation.',
+          'push() swaps children and passes the flag down when needed.',
+          'Final array: [1, 5, 4, 3, 2, 6, 7, 8].',
+        ],
+        tryIt: { module: 'implicittreap', input: '1,2,3,4,5,6,7,8' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'Split and merge are O(log n) expected (the priorities keep the tree balanced in expectation, the same argument as randomised quicksort). A range reverse is two splits, one flag toggle, and two merges — O(log n) expected. The same two primitives give insert/delete at a position, range add (a lazy add flag, like the lazy segment tree), and range sum (subtree sums). The classic use is a rope: a text editor’s buffer, where split/merge make cut, paste, and reverse O(log n) instead of O(n) array shifts.',
+        bullets: [
+          'Split, merge, range reverse: O(log n) expected.',
+          'Same primitives: insert/delete by position, range add, range sum.',
+          'Classic use: ropes (text editor buffers) — cut/paste/reverse in O(log n).',
+          'Priorities are pinned here for a deterministic demo; real treaps randomise them.',
+        ],
+      },
+    ],
+  },
+  cartesiantree: {
+    title: 'Cartesian Tree',
+    slides: [
+      {
+        title: 'Inorder + heap = Cartesian tree',
+        body: 'The Cartesian tree of an array is the unique binary tree with two properties: its inorder traversal is the array, and it satisfies the heap property on values — every parent is ≤ its children (min version). The root is therefore the minimum of the whole array, its left subtree is the Cartesian tree of the elements before it, and its right subtree the tree of the elements after it. On the demo [3, 1, 4, 1, 5, 9, 2, 6] the minimum is 1, at indices 1 and 3 — the first minimum (index 1) becomes the root, so index 0 (value 3) is its left child and everything from index 2 on is its right subtree.',
+        bullets: [
+          'Inorder is the array; heap property on values.',
+          'Root is the minimum; left = before it, right = after it.',
+          'Demo root: index 1 (value 1) — the first minimum wins on ties.',
+          'The tree is unique for a given array (with a tie-break rule).',
+        ],
+      },
+      {
+        title: 'The monotone stack build',
+        body: 'The O(n) build keeps a stack of increasing values — the path from the root to the rightmost node. For each new element x: pop while the stack top is larger than x (each popped node becomes part of x’s left subtree), then attach x as the right child of the new stack top (or the new root if the stack is empty), make the last popped node x’s left child, and push x. Every node is pushed once and popped at most once, so the build is O(n). The stack sizes on the demo are [1, 1, 2, 2, 3, 4, 3, 4] — the stack is exactly the right spine of the tree after each insertion.',
+        bullets: [
+          'Pop while the stack top is larger than x.',
+          'Attach x as the right child of the new top; the last popped node is x’s left child.',
+          'Each node is pushed once, popped at most once — O(n).',
+          'Demo stack sizes: [1, 1, 2, 2, 3, 4, 3, 4]; the stack is the right spine.',
+        ],
+        tryIt: { module: 'cartesiantree', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Demo insertions 0–3',
+        body: 'Insert a[0] = 3: the stack is empty, so 3 is the root; stack [0]. Insert a[1] = 1: pop 3 (3 > 1), the stack is empty so 1 is the new root and 3 becomes its left child; stack [1]. Insert a[2] = 4: the top (1) is not larger, so 4 becomes the right child of 1; stack [1, 2]. Insert a[3] = 1: pop 4 (4 > 1), the top is 1 (not larger), so the second 1 becomes the right child of the first 1 and takes 4 as its left child; stack [1, 3]. The equal values never pop each other — only strictly larger tops are popped, which is what makes the first minimum the root.',
+        bullets: [
+          'a[0] = 3: root; stack [0].',
+          'a[1] = 1: pops 3, new root, 3 is its left child; stack [1].',
+          'a[2] = 4: right child of 1; stack [1, 2].',
+          'a[3] = 1: pops 4, right child of 1, takes 4 as left child; stack [1, 3].',
+        ],
+      },
+      {
+        title: 'Demo insertions 4–7',
+        body: 'Insert a[4] = 5: the top (1) is smaller, so 5 is the right child of the second 1; stack [1, 3, 4]. Insert a[5] = 9: right child of 5; stack [1, 3, 4, 5]. Insert a[6] = 2: pop 9, pop 5, stop at 1 — 2 becomes the right child of the second 1 and takes 5 (with 9 as its right child) as its left child; stack [1, 3, 6]. Insert a[7] = 6: the top (2) is smaller, so 6 is the right child of 2; stack [1, 3, 6, 7]. The final parents are {0:1, 2:3, 3:1, 4:6, 5:4, 6:3, 7:6} — and the inorder walk reads the array back.',
+        bullets: [
+          'a[4] = 5, a[5] = 9: extend the right spine; stack [1, 3, 4, 5].',
+          'a[6] = 2: pops 9 and 5, right child of 1, takes 5 as left child.',
+          'a[7] = 6: right child of 2; final stack [1, 3, 6, 7].',
+          'Parents: {0:1, 2:3, 3:1, 4:6, 5:4, 6:3, 7:6}.',
+        ],
+        tryIt: { module: 'cartesiantree', input: '3,1,4,1,5,9,2,6' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'Build is O(n) time and O(n) space — each element is pushed and popped at most once. The Cartesian tree turns range minimum queries into lowest-common-ancestor queries: RMQ(l, r) is the LCA of nodes l and r, which is O(1) with an Euler tour + sparse table, so the tree is the standard O(n) preprocessing for O(1) RMQ. It is also the treap of the array when the priorities are the values themselves: a Cartesian tree built from (value, position) pairs is exactly the treap you get by inserting in position order with those priorities.',
+        bullets: [
+          'Build O(n); space O(n).',
+          'RMQ(l, r) = LCA of l and r — O(1) with Euler tour + sparse table.',
+          'A Cartesian tree is a treap whose priorities are the values.',
+          'Uses: RMQ preprocessing, nearest smaller elements, treap construction.',
+        ],
+      },
+    ],
+  },
   hld: {
     title: 'Heavy-Light Decomposition',
     slides: [
@@ -4134,6 +4306,690 @@ export const LECTURE_DATA = {
           'Probe data from phones, aggregated per segment in real time.',
           'Merged with history, then fed to routing, ETAs, and the traffic overlay.',
           'Append-only ingestion; serving reads snapshots, never the live stream.',
+        ],
+      },
+    ],
+  },
+
+  // Burrows–Wheeler Transform (Phase 28) — module key 'bwt';
+  // demo 'banana' → BWT "annb$aa"; 7 rotations, sorted order
+  // [6,5,3,1,0,4,2].
+  bwt: {
+    title: 'Burrows–Wheeler Transform',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Compression works best when equal characters sit together — a run of the same letter compresses to almost nothing. The Burrows–Wheeler Transform rearranges a string so that characters with similar contexts group together, without losing any information: the transform is fully reversible. bzip2 is BWT plus move-to-front plus Huffman coding.',
+        bullets: [
+          'Rearrange so similar contexts group together.',
+          'Fully reversible — no information is lost.',
+          'The core of bzip2.',
+        ],
+        tryIt: { module: 'bwt', input: 'banana' },
+      },
+      {
+        title: 'Rotations and the sentinel',
+        body: 'Append a sentinel $ that sorts before every letter, then list every rotation of the word — one per starting position. For "banana" that is 7 rotations: "banana$", "anana$b", "nana$ba", "ana$ban", "na$bana", "a$banan", "$banana". The sentinel marks the end of the string, which is what makes the transform reversible.',
+        bullets: [
+          'One rotation per starting position.',
+          'The sentinel $ sorts before \'a\'.',
+          'Demo: "banana" → 7 rotations of "banana$".',
+        ],
+        tryIt: { module: 'bwt', input: 'banana' },
+      },
+      {
+        title: 'Sort the rotations',
+        body: 'Sort the rotations alphabetically. The sentinel leads, so "$banana" is first; then "a$banan", "ana$ban", "anana$b", "banana$", "na$bana", "nana$ba" — start indices [6, 5, 3, 1, 0, 4, 2]. Sorting is the whole cost: O(n log n) for n rotations.',
+        bullets: [
+          'Alphabetical order of the full rotations.',
+          'Demo order: [6, 5, 3, 1, 0, 4, 2].',
+          'Sorting dominates: O(n log n).',
+        ],
+        tryIt: { module: 'bwt', input: 'banana' },
+      },
+      {
+        title: 'Read the last column',
+        body: 'The BWT is the last character of each sorted rotation. For "banana" that is "annb$aa": a from "$banana", n from "a$banan", n from "ana$ban", b from "anana$b", $ from "banana$", a from "na$bana", a from "nana$ba". Characters that followed the same context in the original now sit together.',
+        bullets: [
+          'BWT = the last column of the sorted table.',
+          'Demo: "banana" → "annb$aa".',
+          'Similar contexts group together.',
+        ],
+        tryIt: { module: 'bwt', input: 'banana' },
+      },
+      {
+        title: 'Why it compresses, and reversing it',
+        body: 'The BWT groups repeats, so run-length or move-to-front coding shrinks it dramatically — that is why bzip2 beats plain Huffman on text. Reversing it is the clever part: the first column is just the sorted BWT, and the LF-mapping (last column → first column) walks the original string back, starting from the row ending in $.',
+        bullets: [
+          'Grouped repeats compress far better than the original.',
+          'Reversible via the LF-mapping.',
+          'Used in bzip2 and in DNA aligners (the FM-index).',
+        ],
+      },
+    ],
+  },
+
+  // LZ77 Compression (Phase 28) — module key 'lz77';
+  // demo 'abracadabra' → 6 tokens; last token (7,4,END).
+  lz77: {
+    title: 'LZ77 Compression',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Text repeats itself — "abracadabra" contains "abra" twice. LZ77 compresses by replacing each repeat with a pointer back to where it already occurred: (offset, length, next character). The decoder just copies from the text it has already written, so it needs no dictionary at all.',
+        bullets: [
+          'Replace a repeat with a pointer back to it.',
+          'No dictionary to store or send.',
+          'The core of DEFLATE (gzip, zip, PNG).',
+        ],
+        tryIt: { module: 'lz77', input: 'abracadabra' },
+      },
+      {
+        title: 'The token format',
+        body: 'Each token is (offset, length, next): offset says how far back to look, length says how many characters to copy, next is the literal character that follows the copy. A brand-new character has nothing to copy, so it is (0, 0, c). If the input ends inside a copy, the last token ends with END instead of a literal.',
+        bullets: [
+          '(offset, length, next) — copy, then one literal.',
+          '(0, 0, c) for a character seen for the first time.',
+          'END when the input ends inside a copy.',
+        ],
+        tryIt: { module: 'lz77', input: 'abracadabra' },
+      },
+      {
+        title: 'The demo, token by token',
+        body: '"abracadabra" becomes 6 tokens. The first three characters are new: (0,0,\'a\'), (0,0,\'b\'), (0,0,\'r\'). At position 3 the \'a\' repeats from 3 back, then \'c\': (3,1,\'c\'). At position 5 the \'a\' repeats from 2 back, then \'d\': (2,1,\'d\'). At position 7 the whole "abra" repeats from 7 back and the input ends: (7,4,END).',
+        bullets: [
+          '6 tokens for 11 characters.',
+          'Token 4 copies \'a\' from 3 back, then \'c\'.',
+          'Token 6 copies "abra" from 7 back, then END.',
+        ],
+        tryIt: { module: 'lz77', input: 'abracadabra' },
+      },
+      {
+        title: 'Longest match, smallest offset',
+        body: 'At each position the encoder takes the longest match in the text so far — a longer copy saves more than a shorter one. When several offsets give the same longest match, the smallest offset wins: at position 5 both offset 2 and offset 5 copy the same \'a\', so the token is (2,1,\'d\'). Overlap is allowed: a match may run into the text being copied, which is how "aaaaa" compresses to almost nothing.',
+        bullets: [
+          'Longest match wins at each position.',
+          'Ties go to the smallest offset.',
+          'Overlap allowed — matches may copy themselves.',
+        ],
+        tryIt: { module: 'lz77', input: 'abracadabra' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'A naive search is O(n²) in the worst case — every position scans the whole window — while a hash table of recent substrings makes it near-linear in practice. Decoding is O(n): one pass, copying as it goes. LZ77 plus Huffman coding is DEFLATE, which powers gzip, zip files, and PNG images.',
+        bullets: [
+          'Naive O(n²); hashed windows are near-linear.',
+          'Decoding is a single O(n) pass.',
+          'DEFLATE = LZ77 + Huffman (gzip, zip, PNG).',
+        ],
+      },
+    ],
+  },
+
+  // Bitap (Shift-Or) (Phase 28) — module key 'bitap';
+  // demo pattern 'abc' in text 'xabcy': masks a=110, b=101,
+  // c=011; match at [1,3], ends at index 3 (S = 011).
+  bitap: {
+    title: 'Bitap (Shift-Or)',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Finding a short pattern in a long text is usually done one character at a time (KMP, Boyer-Moore). Bitap does it bit-parallel: the whole pattern state fits in one machine word, so each text character costs a single shift and a single OR. It is the algorithm behind agrep and the fuzzy matching in many editors.',
+        bullets: [
+          'Bit-parallel matching: one word holds the whole state.',
+          'One shift + one OR per text character.',
+          'Used in agrep and editor fuzzy search.',
+        ],
+        tryIt: { module: 'bitap', input: 'xabcy,abc' },
+      },
+      {
+        title: 'The masks',
+        body: 'Build one mask per pattern character: bit i is 0 where the character matches pattern position i, with the least-significant bit as position 0. For "abc": \'a\' matches position 0, so 110; \'b\' matches position 1, so 101; \'c\' matches position 2, so 011. Any other letter matches nothing, so its mask is all 1s (111).',
+        bullets: [
+          'Bit i = 0 where the character matches position i.',
+          'Demo: a=110, b=101, c=011, other=111.',
+          'm bits per mask, m = pattern length.',
+        ],
+        tryIt: { module: 'bitap', input: 'xabcy,abc' },
+      },
+      {
+        title: 'The scan',
+        body: 'S starts at all 1s. For each text character, shift S left by one and OR the character\'s mask. In the demo: \'x\' keeps S = 111, \'a\' gives 110, \'b\' gives 101, \'c\' gives 011, \'y\' gives 111. The shift moves the running match along; the mask kills the bit for every position the character does not match.',
+        bullets: [
+          'S = (S << 1) | mask[c] at each character.',
+          'Demo S: 111, 110, 101, 011, 111.',
+          'A 1 bit means "this prefix does not match here".',
+        ],
+        tryIt: { module: 'bitap', input: 'xabcy,abc' },
+      },
+      {
+        title: 'Spotting the match',
+        body: 'A match ends at index i exactly when the top bit of S — bit m−1 — is 0. In the demo only index 3 has S = 011, so "abc" ends at index 3 and starts at 3 − 3 + 1 = 1: the match is [1,3]. At every other index the top bit is 1, so no match ends there.',
+        bullets: [
+          'Top bit 0 ⟺ a match ends at this index.',
+          'Demo: only index 3 matches, S = 011.',
+          'Match start = i − m + 1.',
+        ],
+        tryIt: { module: 'bitap', input: 'xabcy,abc' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'When the pattern fits in one machine word the scan is O(n) time and O(m) space — the whole state is a single integer. Longer patterns need ⌈m/w⌉ words per character, so the cost is O(n·⌈m/w⌉). The same bit-parallel idea extends to approximate matching: allow k errors by keeping k+1 state words (Myers\' algorithm), which is how agrep does fuzzy search.',
+        bullets: [
+          'O(n) time when the pattern fits in one word.',
+          'O(m) space for the masks.',
+          'Extends to approximate matching (Myers) with k+1 words.',
+        ],
+      },
+    ],
+  },
+
+  // Rotate Matrix (Phase 28) — module key 'rotatematrix';
+  // demo 4×4 → [[13,9,5,1],[14,10,6,2],[15,11,7,3],
+  // [16,12,8,4]] in 4 cycles.
+  rotatematrix: {
+    title: 'Rotate Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Rotate a square matrix 90° clockwise in place — no second matrix allowed. A naive copy is easy, but in-place rotation is the interview classic: the trick is that each cell moves to exactly one new home, and the homes form small cycles of four.',
+        bullets: [
+          '90° clockwise, in place.',
+          'Each cell moves to exactly one new home.',
+          'The homes form cycles of four.',
+        ],
+        tryIt: { module: 'rotatematrix', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'One 4-cycle',
+        body: 'Take the four corners: (0,0) → (0,3) → (3,3) → (3,0) → (0,0). Rotating the cycle means each cell takes the previous cell\'s value: (0,0) gets 13 from (3,0), (0,3) gets 1 from (0,0), (3,3) gets 4 from (0,3), (3,0) gets 16 from (3,3). One temporary variable holds the first value while the other three move.',
+        bullets: [
+          'A cycle is top → right → bottom → left → top.',
+          'Each cell takes the previous cell\'s value.',
+          'One temporary variable per cycle.',
+        ],
+        tryIt: { module: 'rotatematrix', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'Layer by layer',
+        body: 'Work inward layer by layer: the outer layer of a 4×4 has 3 cycles, the inner layer 1 — 4 cycles in total, one per group of four cells. Each layer is a ring; peeling it off leaves a smaller square to rotate the same way. A 3×3 has one layer of 2 cycles plus a centre cell that never moves.',
+        bullets: [
+          'Outer layers first, then inner.',
+          'Demo: 3 outer cycles + 1 inner = 4 cycles.',
+          'The centre of an odd matrix never moves.',
+        ],
+        tryIt: { module: 'rotatematrix', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'The result',
+        body: 'After the 4 cycles the 4×4 demo reads [[13,9,5,1],[14,10,6,2],[15,11,7,3],[16,12,8,4]]. Check a corner: the old (3,0) = 13 is now at (0,0), and the old (0,0) = 1 is now at (0,3) — exactly what a 90° clockwise turn does to the picture.',
+        bullets: [
+          'Demo result: [[13,9,5,1],[14,10,6,2],[15,11,7,3],[16,12,8,4]].',
+          '13 moves from (3,0) to (0,0).',
+          '1 moves from (0,0) to (0,3).',
+        ],
+        tryIt: { module: 'rotatematrix', input: '1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16' },
+      },
+      {
+        title: 'Complexity & the transpose trick',
+        body: 'Every cell moves once, so the time is O(n²) and the extra space is O(1) — one temporary variable. The same rotation can also be done as transpose-then-reverse-each-row: transposing swaps (r,c) with (c,r), and reversing each row finishes the 90° turn. The cycle version is one pass; the transpose version is two passes but easier to remember.',
+        bullets: [
+          'O(n²) time, O(1) extra space.',
+          'Alternative: transpose, then reverse each row.',
+          '90° counter-clockwise is transpose, then reverse each column.',
+        ],
+      },
+    ],
+  },
+
+  // Spiral Order (Phase 28) — module key 'spiralorder';
+  // demo 3×4 → [1,2,3,4,8,12,11,10,9,5,6,7] in 5 boundaries.
+  spiralorder: {
+    title: 'Spiral Order',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Read a matrix in spiral order: start at the top-left, walk right along the top, down the right side, left along the bottom, up the left side — then do the same for the smaller matrix left inside. It is a boundary walk, not a search: every cell is visited exactly once, in a fixed order.',
+        bullets: [
+          'Walk the outside in, one layer at a time.',
+          'Every cell visited exactly once.',
+          'A boundary walk, not a search.',
+        ],
+        tryIt: { module: 'spiralorder', input: '1,2,3,4;5,6,7,8;9,10,11,12' },
+      },
+      {
+        title: 'Four edges',
+        body: 'Keep four edges — top, bottom, left, right — and walk them in order: top row left-to-right, right column top-to-bottom, bottom row right-to-left, left column bottom-to-top. After each edge, move it one step inward. The edges are the whole state; there is no visited set.',
+        bullets: [
+          'Four edges: top, bottom, left, right.',
+          'Walk top, right, bottom, left — then shrink.',
+          'No visited set needed.',
+        ],
+        tryIt: { module: 'spiralorder', input: '1,2,3,4;5,6,7,8;9,10,11,12' },
+      },
+      {
+        title: 'The demo, boundary by boundary',
+        body: 'The 3×4 demo walks 5 boundaries. Top row: 1,2,3,4. Right column: 8,12. Bottom row right-to-left: 11,10,9. Left column bottom-to-top: 5. The inner matrix is now a single row, 6,7 — the final top boundary. The full order is [1,2,3,4,8,12,11,10,9,5,6,7].',
+        bullets: [
+          'Top: 1,2,3,4. Right: 8,12. Bottom: 11,10,9.',
+          'Left: 5. Inner top: 6,7.',
+          'Full order: [1,2,3,4,8,12,11,10,9,5,6,7].',
+        ],
+        tryIt: { module: 'spiralorder', input: '1,2,3,4;5,6,7,8;9,10,11,12' },
+      },
+      {
+        title: 'When to stop',
+        body: 'Stop when the edges cross: top passes bottom, or left passes right. The crossing test matters for single-row and single-column remainders — without it the last row would be walked twice (once as the top, once as the bottom). The demo\'s last boundary is a lone top row, and the loop ends as soon as top moves past bottom.',
+        bullets: [
+          'Stop when top > bottom or left > right.',
+          'Guards the single-row / single-column remainder.',
+          'Without it the last row is walked twice.',
+        ],
+        tryIt: { module: 'spiralorder', input: '1,2,3,4;5,6,7,8;9,10,11,12' },
+      },
+      {
+        title: 'Complexity & uses',
+        body: 'O(m·n) time — every cell is visited once — and O(1) extra space besides the output list. The same boundary walk generates a spiral matrix from a list (fill the edges instead of reading them), and it shows up in image processing (spiral scans) and in matrix interview questions of every flavour.',
+        bullets: [
+          'O(m·n) time, O(1) extra space.',
+          'Reversed, it fills a matrix in spiral order.',
+          'Same idea, transposed: walk columns first for a vertical spiral.',
+        ],
+      },
+    ],
+  },
+
+  // Matrix Multiplication (Phase 28) — module key 'matrixmult';
+  // demo A(2×3) × B(3×2) = [[22,28],[49,64]].
+  matrixmult: {
+    title: 'Matrix Multiplication',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Multiply A (2×3) by B (3×2) to get C (2×2). Each cell C[i][j] is the dot product of row i of A and column j of B: multiply the matching pairs and add them. The inner dimensions must agree — A\'s columns (3) must equal B\'s rows (3) — and C takes A\'s rows and B\'s columns.',
+        bullets: [
+          'C[i][j] = dot product of row i of A and column j of B.',
+          'A columns must equal B rows.',
+          'C is A rows × B columns.',
+        ],
+        tryIt: { module: 'matrixmult', input: '1,2,3;4,5,6|1,2;3,4;5,6' },
+      },
+      {
+        title: 'One cell, worked out',
+        body: 'C[0][0] pairs row 0 of A, [1,2,3], with column 0 of B, [1,3,5]: 1×1 + 2×3 + 3×5 = 1 + 6 + 15 = 22. Each product is one A cell times the B cell in the same shared position, and the sum is the answer for that cell.',
+        bullets: [
+          'C[0][0] = 1×1 + 2×3 + 3×5 = 22.',
+          'One product per shared dimension.',
+          'The sum is the cell.',
+        ],
+        tryIt: { module: 'matrixmult', input: '1,2,3;4,5,6|1,2;3,4;5,6' },
+      },
+      {
+        title: 'The full product',
+        body: 'Four cells, three products each: C[0][0] = 1+6+15 = 22, C[0][1] = 2+8+18 = 28, C[1][0] = 4+15+30 = 49, C[1][1] = 8+20+36 = 64. So C = [[22,28],[49,64]] — 12 scalar multiplications in total.',
+        bullets: [
+          'C[0][1] = 2+8+18 = 28; C[1][0] = 4+15+30 = 49.',
+          'C[1][1] = 8+20+36 = 64.',
+          'C = [[22,28],[49,64]]; 12 multiplications total.',
+        ],
+        tryIt: { module: 'matrixmult', input: '1,2,3;4,5,6|1,2;3,4;5,6' },
+      },
+      {
+        title: 'Why the shapes must agree',
+        body: 'The dot product pairs the k-th element of A\'s row with the k-th element of B\'s column, so the row and the column must be the same length — that is the A-columns-equals-B-rows rule. A 2×3 times a 3×2 works; a 2×3 times a 2×3 does not. The result keeps A\'s row count and B\'s column count.',
+        bullets: [
+          'Row and column must be the same length.',
+          '2×3 × 3×2 works; 2×3 × 2×3 does not.',
+          'Result: A rows × B columns.',
+        ],
+        tryIt: { module: 'matrixmult', input: '1,2,3;4,5,6|1,2;3,4;5,6' },
+      },
+      {
+        title: 'Complexity & faster ways',
+        body: 'The naive triple loop is O(n³) for n×n matrices — n² cells, n products each. Strassen\'s algorithm trades 8 multiplications for 7 (plus additions) per block and reaches O(n^2.81); the current best is near O(n^2.37). In practice, cache-friendly blocking matters more than the exponent, which is why BLAS libraries are so fast.',
+        bullets: [
+          'Naive: O(n³) time, O(n²) space.',
+          'Strassen: O(n^2.81); best known near O(n^2.37).',
+          'In practice, cache blocking (BLAS) wins.',
+        ],
+      },
+    ],
+  },
+
+  // Search a 2D Matrix (Phase 29) — module key 'search2d';
+  // demo 3×4, target 3 found at (0,1) in 4 probes.
+  search2d: {
+    title: 'Search a 2D Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Search for a target in an m×n matrix where each row is sorted ascending and each row starts after the previous row ends. A plain scan is O(m·n), but the ordering is stronger than it looks: the whole matrix is sorted, not just the rows.',
+        bullets: [
+          'Each row sorted ascending.',
+          'Each row starts after the previous row ends.',
+          'The whole matrix is sorted — not just the rows.',
+        ],
+        tryIt: { module: 'search2d', input: '1,3,5,7;10,11,16,20;23,30,34,60|3' },
+      },
+      {
+        title: 'One flat list',
+        body: 'Flatten the matrix row by row: [1,3,5,7,10,11,16,20,23,30,34,60]. That list is sorted, so binary search applies directly. A flat index mid maps back to (mid/C, mid%C) — divide by the column count for the row, modulo for the column.',
+        bullets: [
+          'Flatten row-major: one sorted list of m·n values.',
+          'mid maps to (mid/C, mid%C).',
+          'No extra array needed — the mapping is arithmetic.',
+        ],
+        tryIt: { module: 'search2d', input: '1,3,5,7;10,11,16,20;23,30,34,60|3' },
+      },
+      {
+        title: 'The demo, probe by probe',
+        body: 'Target 3, range [0,11]: mid 5 is 11, too big, so hi becomes 4. Range [0,4]: mid 2 is 5, too big, hi becomes 1. Range [0,1]: mid 0 is 1, too small, lo becomes 1. Range [1,1]: mid 1 is 3 — found at (0,1). Four probes for 12 cells.',
+        bullets: [
+          'Probe 1: mid 5 = 11 > 3, hi = 4.',
+          'Probe 2: mid 2 = 5 > 3, hi = 1.',
+          'Probe 3: mid 0 = 1 < 3, lo = 1. Probe 4: mid 1 = 3, found.',
+        ],
+        tryIt: { module: 'search2d', input: '1,3,5,7;10,11,16,20;23,30,34,60|3' },
+      },
+      {
+        title: 'Why the invariant matters',
+        body: 'Flattening only gives a sorted list when each row starts after the previous row ends. If row 2 started at 4 while row 1 ended at 20, the flattened list would jump backwards and binary search would miss targets. The visualizer rejects such matrices before sending them — the sorted invariant is a precondition, not a detail.',
+        bullets: [
+          'Row i’s first element must exceed row i−1’s last.',
+          'Without it, the flattened list is not sorted.',
+          'The validator rejects unsorted input up front.',
+        ],
+        tryIt: { module: 'search2d', input: '1,3,5,7;10,11,16,20;23,30,34,60|3' },
+      },
+      {
+        title: 'Complexity & the 2D alternative',
+        body: 'Binary search over m·n cells costs O(log(m·n)) time and O(1) space. The classic alternative starts at the top-right corner and walks down or left — each step discards a row or a column — in O(m+n) time; it needs only row-and-column ordering, not the full flattened invariant, so it works on more matrices.',
+        bullets: [
+          'O(log(m·n)) time, O(1) space.',
+          'Alternative: top-right walk, O(m+n), weaker precondition.',
+          'The top-right walk cannot binary-search a row.',
+        ],
+      },
+    ],
+  },
+
+  // Set Matrix Zeroes (Phase 29) — module key 'setzeroes';
+  // demo 3×3, zero at (1,1) -> [[1,0,1],[0,0,0],[1,0,1]].
+  setzeroes: {
+    title: 'Set Matrix Zeroes',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a matrix, set the entire row and column of every zero cell to zero — in place. The demo has one zero, at (1,1), so row 1 and column 1 become zeroes and the answer is [[1,0,1],[0,0,0],[1,0,1]]. The catch is doing it without extra storage.',
+        bullets: [
+          'Every zero cell zeroes its whole row and column.',
+          'In place — no second matrix.',
+          'Demo: zero at (1,1) → [[1,0,1],[0,0,0],[1,0,1]].',
+        ],
+        tryIt: { module: 'setzeroes', input: '1,1,1;1,0,1;1,1,1' },
+      },
+      {
+        title: 'The naive way',
+        body: 'The straightforward fix keeps two sets — which rows hold a zero, which columns do — then zeroes them. That is O(m+n) extra space. The sets are the right idea; the trick is finding somewhere they already exist inside the matrix itself.',
+        bullets: [
+          'Two sets: zero rows, zero columns.',
+          'O(m+n) extra space — correct but not optimal.',
+          'The sets already exist inside the matrix.',
+        ],
+        tryIt: { module: 'setzeroes', input: '1,1,1;1,0,1;1,1,1' },
+      },
+      {
+        title: 'Markers in the first row and column',
+        body: 'The first row records which columns hold a zero, the first column records which rows do. The demo zero at (1,1) writes two markers: (0,1) = 0 for column 1 and (1,0) = 0 for row 1. The mark step is a write, not a highlight — the matrix changes to [1,0,1, 0,0,1, 1,1,1] before anything is zeroed.',
+        bullets: [
+          'First row = column markers; first column = row markers.',
+          'Zero at (1,1) writes (0,1) and (1,0).',
+          'The mark step writes — the values change.',
+        ],
+        tryIt: { module: 'setzeroes', input: '1,1,1;1,0,1;1,1,1' },
+      },
+      {
+        title: 'Zero the rows, then the columns',
+        body: 'Walk the markers: row 1 is marked, so every cell in row 1 becomes 0 — [1,0,1, 0,0,0, 1,1,1]. Then column 1 is marked, so every cell in column 1 becomes 0 — [1,0,1, 0,0,0, 1,0,1]. Rows first, then columns, in ascending order; the order between them does not matter because a cell zeroed twice is still zero.',
+        bullets: [
+          'Zero marked rows first, then marked columns.',
+          'Row 1 → [1,0,1, 0,0,0, 1,1,1].',
+          'Column 1 → [1,0,1, 0,0,0, 1,0,1].',
+        ],
+        tryIt: { module: 'setzeroes', input: '1,1,1;1,0,1;1,1,1' },
+      },
+      {
+        title: 'Complexity & the edge case',
+        body: 'O(m·n) time — the scan plus two zeroing passes — and O(1) extra space. The edge case is a zero in the first row or first column itself: the markers live there, so two boolean flags (firstRowHasZero, firstColHasZero) remember whether the first row and column need zeroing at the end, after the markers have been read.',
+        bullets: [
+          'O(m·n) time, O(1) extra space.',
+          'Zeroes in row 0 / column 0 need two flags.',
+          'Zero the first row/column last, from the flags.',
+        ],
+      },
+    ],
+  },
+
+  // Word Search (Phase 29) — module key 'wordsearch'; demo
+  // board A,B,C,E;S,F,C,S;A,D,E,E, word "ABCCED" found along
+  // (0,0),(0,1),(0,2),(1,2),(2,2),(2,1), 3 dead ends.
+  wordsearch: {
+    title: 'Word Search',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a board of letters and a word, decide whether the word can be traced on the board: adjacent cells (up, down, left, right — never diagonal), each cell used at most once. The demo asks for "ABCCED" on a 3×4 board — and it is there, though not along the obvious top row.',
+        bullets: [
+          'Adjacent cells only, never diagonal.',
+          'Each cell used at most once.',
+          'Demo: "ABCCED" on A,B,C,E;S,F,C,S;A,D,E,E.',
+        ],
+        tryIt: { module: 'wordsearch', input: 'A,B,C,E;S,F,C,S;A,D,E,E|ABCCED' },
+      },
+      {
+        title: 'DFS from the first letter',
+        body: 'Start a depth-first search at every cell matching the first letter — the demo starts at (0,0), the only A in the top row that can lead anywhere. From a cell, try the neighbours in a fixed order — up, right, down, left — looking for the next letter. A matching neighbour extends the path; a mismatch is a dead end.',
+        bullets: [
+          'Try every cell matching the first letter.',
+          'Neighbours in a fixed order: up, right, down, left.',
+          'Match → step in; mismatch → dead end.',
+        ],
+        tryIt: { module: 'wordsearch', input: 'A,B,C,E;S,F,C,S;A,D,E,E|ABCCED' },
+      },
+      {
+        title: 'Neighbour order matters',
+        body: 'From (0,2) the search tries (0,3) first — right beats down — and finds E where C is needed: dead end 1. From (1,2) it tries (1,3) before (2,2): S where E is needed, dead end 2. From (2,2) it tries (2,3) before (2,1): E where D is needed, dead end 3. A different neighbour order would trace a different path through the same dead ends.',
+        bullets: [
+          'Order: up, right, down, left.',
+          'Dead ends: (0,3), (1,3), (2,3) — all tried right first.',
+          'A dead end is examined, rejected, never added to the path.',
+        ],
+        tryIt: { module: 'wordsearch', input: 'A,B,C,E;S,F,C,S;A,D,E,E|ABCCED' },
+      },
+      {
+        title: 'The demo path',
+        body: 'A at (0,0), B at (0,1), C at (0,2) — then down to C at (1,2), E at (2,2), and back left to D at (2,1). The full path is (0,0),(0,1),(0,2),(1,2),(2,2),(2,1). Backtracking un-marks a cell when its branch fails, so a cell can be retried through a different route — that is what lets (2,1) be reached after (2,3) fails.',
+        bullets: [
+          'Path: (0,0),(0,1),(0,2),(1,2),(2,2),(2,1).',
+          'Backtracking un-marks cells, so routes can be retried.',
+          'The last step goes left, not down.',
+        ],
+        tryIt: { module: 'wordsearch', input: 'A,B,C,E;S,F,C,S;A,D,E,E|ABCCED' },
+      },
+      {
+        title: 'Complexity & pruning',
+        body: 'Worst case O(m·n·3^L) time: every cell can start the search, and each step branches to at most 3 unvisited neighbours (the cell it came from is visited). The recursion depth is the word length, so the space is O(L). A cheap prune: if the word’s first letter is rarer than its last, search for the reversed word instead.',
+        bullets: [
+          'O(m·n·3^L) time, O(L) space.',
+          'At most 3 branches — the way back is visited.',
+          'Prune: search the reversed word when its first letter is rarer.',
+        ],
+      },
+    ],
+  },
+
+  // Prim's MST (Phase 29) — module key 'prim';
+  // demo 0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3;
+  // MST order 0, 2, 1, 3, 4, 5; total 13; 16 steps.
+  prim: {
+    title: "Prim's MST",
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Connecting every node as cheaply as possible is the minimum spanning tree problem: a spanning tree connects all V nodes with exactly V − 1 edges, and the MST is the cheapest such tree. On the demo graph the MST weighs 13. Prim’s grows one tree from a start node, adding one cheapest edge at a time.',
+        bullets: [
+          'A spanning tree connects all V nodes with V − 1 edges.',
+          'The MST is the cheapest such tree — total weight 13 on the demo.',
+          'Prim’s grows one tree from a start node, one cheapest edge at a time.',
+        ],
+        tryIt: { module: 'prim', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Keys, not distances',
+        body: 'Prim’s keeps one number per node, the key: key[v] is the cheapest single edge connecting v to the tree so far — an edge weight, not a path length. That is the whole difference from Dijkstra’s algorithm, which tracks the total distance from the start. The start node’s key is 0; everyone else starts at infinity.',
+        bullets: [
+          'key[v] = cheapest edge joining v to the tree.',
+          'Start node key 0, everyone else infinity.',
+          'Same greedy shape as Dijkstra, different key.',
+        ],
+      },
+      {
+        title: 'Grow from the start',
+        body: 'From node 0 the demo adds 2 first (key 2, via edge 0-2), then 1 (key 1, via 2-1), then 3 (key 5, via 1-3), then 4 (key 2, via 3-4), then 5 (key 3, via 4-5). Each add brings in the smallest key outside the tree, and the running total reaches 2 + 1 + 5 + 2 + 3 = 13.',
+        bullets: [
+          'Order: 0, 2, 1, 3, 4, 5.',
+          'Each add brings in the smallest key outside the tree.',
+          'Total: 2 + 1 + 5 + 2 + 3 = 13.',
+        ],
+        tryIt: { module: 'prim', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Relax, then add',
+        body: 'Each round has two parts: first relax the new node’s neighbours (one step per key that actually improves), then add the smallest-key node outside the tree. On the demo that is 9 relax steps and 6 add steps, plus the final step — 16 in total. A relax step only fires when a key improves, which is why some neighbours are never relaxed twice.',
+        bullets: [
+          'Relax first, add second — every round.',
+          'A relax step only fires when a key actually improves.',
+          '9 relax + 6 add + 1 final = 16 steps.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'With a binary heap Prim’s runs in O((V + E) log V); with a plain array it is O(V²), which wins on dense graphs where E is close to V². Prim’s needs the graph to be connected — otherwise it stops with a spanning forest, not one tree, because no reachable node remains.',
+        bullets: [
+          'Heap: O((V + E) log V); array: O(V²).',
+          'Dense graphs favour the array version.',
+          'Disconnected graph → spanning forest, not one tree.',
+        ],
+      },
+    ],
+  },
+
+  // Kruskal's MST (Phase 29) — module key 'kruskal';
+  // demo as above; adds 1-2, 0-2, 3-4, 4-5, skips 0-1,
+  // adds 1-3; total 13; 13 steps.
+  kruskal: {
+    title: "Kruskal's MST",
+    slides: [
+      {
+        title: 'The problem',
+        body: 'The minimum spanning tree problem again, with a different greedy idea: sort all the edges by weight and take them cheapest first, skipping any edge that would close a cycle. No start node, no growing tree — just a sorted edge list and a cycle test.',
+        bullets: [
+          'Sort the edges, cheapest first.',
+          'Take an edge unless it forms a cycle.',
+          'No start node — the tree grows from both ends at once.',
+        ],
+        tryIt: { module: 'kruskal', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Sort the edges',
+        body: 'Sorting the demo edges by weight gives 1-2 (1), 0-2 (2), 3-4 (2), 4-5 (3), 0-1 (4), 1-3 (5), 3-5 (6), 2-3 (8), 2-4 (10). The sort is stable: equal weights keep input order, so 0-2 comes before 3-4 even though both weigh 2.',
+        bullets: [
+          'Sorted: 1-2, 0-2, 3-4, 4-5, 0-1, 1-3, 3-5, 2-3, 2-4.',
+          'Stable sort: equal weights keep input order.',
+          'Sorting dominates the runtime at O(E log E).',
+        ],
+      },
+      {
+        title: 'Union-find says cycle or not',
+        body: 'Union-find tracks the connected components: find the root of each endpoint, and if the roots match, the edge would join two nodes that are already connected — a cycle — so it is skipped. Different roots mean the edge is safe: union the components and add the edge to the MST.',
+        bullets: [
+          'Same root → cycle → skip.',
+          'Different roots → union and add.',
+          'Near O(1) per edge with path compression and union by rank.',
+        ],
+      },
+      {
+        title: 'The demo run',
+        body: 'The demo adds 1-2 (1), 0-2 (2), 3-4 (2), 4-5 (3), then considers 0-1 (4) and skips it — 0 and 1 are already connected through 0-2 and 1-2 — then adds 1-3 (5) for a total of 13. Five edges means the MST is complete, so the loop stops: 3-5, 2-3 and 2-4 are never considered.',
+        bullets: [
+          'Adds: 1-2, 0-2, 3-4, 4-5, 1-3; skips: 0-1.',
+          'Total: 1 + 2 + 2 + 3 + 5 = 13.',
+          'Stops at 5 edges — the heaviest edges are never seen.',
+        ],
+        tryIt: { module: 'kruskal', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: 'Sorting dominates at O(E log E); the union-find work is almost free. That makes Kruskal’s the natural choice for sparse graphs, where E is small. It needs no start node and handles a disconnected graph gracefully — it simply returns a minimum spanning forest.',
+        bullets: [
+          'O(E log E) time, O(V) space.',
+          'Best on sparse graphs.',
+          'Disconnected graph → minimum spanning forest.',
+        ],
+      },
+    ],
+  },
+
+  // Boruvka's MST (Phase 29) — module key 'boruvka';
+  // demo as above; 2 phases; total 13; 18 steps.
+  boruvka: {
+    title: "Boruvka's MST",
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Boruvka’s is the oldest MST algorithm — Otakar Borůvka published it in 1926 to plan the cheapest way to electrify Moravia. Its idea is different from Prim’s and Kruskal’s: instead of growing one tree, every component grows at once, each picking its cheapest way out.',
+        bullets: [
+          'The oldest MST algorithm (1926).',
+          'Every component grows at the same time.',
+          'Same demo graph, same MST — total weight 13.',
+        ],
+        tryIt: { module: 'boruvka', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'One phase',
+        body: 'A phase has two parts. First, every component finds its cheapest outgoing edge — all picks computed from the same phase-start partition, simultaneously, so two components can pick the same edge. Then the picked edges are added in component order (smallest node first); an edge already added by an earlier pick in the same phase is skipped.',
+        bullets: [
+          'Picks are simultaneous, from the phase-start partition.',
+          'Picks are emitted in component order, smallest node first.',
+          'A duplicate pick is skipped, not added twice.',
+        ],
+      },
+      {
+        title: 'The demo, phase 1',
+        body: 'Six components start alone. Their picks are 0-2 (from {0}), 1-2 (from {1}), 1-2 again (from {2} — skipped, already in the MST), 3-4 (from {3}), 3-4 again (from {4} — skipped), and 4-5 (from {5}). Two components remain: {0, 1, 2} and {3, 4, 5}.',
+        bullets: [
+          'Picks: 0-2, 1-2, 1-2, 3-4, 3-4, 4-5.',
+          'Duplicates 1-2 and 3-4 are skipped.',
+          'Left: {0, 1, 2} and {3, 4, 5}.',
+        ],
+        tryIt: { module: 'boruvka', input: '0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3' },
+      },
+      {
+        title: 'Phase 2 and the finish',
+        body: 'In phase 2, component {0, 1, 2} picks 1-3 (weight 5) and component {3, 4, 5} picks the same edge 1-3 — again a duplicate, skipped. One component remains and the MST is complete at weight 13: 18 steps in total (1 build, 8 consider/add-or-skip pairs, 1 final).',
+        bullets: [
+          'Phase 2 picks: 1-3, then 1-3 again (skipped).',
+          'Total: 2 + 1 + 2 + 3 + 5 = 13.',
+          '1 build + 16 pick steps + 1 final = 18 steps.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Each phase costs O(E) to find every component’s cheapest edge, and the components at least halve each phase, so there are O(log V) phases: O(E log V) in total. The simultaneous structure is what matters most — it is the idea behind modern parallel and distributed MST algorithms.',
+        bullets: [
+          'O(E log V) time, O(V) space.',
+          'Components at least halve every phase.',
+          'The ancestor of parallel and distributed MST.',
         ],
       },
     ],

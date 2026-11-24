@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { QUIZ_DATA } from '../data/quizData.js';
 import TraceQuizVisualizer from './TraceQuizVisualizer.jsx';
+import { buildExamQuestions } from './ExamVisualizer.jsx';
 import {
   recordQuizScore,
   recordMissedQuestions,
@@ -19,6 +20,10 @@ import {
 
 const MODULES = Object.keys(QUIZ_DATA);
 const QUESTIONS_PER_QUIZ = 5;
+// Custom quiz builder (Phase 29, Study v5): question counts
+// for a custom round. 'all' is the buildExamQuestions rule —
+// one question per picked bank plus one extra.
+const CUSTOM_COUNTS = [5, 10, 20, 'all'];
 
 // Fisher-Yates shuffle of a copy (so "Try again" gives a new order).
 function shuffled(list) {
@@ -35,7 +40,7 @@ export default function QuizVisualizer({ initialBank }) {
   // App passes it when a search result is clicked, and the remount
   // key App sets makes it take effect. Invalid values fall back to
   // the first bank.
-  const [mode, setMode] = useState('bank'); // 'bank' | 'trace'
+  const [mode, setMode] = useState('bank'); // 'bank' | 'trace' | 'custom'
   const [module, setModule] = useState(
     initialBank && QUIZ_DATA[initialBank] ? initialBank : MODULES[0],
   );
@@ -44,6 +49,16 @@ export default function QuizVisualizer({ initialBank }) {
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null); // option index, null = unanswered
   const [score, setScore] = useState(0);
+  // Custom quiz builder (Phase 29, Study v5): the banks picked
+  // for the next custom round (default: all of them), the
+  // question count, and the per-bank results of the finished
+  // round. The round itself draws through the existing
+  // buildExamQuestions (same round-robin rotation as the exam)
+  // and plays in this same round UI.
+  const [selectedBanks, setSelectedBanks] = useState(MODULES);
+  const [customCount, setCustomCount] = useState(5);
+  const [customResults, setCustomResults] = useState(null);
+  const customMissedRef = useRef({}); // bankKey -> [bankIndex]
   // Missed questions (Phase 13, Review mode): bank indices answered
   // wrong in this round, collected as the round is played and
   // recorded when it finishes. A ref, not state — the list is only
@@ -70,6 +85,46 @@ export default function QuizVisualizer({ initialBank }) {
     setPicked(null);
     setScore(0);
     missedRef.current = [];
+    customMissedRef.current = {};
+    setCustomResults(null);
+    setPhase('playing');
+  }
+
+  // Custom quiz builder (Phase 29, Study v5): toggle one bank
+  // in the picked set. The question count the setup screen
+  // shows is what buildExamQuestions will draw: 'all' is one
+  // per picked bank plus one extra; a number is capped at the
+  // questions the picked banks hold.
+  function toggleBank(bank) {
+    setSelectedBanks((prev) =>
+      prev.includes(bank)
+        ? prev.filter((b) => b !== bank)
+        : [...prev, bank],
+    );
+  }
+
+  function customQuestionCount() {
+    const available = selectedBanks.reduce(
+      (n, bank) => n + (QUIZ_DATA[bank] || []).length,
+      0,
+    );
+    if (customCount === 'all') return selectedBanks.length + 1;
+    return Math.min(customCount, available);
+  }
+
+  function startCustomQuiz() {
+    const built = buildExamQuestions(selectedBanks, customCount);
+    if (built.length === 0) return;
+    // buildExamQuestions already stamps each question with its
+    // bank (`module`) and its index in that bank (`bankIndex`),
+    // so wrong answers record under the right bank below.
+    setQuestions(built);
+    setIndex(0);
+    setPicked(null);
+    setScore(0);
+    missedRef.current = [];
+    customMissedRef.current = {};
+    setCustomResults(null);
     setPhase('playing');
   }
 
@@ -79,21 +134,54 @@ export default function QuizVisualizer({ initialBank }) {
     if (optionIndex === question.answer) {
       setScore((s) => s + 1);
     } else if (Number.isInteger(question.bankIndex)) {
-      missedRef.current.push(question.bankIndex);
+      // Custom rounds span banks, so the miss is filed under
+      // the question's own bank (the drill-plan pattern);
+      // single-bank rounds keep the flat list.
+      if (mode === 'custom' && question.module) {
+        const bank = customMissedRef.current[question.module] || [];
+        bank.push(question.bankIndex);
+        customMissedRef.current[question.module] = bank;
+      } else {
+        missedRef.current.push(question.bankIndex);
+      }
     }
   }
 
   function nextQuestion() {
     if (isLast) {
-      // The round is finished — record the best score for this
-      // module (saved progress). `score` is current here: picking
-      // the last answer re-rendered before this button appeared.
-      const appKey = appKeyForQuizModule(module);
-      if (appKey) recordQuizScore(appKey, score, QUESTIONS_PER_QUIZ);
-      // Review mode (Phase 13): record the questions answered
-      // wrong in this round, under the bank's own key.
-      if (missedRef.current.length > 0) {
-        recordMissedQuestions(module, missedRef.current);
+      if (mode === 'custom') {
+        // Custom rounds record per bank through the existing
+        // recordQuizScore / recordMissedQuestions, so mastery
+        // levels update from a custom round exactly like a
+        // normal one (the drill-plan pattern).
+        const perBank = {};
+        for (const q of questions) {
+          if (!perBank[q.module]) {
+            perBank[q.module] = { correct: 0, total: 0 };
+          }
+          perBank[q.module].total += 1;
+        }
+        for (const [bank, entry] of Object.entries(perBank)) {
+          const missed = customMissedRef.current[bank] || [];
+          entry.correct = entry.total - missed.length;
+          const appKey = appKeyForQuizModule(bank);
+          if (appKey) recordQuizScore(appKey, entry.correct, entry.total);
+          if (missed.length > 0) {
+            recordMissedQuestions(bank, missed);
+          }
+        }
+        setCustomResults(perBank);
+      } else {
+        // The round is finished — record the best score for this
+        // module (saved progress). `score` is current here: picking
+        // the last answer re-rendered before this button appeared.
+        const appKey = appKeyForQuizModule(module);
+        if (appKey) recordQuizScore(appKey, score, QUESTIONS_PER_QUIZ);
+        // Review mode (Phase 13): record the questions answered
+        // wrong in this round, under the bank's own key.
+        if (missedRef.current.length > 0) {
+          recordMissedQuestions(module, missedRef.current);
+        }
       }
       setPhase('done');
     } else {
@@ -113,7 +201,8 @@ export default function QuizVisualizer({ initialBank }) {
     <section className="visualizer quiz">
       <h2>Quiz</h2>
 
-      {/* Mode toggle: static question bank vs trace-generated quiz */}
+      {/* Mode toggle: static question bank vs trace-generated quiz
+          vs custom quiz (Phase 29, Study v5) */}
       <div className="algo-picker" role="group" aria-label="Quiz mode">
         <button
           type="button"
@@ -129,6 +218,13 @@ export default function QuizVisualizer({ initialBank }) {
         >
           Trace Quiz
         </button>
+        <button
+          type="button"
+          className={mode === 'custom' ? 'chip active' : 'chip'}
+          onClick={() => setMode('custom')}
+        >
+          Custom Quiz
+        </button>
       </div>
 
       {mode === 'trace' ? (
@@ -136,11 +232,13 @@ export default function QuizVisualizer({ initialBank }) {
       ) : (
         <>
       <p className="note">
-        Test yourself on each module — 5 multiple-choice questions, with
-        an explanation after every answer.
+        {mode === 'custom'
+          ? 'Build your own round — pick the banks and the question count, then answer one question at a time, with an explanation after every answer.'
+          : 'Test yourself on each module — 5 multiple-choice questions, with an explanation after every answer.'}
       </p>
 
-      {/* Module picker */}
+      {/* Module picker (single-bank mode only) */}
+      {mode === 'bank' && (
       <div className="algo-picker" role="group" aria-label="Quiz module">
         {MODULES.map((m) => (
           <button
@@ -158,8 +256,69 @@ export default function QuizVisualizer({ initialBank }) {
           </button>
         ))}
       </div>
+      )}
 
-      {phase === 'idle' && (
+      {/* Custom quiz builder setup (Phase 29, Study v5): bank
+          multi-select (default all) + question count. The picked
+          bank count and the question count are shown before
+          starting; the draw is the exam's round-robin rotation. */}
+      {mode === 'custom' && phase === 'idle' && (
+        <div className="quiz-start">
+          <p>
+            <strong>{selectedBanks.length}</strong> bank
+            {selectedBanks.length === 1 ? '' : 's'} picked ·{' '}
+            <strong>{customQuestionCount()}</strong> question
+            {customQuestionCount() === 1 ? '' : 's'} in the round.
+          </p>
+          <div className="algo-picker" role="group" aria-label="Custom quiz banks">
+            {MODULES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={selectedBanks.includes(m) ? 'chip active' : 'chip'}
+                onClick={() => toggleBank(m)}
+                aria-pressed={selectedBanks.includes(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <p>
+            <button type="button" onClick={() => setSelectedBanks(MODULES)}>
+              Select all
+            </button>{' '}
+            <button type="button" onClick={() => setSelectedBanks([])}>
+              Clear
+            </button>
+          </p>
+          <div className="algo-picker" role="group" aria-label="Custom quiz question count">
+            {CUSTOM_COUNTS.map((count) => (
+              <button
+                key={String(count)}
+                type="button"
+                className={customCount === count ? 'chip active' : 'chip'}
+                onClick={() => setCustomCount(count)}
+                aria-pressed={customCount === count}
+              >
+                {count === 'all' ? `All (${selectedBanks.length + 1})` : `${count} questions`}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="primary"
+            onClick={startCustomQuiz}
+            disabled={selectedBanks.length === 0}
+          >
+            Start custom quiz
+          </button>
+          {selectedBanks.length === 0 && (
+            <p className="note">Pick at least one bank to start.</p>
+          )}
+        </div>
+      )}
+
+      {phase === 'idle' && mode === 'bank' && (
         <div className="quiz-start">
           <p>
             Module: <strong>{module}</strong> — 5 questions.
@@ -173,7 +332,8 @@ export default function QuizVisualizer({ initialBank }) {
       {phase === 'playing' && question && (
         <div className="quiz-card">
           <p className="quiz-progress">
-            Question {index + 1} of {questions.length} — {module}
+            Question {index + 1} of {questions.length} —{' '}
+            {mode === 'custom' ? question.module : module}
           </p>
           <p className="quiz-question">{question.question}</p>
           <div className="quiz-options">
@@ -205,7 +365,36 @@ export default function QuizVisualizer({ initialBank }) {
         </div>
       )}
 
-      {phase === 'done' && (
+      {phase === 'done' && mode === 'custom' && (
+        <div className="quiz-score">
+          <p>
+            Your custom quiz score:{' '}
+            <strong>{score} / {questions.length}</strong>
+          </p>
+          {customResults &&
+            Object.entries(customResults).map(([bank, entry]) => (
+              <p key={bank}>
+                {bank}: <strong>{entry.correct}</strong> / {entry.total}
+              </p>
+            ))}
+          {customResults &&
+            Object.values(customResults).some(
+              (entry) => entry.correct < entry.total,
+            ) && (
+              <p className="note">
+                Wrong answers were added to Review for spaced repetition.
+              </p>
+            )}
+          <button type="button" className="primary" onClick={startCustomQuiz}>
+            Try again (new draw)
+          </button>{' '}
+          <button type="button" onClick={() => setPhase('idle')}>
+            Change banks
+          </button>
+        </div>
+      )}
+
+      {phase === 'done' && mode === 'bank' && (
         <div className="quiz-score">
           <p>
             Your score for {module}: <strong>{score} / {questions.length}</strong>

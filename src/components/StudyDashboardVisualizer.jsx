@@ -12,6 +12,7 @@ import {
   addDays,
   isValidTargetDate,
   setStudyTarget,
+  masterySummary,
 } from '../lib/progress.js';
 import { pickWeakestModules } from './ChallengeVisualizer.jsx';
 
@@ -365,6 +366,63 @@ export function buildGoalPlan(progress) {
   };
 }
 
+// Pure (Phase 28, Study v4): exam trends from `exam.history`.
+// `attempts` is the history oldest-first (date, score/total,
+// banks when present — null for old entries, which predate bank
+// detail, and the UI shows "—" for them, never crashing).
+// `bestPerBank` is one row per quiz bank: the best correct count
+// in a single attempt (from perQuestion where present) with the
+// total asked in that attempt and the number of attempts that
+// included the bank; banks with no perQuestion history show
+// best null ("no attempt"). Exported for headless testing.
+export function examTrends(progress) {
+  const history = Array.isArray(progress?.exam?.history)
+    ? progress.exam.history
+    : [];
+  const attempts = history.map((h) => ({
+    date: h.date,
+    score: h.score,
+    total: h.total,
+    banks:
+      Array.isArray(h.banks) && h.banks.length > 0 ? h.banks : null,
+  }));
+  const bestByBank = {};
+  for (const h of history) {
+    if (!Array.isArray(h.perQuestion)) continue;
+    const byBank = {};
+    for (const q of h.perQuestion) {
+      if (!byBank[q.bank]) byBank[q.bank] = { correct: 0, total: 0 };
+      byBank[q.bank].total += 1;
+      if (q.correct) byBank[q.bank].correct += 1;
+    }
+    for (const [bank, row] of Object.entries(byBank)) {
+      const prev = bestByBank[bank];
+      if (!prev || row.correct > prev.best) {
+        bestByBank[bank] = {
+          best: row.correct,
+          total: row.total,
+          attempts: (prev ? prev.attempts : 0) + 1,
+        };
+      } else {
+        bestByBank[bank] = { ...prev, attempts: prev.attempts + 1 };
+      }
+    }
+  }
+  const bestPerBank = [];
+  for (const row of PROGRESS_MODULES) {
+    if (!row.quizKey || !QUIZ_DATA[row.quizKey]) continue;
+    const found = bestByBank[row.quizKey];
+    bestPerBank.push({
+      bankKey: row.quizKey,
+      label: row.label,
+      best: found ? found.best : null,
+      total: found ? found.total : null,
+      attempts: found ? found.attempts : 0,
+    });
+  }
+  return { attempts, bestPerBank };
+}
+
 export default function StudyDashboardVisualizer({ onGoToModule }) {
   // Refresh key: bumped when returning from a drill round or an
   // import, so the plan and the due table re-compute from the
@@ -378,6 +436,22 @@ export default function StudyDashboardVisualizer({ onGoToModule }) {
   const schedule = useMemo(() => srsSchedule(progress), [progress]);
   const report = useMemo(() => weeklyReport(progress), [progress]);
   const goalPlan = useMemo(() => buildGoalPlan(progress), [progress]);
+  const trends = useMemo(() => examTrends(progress), [progress]);
+  // Mastery levels (Phase 29, Study v5): a pure function over
+  // the live progress + SRS state (see masterySummary in
+  // lib/progress.js) — nothing stored, so it updates the moment
+  // a quiz round, a review graduation or a lecture read lands.
+  // Bank lengths come from QUIZ_DATA here, never from progress.
+  const mastery = useMemo(
+    () =>
+      masterySummary(
+        progress,
+        Object.fromEntries(
+          Object.entries(QUIZ_DATA).map(([key, bank]) => [key, bank.length]),
+        ),
+      ),
+    [progress],
+  );
   const totalDue = summary.reduce((n, row) => n + row.dueToday, 0);
 
   const [phase, setPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
@@ -646,6 +720,39 @@ export default function StudyDashboardVisualizer({ onGoToModule }) {
         </>
       )}
 
+      <h3>Mastery</h3>
+      <p className="note">
+        One level per module, from your saved quiz bests, missed
+        questions, spaced-repetition entries and lecture
+        completion. Mastered is a perfect quiz round with nothing
+        left in Review and the lecture finished; Practiced is
+        60% or better; Learning is attempted but below 60%; New
+        is untouched. It updates as soon as you finish a quiz,
+        graduate a review question, or complete a lecture.
+      </p>
+      <p>
+        <strong>{mastery.counts.Mastered}</strong> Mastered ·{' '}
+        <strong>{mastery.counts.Practiced}</strong> Practiced ·{' '}
+        <strong>{mastery.counts.Learning}</strong> Learning ·{' '}
+        <strong>{mastery.counts.New}</strong> New
+      </p>
+      <table className="study-table">
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Mastery</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mastery.rows.map((row) => (
+            <tr key={row.appKey}>
+              <td>{row.label}</td>
+              <td>{row.level}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
       <h3>Review schedule — next 7 days</h3>
       <p className="note">
         Spaced-repetition reviews coming up, from your saved due
@@ -793,6 +900,70 @@ export default function StudyDashboardVisualizer({ onGoToModule }) {
             </li>
           ))}
         </ul>
+      )}
+
+      <h3>Exam trends</h3>
+      <p className="note">
+        Your exam attempts over time, from the saved exam history.
+        Old attempts (before bank detail was recorded) show “—”
+        for banks. Best per bank comes from the per-question
+        results of each attempt; banks with no exam attempt show
+        “no attempt”.
+      </p>
+      {trends.attempts.length === 0 ? (
+        <p className="note">No exam attempts yet.</p>
+      ) : (
+        <>
+          <table className="study-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Score</th>
+                <th>Banks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trends.attempts.map((attempt, i) => (
+                <tr key={`${attempt.date}-${i}`}>
+                  <td>{attempt.date}</td>
+                  <td>
+                    {attempt.score}/{attempt.total} (
+                    {Math.round((attempt.score / attempt.total) * 100)}
+                    %)
+                  </td>
+                  <td>
+                    {attempt.banks
+                      ? `${attempt.banks.length} bank${attempt.banks.length === 1 ? '' : 's'}`
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h4>Best score per bank</h4>
+          <table className="study-table">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Best</th>
+                <th>Attempts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trends.bestPerBank.map((row) => (
+                <tr key={row.bankKey}>
+                  <td>{row.label}</td>
+                  <td>
+                    {row.best === null
+                      ? 'no attempt'
+                      : `${row.best}/${row.total}`}
+                  </td>
+                  <td>{row.attempts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
 
       <h3>Study goal</h3>

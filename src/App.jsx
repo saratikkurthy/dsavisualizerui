@@ -85,6 +85,28 @@ const SamLcsVisualizer = lazy(() => import('./components/SamLcsVisualizer.jsx'))
 const LazySegVisualizer = lazy(() => import('./components/LazySegVisualizer.jsx'));
 const PstKthVisualizer = lazy(() => import('./components/PstKthVisualizer.jsx'));
 const SqrtDecomp2Visualizer = lazy(() => import('./components/SqrtDecomp2Visualizer.jsx'));
+// Phase 28: string algorithms v4 (BWT, LZ77, Bitap), range
+// queries v4 (2D Fenwick Tree, implicit treap, Cartesian tree)
+// and matrices (rotate, spiral order, matrix multiplication).
+// Lazy like the others, so they never join the initial chunk.
+const BwtVisualizer = lazy(() => import('./components/BwtVisualizer.jsx'));
+const Lz77Visualizer = lazy(() => import('./components/Lz77Visualizer.jsx'));
+const BitapVisualizer = lazy(() => import('./components/BitapVisualizer.jsx'));
+const Bit2dVisualizer = lazy(() => import('./components/Bit2dVisualizer.jsx'));
+const ImplicitTreapVisualizer = lazy(() => import('./components/ImplicitTreapVisualizer.jsx'));
+const CartesianTreeVisualizer = lazy(() => import('./components/CartesianTreeVisualizer.jsx'));
+const RotateMatrixVisualizer = lazy(() => import('./components/RotateMatrixVisualizer.jsx'));
+const SpiralOrderVisualizer = lazy(() => import('./components/SpiralOrderVisualizer.jsx'));
+const MatrixMultVisualizer = lazy(() => import('./components/MatrixMultVisualizer.jsx'));
+// Phase 29: MST + graph classics (Prim's, Kruskal's, Boruvka's)
+// and matrices v2 (Search 2D, Set Zeroes, Word Search). Lazy
+// like the others, so they never join the initial chunk.
+const PrimVisualizer = lazy(() => import('./components/PrimVisualizer.jsx'));
+const KruskalVisualizer = lazy(() => import('./components/KruskalVisualizer.jsx'));
+const BoruvkaVisualizer = lazy(() => import('./components/BoruvkaVisualizer.jsx'));
+const Search2dVisualizer = lazy(() => import('./components/Search2dVisualizer.jsx'));
+const SetZeroesVisualizer = lazy(() => import('./components/SetZeroesVisualizer.jsx'));
+const WordSearchVisualizer = lazy(() => import('./components/WordSearchVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -118,6 +140,10 @@ const ProgressVisualizer = lazy(() => import('./components/ProgressVisualizer.js
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
 import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
+// Phase 28, Track C: one shared error boundary around every
+// visualizer route. It never clears storage — progress lives in
+// localStorage and must survive a render crash.
+import VisualizerErrorBoundary from './components/VisualizerErrorBoundary.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
 import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
 
@@ -140,10 +166,16 @@ const MODULES = [
   { key: 'centroid', label: 'Centroid Decomposition', Component: CentroidVisualizer },
   { key: 'persistentseg', label: 'Persistent Segment Tree', Component: PersistentSegVisualizer },
   { key: 'pstkth', label: 'Persistent K-th Smallest', Component: PstKthVisualizer },
+  { key: 'bit2d', label: '2D Fenwick Tree', Component: Bit2dVisualizer },
+  { key: 'implicittreap', label: 'Implicit Treap', Component: ImplicitTreapVisualizer },
+  { key: 'cartesiantree', label: 'Cartesian Tree', Component: CartesianTreeVisualizer },
   { key: 'hash', label: 'Hash Table', Component: HashTableVisualizer },
   { key: 'lru', label: 'LRU Cache', Component: LruCacheVisualizer },
   { key: 'lfu', label: 'LFU Cache', Component: LfuCacheVisualizer },
   { key: 'graph', label: 'Graph', Component: GraphVisualizer },
+  { key: 'prim', label: "Prim's MST", Component: PrimVisualizer },
+  { key: 'kruskal', label: "Kruskal's MST", Component: KruskalVisualizer },
+  { key: 'boruvka', label: "Boruvka's MST", Component: BoruvkaVisualizer },
   { key: 'bidijkstra', label: 'Bidirectional Dijkstra', Component: BidirectionalDijkstraVisualizer },
   { key: 'ch', label: 'Contraction Hierarchies', Component: ContractionHierarchiesVisualizer },
   { key: 'yen', label: "Yen's K-Shortest Paths", Component: YenVisualizer },
@@ -170,6 +202,9 @@ const MODULES = [
   { key: 'ahocorasick', label: 'Aho-Corasick', Component: AhoCorasickVisualizer },
   { key: 'ahocorasick2', label: 'Aho-Corasick v2', Component: AhoCorasick2Visualizer },
   { key: 'manacher', label: "Manacher's Algorithm", Component: ManacherVisualizer },
+  { key: 'bwt', label: 'Burrows-Wheeler Transform', Component: BwtVisualizer },
+  { key: 'lz77', label: 'LZ77 Compression', Component: Lz77Visualizer },
+  { key: 'bitap', label: 'Bitap (Shift-Or)', Component: BitapVisualizer },
   { key: 'invertedindex', label: 'Inverted Index', Component: InvertedIndexVisualizer },
   { key: 'tfidf', label: 'TF-IDF', Component: TfidfVisualizer },
   { key: 'pagerank', label: 'PageRank', Component: PageRankVisualizer },
@@ -182,6 +217,12 @@ const MODULES = [
   { key: 'linesweep', label: 'Line Sweep', Component: LineSweepVisualizer },
   { key: 'voronoi', label: 'Voronoi Diagram', Component: VoronoiVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
+  { key: 'rotatematrix', label: 'Rotate Matrix', Component: RotateMatrixVisualizer },
+  { key: 'spiralorder', label: 'Spiral Order', Component: SpiralOrderVisualizer },
+  { key: 'matrixmult', label: 'Matrix Multiplication', Component: MatrixMultVisualizer },
+  { key: 'search2d', label: 'Search a 2D Matrix', Component: Search2dVisualizer },
+  { key: 'setzeroes', label: 'Set Matrix Zeroes', Component: SetZeroesVisualizer },
+  { key: 'wordsearch', label: 'Word Search', Component: WordSearchVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
@@ -227,10 +268,16 @@ const INPUT_MODULES = new Set([
   'centroid',
   'persistentseg',
   'pstkth',
+  'bit2d',
+  'implicittreap',
+  'cartesiantree',
   'hash',
   'lru',
   'lfu',
   'graph',
+  'prim',
+  'kruskal',
+  'boruvka',
   'bidijkstra',
   'ch',
   'yen',
@@ -257,6 +304,9 @@ const INPUT_MODULES = new Set([
   'ahocorasick',
   'ahocorasick2',
   'manacher',
+  'bwt',
+  'lz77',
+  'bitap',
   'invertedindex',
   'tfidf',
   'pagerank',
@@ -269,6 +319,12 @@ const INPUT_MODULES = new Set([
   'linesweep',
   'voronoi',
   'dp',
+  'rotatematrix',
+  'spiralorder',
+  'matrixmult',
+  'search2d',
+  'setzeroes',
+  'wordsearch',
   'backtracking',
   'sudoku',
   'search',
@@ -1047,16 +1103,26 @@ export default function App() {
               the new initialModule would be ignored. For every
               other module the component type already changes, so
               the key is a no-op there. */}
-          <ActiveComponent
-            key={`${module}-${preset.key}`}
-            initialInput={initialInput}
-            initialModule={initialModule}
-            initialBank={initialBank}
-            onTryIt={handleTryIt}
-            onGoToModule={goToModule}
-            onGoToQuizBank={handleGoToQuizBank}
-            sharedProgress={sharedProgress}
-          />
+          {/* Phase 28, Track C: the error boundary wraps the
+              active visualizer so a render crash shows a
+              friendly panel instead of a blank screen. It is
+              keyed by module like the component, so switching
+              modules resets it; it never clears storage. */}
+          <VisualizerErrorBoundary
+            key={`boundary-${module}-${preset.key}`}
+            onGoHome={() => goToModule('sorting')}
+          >
+            <ActiveComponent
+              key={`${module}-${preset.key}`}
+              initialInput={initialInput}
+              initialModule={initialModule}
+              initialBank={initialBank}
+              onTryIt={handleTryIt}
+              onGoToModule={goToModule}
+              onGoToQuizBank={handleGoToQuizBank}
+              sharedProgress={sharedProgress}
+            />
+          </VisualizerErrorBoundary>
         </Suspense>
       </main>
 
