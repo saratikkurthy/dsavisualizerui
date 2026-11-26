@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { loadProgress } from '../lib/progress.js';
 import {
-  LEARNING_PATH_MODULES,
   isStepDone,
+  orderLearningPath,
 } from '../lib/learningPath.js';
 
 // Learning Path (Phase 12, extended Phase 13) — the 17
@@ -24,7 +24,18 @@ export default function LearningPathVisualizer({ onGoToModule }) {
   const [progress] = useState(() => loadProgress());
   const streak = progress.streak || { current: 0, best: 0, lastDate: null };
 
-  const steps = LEARNING_PATH_MODULES.map((mod, index) => {
+  // Phase 31, Study v6: steps render weakest-first
+  // (orderLearningPath) instead of in canonical order — New
+  // first, then Learning, Practiced, Mastered; stable within
+  // a level. Done steps stay done; only the display order
+  // changes. No bank lengths are passed here: this component
+  // is eagerly imported by App.jsx, so importing QUIZ_DATA
+  // would pull the whole quiz bank into the initial chunk —
+  // orderLearningPath defaults every bank to length 5, and
+  // today every bank holds at least 5 questions, so the
+  // levels are exact (see learningPath.js).
+  const orderedSteps = orderLearningPath(progress);
+  const steps = orderedSteps.map((mod, displayIndex) => {
     const key = mod.key;
     const quiz = progress.quiz[key];
     const lecture = progress.lectures[key];
@@ -32,8 +43,9 @@ export default function LearningPathVisualizer({ onGoToModule }) {
     const started = (quiz?.attempts ?? 0) > 0 || (lecture?.seen ?? 0) > 0;
     return {
       key,
-      index: index + 1,
+      index: displayIndex + 1,
       label: mod.label,
+      level: mod.level,
       done,
       status: done ? 'done' : started ? 'in progress' : 'not started',
       quizBest: quiz?.best ?? null,
@@ -51,10 +63,12 @@ export default function LearningPathVisualizer({ onGoToModule }) {
     <section className="visualizer">
       <h2>Learning Path</h2>
       <p className="note">
-        Work through the modules in order — a step is done when you
-        finish its lecture and score at least 4/5 on its quiz. Any
-        quiz, lecture or challenge round keeps your daily streak
-        going.
+        Work through the modules weakest first — the list is
+        ordered by mastery (New, then Learning, Practiced,
+        Mastered), so your least-practised module is on top. A
+        step is done when you finish its lecture and score at
+        least 4/5 on its quiz. Any quiz, lecture or challenge
+        round keeps your daily streak going.
       </p>
 
       <div
@@ -100,6 +114,7 @@ export default function LearningPathVisualizer({ onGoToModule }) {
             <span className="path-step-main">
               <span className="path-step-label">{step.label}</span>
               <span className="path-step-meta">
+                {step.level} ·{' '}
                 {step.quizBest !== null
                   ? `Quiz best: ${step.quizBest} / 5 (${step.quizAttempts} round${step.quizAttempts === 1 ? '' : 's'})`
                   : 'Quiz best: —'}

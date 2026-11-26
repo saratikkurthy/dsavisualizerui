@@ -107,6 +107,15 @@ const BoruvkaVisualizer = lazy(() => import('./components/BoruvkaVisualizer.jsx'
 const Search2dVisualizer = lazy(() => import('./components/Search2dVisualizer.jsx'));
 const SetZeroesVisualizer = lazy(() => import('./components/SetZeroesVisualizer.jsx'));
 const WordSearchVisualizer = lazy(() => import('./components/WordSearchVisualizer.jsx'));
+// Phase 31: Graphs v3 (Dinic's, Johnson's, Stoer-Wagner) and
+// matrices v3 (Transpose, Diagonal Traverse, Maximal Square).
+// Lazy like the others, so they never join the initial chunk.
+const DinicVisualizer = lazy(() => import('./components/DinicVisualizer.jsx'));
+const JohnsonVisualizer = lazy(() => import('./components/JohnsonVisualizer.jsx'));
+const StoerWagnerVisualizer = lazy(() => import('./components/StoerWagnerVisualizer.jsx'));
+const TransposeVisualizer = lazy(() => import('./components/TransposeVisualizer.jsx'));
+const DiagonalTraverseVisualizer = lazy(() => import('./components/DiagonalTraverseVisualizer.jsx'));
+const MaximalSquareVisualizer = lazy(() => import('./components/MaximalSquareVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -195,6 +204,9 @@ const MODULES = [
   { key: 'hopcroftkarp', label: 'Hopcroft-Karp', Component: HopcroftKarpVisualizer },
   { key: 'mincostflow', label: 'Min-Cost Max-Flow', Component: MinCostFlowVisualizer },
   { key: 'hungarian', label: 'Hungarian Algorithm', Component: HungarianVisualizer },
+  { key: 'dinic', label: "Dinic's Max Flow", Component: DinicVisualizer },
+  { key: 'johnson', label: "Johnson's Algorithm", Component: JohnsonVisualizer },
+  { key: 'stoerwagner', label: 'Stoer-Wagner Min Cut', Component: StoerWagnerVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
@@ -231,6 +243,9 @@ const MODULES = [
   { key: 'search2d', label: 'Search a 2D Matrix', Component: Search2dVisualizer },
   { key: 'setzeroes', label: 'Set Matrix Zeroes', Component: SetZeroesVisualizer },
   { key: 'wordsearch', label: 'Word Search', Component: WordSearchVisualizer },
+  { key: 'transpose', label: 'Transpose Matrix', Component: TransposeVisualizer },
+  { key: 'diagonaltraverse', label: 'Diagonal Traverse', Component: DiagonalTraverseVisualizer },
+  { key: 'maximalsquare', label: 'Maximal Square', Component: MaximalSquareVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
@@ -297,6 +312,9 @@ const INPUT_MODULES = new Set([
   'hopcroftkarp',
   'mincostflow',
   'hungarian',
+  'dinic',
+  'johnson',
+  'stoerwagner',
   'pathfinding',
   'avl',
   'rbt',
@@ -333,6 +351,9 @@ const INPUT_MODULES = new Set([
   'search2d',
   'setzeroes',
   'wordsearch',
+  'transpose',
+  'diagonaltraverse',
+  'maximalsquare',
   'backtracking',
   'sudoku',
   'search',

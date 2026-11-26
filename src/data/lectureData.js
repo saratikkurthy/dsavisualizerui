@@ -4828,6 +4828,181 @@ export const LECTURE_DATA = {
     ],
   },
 
+  // Transpose Matrix (Phase 31) — module key 'transpose';
+  // demo 2×3 "1,2,3;4,5,6" -> 3×2 [[1,4],[2,5],[3,6]]
+  // in 6 copies, row-major source order.
+  transpose: {
+    title: 'Transpose Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Flipping a matrix over its main diagonal turns rows into columns: cell (r,c) moves to (c,r), so an m×n matrix becomes n×m. The demo is 2×3, "1,2,3;4,5,6", and becomes 3×2: [[1,4],[2,5],[3,6]]. Non-square input is the point — a square transpose is just a swap, a rectangular one changes the shape.',
+        bullets: [
+          'Cell (r,c) moves to (c,r).',
+          'An m×n matrix becomes n×m.',
+          'Demo: 2×3 "1,2,3;4,5,6" → 3×2 [[1,4],[2,5],[3,6]].',
+        ],
+        tryIt: { module: 'transpose', input: '1,2,3;4,5,6' },
+      },
+      {
+        title: 'One pass, one copy per cell',
+        body: 'Walk the source row by row and write each cell to its transposed position. Copy 1 is (0,0)=1 to (0,0); copy 2 is (0,1)=2 to (1,0); copy 3 is (0,2)=3 to (2,0); then the second row: (1,0)=4 to (0,1), (1,1)=5 to (1,1), (1,2)=6 to (2,1). Six cells, six copies, and the target is full.',
+        bullets: [
+          'Row-major over the source: (0,0), (0,1), (0,2), (1,0), (1,1), (1,2).',
+          'Target ids in write order: [0, 2, 4, 1, 3, 5].',
+          'Every cell is read once and written once.',
+        ],
+        tryIt: { module: 'transpose', input: '1,2,3;4,5,6' },
+      },
+      {
+        title: 'Why a fresh grid',
+        body: 'The straightforward transpose builds a new n×m grid and writes into it. Writing in place would overwrite source cells that have not been copied yet — for a non-square matrix there is no cell-by-cell swap that works, so the extra O(m·n) space is the price of the simple version. A square matrix can be transposed in place by swapping (r,c) with (c,r) above the diagonal only.',
+        bullets: [
+          'In place would overwrite cells not yet copied.',
+          'The simple version pays O(m·n) space for a new grid.',
+          'Square matrices can swap in place above the diagonal.',
+        ],
+        tryIt: { module: 'transpose', input: '1,2,3;4,5,6' },
+      },
+      {
+        title: 'Transpose twice is the identity',
+        body: 'Transposing twice returns the original matrix: (c,r) transposed again is (r,c), and the shape flips back from n×m to m×n. That is also a quick way to check an implementation — run it twice and compare with the input. Symmetric matrices (A = Aᵀ) are exactly the ones a transpose leaves unchanged.',
+        bullets: [
+          'Transpose twice returns the original.',
+          'A symmetric matrix is unchanged by transposing.',
+          'The demo twice: [[1,4],[2,5],[3,6]] → "1,2,3;4,5,6".',
+        ],
+        tryIt: { module: 'transpose', input: '1,2,3;4,5,6' },
+      },
+      {
+        title: 'Complexity & where it shows up',
+        body: 'Each of the m·n cells is copied once, so the time is O(m·n) and the space is O(m·n) for the new grid. Transpose is a building block: rotating a matrix 90° is a transpose plus a row reversal, and many image and spreadsheet operations are transposes in disguise.',
+        bullets: [
+          'O(m·n) time, O(m·n) space.',
+          'Rotate 90° = transpose + reverse each row.',
+          'Images, spreadsheets, and linear algebra all transpose.',
+        ],
+      },
+    ],
+  },
+
+  // Diagonal Traverse (Phase 31) — module key
+  // 'diagonaltraverse'; demo 3×3 "1..9" traverses as
+  // [1,2,4,7,5,3,6,8,9] (LeetCode 498).
+  diagonaltraverse: {
+    title: 'Diagonal Traverse',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'List every cell of an m×n matrix in diagonal order (LeetCode 498): start at (0,0) going up-right, bounce off the edges, flip direction at each edge, and keep going down-left — every cell visited exactly once. The demo 3×3 traverses as [1, 2, 4, 7, 5, 3, 6, 8, 9].',
+        bullets: [
+          'Start at (0,0) going up-right.',
+          'Bounce off the edges, flip direction each time.',
+          'Demo 3×3: [1, 2, 4, 7, 5, 3, 6, 8, 9].',
+        ],
+        tryIt: { module: 'diagonaltraverse', input: '1,2,3;4,5,6;7,8,9' },
+      },
+      {
+        title: 'The walk, step by step',
+        body: '1 at (0,0), then up-right hits the top edge, so go right to 2 at (0,1) and flip down-left: 4 at (1,0), then the left edge sends the walk down to 7 at (2,0) and flips up-right: 5 at (1,1), 3 at (0,2). The right edge sends it down to 6 at (1,2), down-left to 8 at (2,1), and the bottom edge sends it right to 9 at (2,2). Nine cells, nine visits.',
+        bullets: [
+          'Up-right flips at the first row or the last column.',
+          'Down-left flips at the last row or the first column.',
+          'Visit 4 is 7 at (2,0); visit 5 is 5 at (1,1).',
+        ],
+        tryIt: { module: 'diagonaltraverse', input: '1,2,3;4,5,6;7,8,9' },
+      },
+      {
+        title: 'The four edge rules',
+        body: 'Going up-right: at the last column, go down; at the first row, go right; otherwise step up-right. Going down-left: at the last row, go right; at the first column, go down; otherwise step down-left. The corner cells are where two rules could apply — the order above (column before row going up-right, row before column going down-left) keeps the walk inside the matrix.',
+        bullets: [
+          'Up-right: last column → down; first row → right.',
+          'Down-left: last row → right; first column → down.',
+          'Check the edge before stepping, never after.',
+        ],
+        tryIt: { module: 'diagonaltraverse', input: '1,2,3;4,5,6;7,8,9' },
+      },
+      {
+        title: 'Rectangles work the same way',
+        body: 'The walk does not need a square matrix: the same four rules run on any m×n grid, and the direction still flips at each edge. On a 2×3 matrix "1,2,3;4,5,6" the order is [1, 2, 4, 5, 3, 6] — the diagonals just get shorter near the corners. The validator accepts any 1..6 × 1..6 matrix, including a single row or column, where the walk is just left to right or top to bottom.',
+        bullets: [
+          'The same four rules run on any m×n grid.',
+          '2×3 demo: [1, 2, 4, 5, 3, 6].',
+          'A single row or column traverses in order.',
+        ],
+        tryIt: { module: 'diagonaltraverse', input: '1,2,3;4,5,6' },
+      },
+      {
+        title: 'Complexity & the pattern',
+        body: 'Each cell is visited once, so the time is O(m·n), and only the current position and direction are kept, so the extra space is O(1) beyond the output list. Diagonal order is the same idea as the zigzag scan in JPEG compression: cells that are close on a diagonal are close in the output, which is what makes the order useful for images.',
+        bullets: [
+          'O(m·n) time, O(1) extra space.',
+          'One visit per cell — no visited set needed.',
+          'JPEG zigzag scan is the same diagonal idea.',
+        ],
+      },
+    ],
+  },
+
+  // Maximal Square (Phase 31) — module key 'maximalsquare';
+  // demo 4×5 LeetCode 221 matrix; dp table [1,0,1,0,0] /
+  // [1,0,1,1,1] / [1,1,1,2,2] / [1,0,0,1,0]; max side 2,
+  // area 4, best square top-left (1,2), bottom-right (2,3).
+  maximalsquare: {
+    title: 'Maximal Square',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a binary matrix, find the largest square made only of 1s and return its area (LeetCode 221). The demo is 4×5: "1,0,1,0,0;1,0,1,1,1;1,1,1,1,1;1,0,0,1,0". The answer is area 4 — a 2×2 square with top-left (1,2) and bottom-right (2,3). A brute force would test every square at every position; the DP below does it in one scan.',
+        bullets: [
+          'Largest all-1 square; return its area.',
+          'Demo 4×5: max side 2, area 4.',
+          'Best square: top-left (1,2), bottom-right (2,3).',
+        ],
+        tryIt: { module: 'maximalsquare', input: '1,0,1,0,0;1,0,1,1,1;1,1,1,1,1;1,0,0,1,0' },
+      },
+      {
+        title: 'dp[i][j] is a side length',
+        body: 'Let dp[i][j] be the side of the largest all-1 square ending at (i,j) — its bottom-right corner. When the cell is 0, dp is 0: no square can end there. When the cell is 1, the square extends the squares ending above, left, and diagonally up-left — and it is only as big as the smallest of those three, plus this cell: dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]).',
+        bullets: [
+          'dp[i][j] = side of the largest square ending at (i,j).',
+          'Cell 0 → dp = 0, no square can end there.',
+          'Cell 1 → dp = 1 + min of the three neighbours.',
+        ],
+        tryIt: { module: 'maximalsquare', input: '1,0,1,0,0;1,0,1,1,1;1,1,1,1,1;1,0,0,1,0' },
+      },
+      {
+        title: 'The demo, cell by cell',
+        body: 'Row 0 copies the input: [1,0,1,0,0]. Row 1: (1,2) is 1 with neighbours 0, 1, 0 — dp 1; (1,3) is 1 with neighbours 0, 1, 1 — dp 1. Row 2: (2,1) is 1 with neighbours 0, 1, 0 — dp 1; (2,3) is 1 with neighbours 1, 1, 1 — dp 2, the first max-2 square; (2,4) is also dp 2, same best square. Row 3 adds nothing bigger. The dp table ends [1,0,1,0,0] / [1,0,1,1,1] / [1,1,1,2,2] / [1,0,0,1,0].',
+        bullets: [
+          'dp[2][3] = 2: neighbours 1, 1, 1 → 1 + 1.',
+          'dp[2][4] = 2 as well — same best square.',
+          'The first max-2 square wins; later ties do not move it.',
+        ],
+        tryIt: { module: 'maximalsquare', input: '1,0,1,0,0;1,0,1,1,1;1,1,1,1,1;1,0,0,1,0' },
+      },
+      {
+        title: 'Why the minimum',
+        body: 'A square ending at (i,j) needs a full row of 1s above it, a full column to its left, and a full square diagonally — if any one of those three is short, the square stops there. That is why the recurrence takes the minimum, not the maximum or the sum: the weakest neighbour caps the size. The three neighbours are exactly the squares ending at the three cells that would form the new square’s top edge, left edge, and corner.',
+        bullets: [
+          'The weakest neighbour caps the square.',
+          'Above, left, diagonal: the three edges of the new square.',
+          'A maximum or sum would claim 1s that are not there.',
+        ],
+        tryIt: { module: 'maximalsquare', input: '1,0,1,0,0;1,0,1,1,1;1,1,1,1,1;1,0,0,1,0' },
+      },
+      {
+        title: 'Complexity & the space trick',
+        body: 'One pass over m·n cells, each doing O(1) work, so the time is O(m·n). The full dp table costs O(m·n) space, but each row only needs the row above it — keeping two rows, or one row plus the diagonal value, drops the space to O(n). The visualizer shows the full table because the table is the explanation.',
+        bullets: [
+          'O(m·n) time, O(m·n) space for the full table.',
+          'Two rows suffice: each row needs only the row above.',
+          'Track the running maximum — no second pass needed.',
+        ],
+      },
+    ],
+  },
+
   // Prim's MST (Phase 29) — module key 'prim';
   // demo 0-1:4,0-2:2,1-2:1,1-3:5,2-3:8,2-4:10,3-4:2,3-5:6,4-5:3;
   // MST order 0, 2, 1, 3, 4, 5; total 13; 16 steps.
@@ -4990,6 +5165,174 @@ export const LECTURE_DATA = {
           'O(E log V) time, O(V) space.',
           'Components at least halve every phase.',
           'The ancestor of parallel and distributed MST.',
+        ],
+      },
+    ],
+  },
+
+  // Dinic's Max Flow (Phase 31) — module key 'dinic';
+  // demo graph as in the quiz header; 2 phases; max flow 19;
+  // 15 steps.
+  dinic: {
+    title: "Dinic's Max Flow",
+    slides: [
+      {
+        title: 'The problem',
+        body: "Dinic's finds the maximum flow in a directed network — the most flow that can be pushed from a source to a sink without exceeding any edge's capacity. Edmonds-Karp finds one path at a time with BFS; Dinic's is faster because each BFS round builds a level graph and the DFS pushes a whole blocking flow through it before the next BFS.",
+        bullets: [
+          'Max flow: the most that can be pushed from s to t.',
+          'One BFS round builds a level graph.',
+          'DFS pushes a blocking flow, not one path.',
+        ],
+        tryIt: { module: 'dinic', input: '0-1:10,0-2:10,1-2:2,1-3:4,1-4:8,2-4:9,3-5:10,4-3:6,4-5:10' },
+      },
+      {
+        title: 'Level graphs',
+        body: 'BFS from the source assigns every node a level — its distance from the source in the residual graph. DFS only follows edges that go from level k to level k+1, so every path it finds is a shortest path in the residual graph. In the demo, phase 1 levels are [0,1,1,2,2,3]: 0 at level 0, 1 and 2 at level 1, 3 and 4 at level 2, 5 at level 3.',
+        bullets: [
+          'Level = BFS distance from the source.',
+          'DFS follows level k → level k+1 only.',
+          'Demo phase 1: [0,1,1,2,2,3].',
+        ],
+      },
+      {
+        title: 'Blocking flow',
+        body: 'Once the level graph is built, DFS pushes flow along every path it can find until no path is left — that is one blocking flow. Each augmenting path saturates at least one edge, so the level graph is exhausted quickly. In the demo’s phase 1, three paths push 4 + 6 + 4 = 14 units: 0→1→3→5, then 0→1→4→5, then 0→2→4→5.',
+        bullets: [
+          'DFS pushes until no path is left.',
+          'Each path saturates at least one edge.',
+          'Demo phase 1: 4 + 6 + 4 = 14.',
+        ],
+        tryIt: { module: 'dinic', input: '0-1:10,0-2:10,1-2:2,1-3:4,1-4:8,2-4:9,3-5:10,4-3:6,4-5:10' },
+      },
+      {
+        title: 'Phase 2 and the finish',
+        body: 'The second BFS builds a new level graph from the remaining residual: [0,-1,1,3,2,4]. Node 1 is unreachable now (its only incoming edge 0→1 is saturated), so the level graph is a single chain 0→2→4→3→5, and one more path pushes 5 units. A third BFS cannot reach the sink at all, so the flow of 19 is maximal: 15 steps in total.',
+        bullets: [
+          'Phase 2 levels: [0,-1,1,3,2,4].',
+          'One chain pushes 5 more units.',
+          'Total: 14 + 5 = 19; 15 steps.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: "Dinic's runs in O(V²·E) in general — O(V) phases, each costing O(V·E) for the blocking flow — and much faster on unit networks, which is why it is the standard max-flow algorithm in competitive programming and the basis for bipartite matching (Hopcroft-Karp is the same idea specialised). The level graph is the whole trick: by only following shortest paths, each phase makes real progress.",
+        bullets: [
+          'O(V²·E) in general.',
+          'The standard max-flow algorithm.',
+          'Same idea as Hopcroft-Karp for matching.',
+        ],
+      },
+    ],
+  },
+
+  // Johnson's Algorithm (Phase 31) — module key 'johnson';
+  // demo graph as in the quiz header; h = [0,0,-2,0];
+  // reweighted [1,6,0,2,1,1]; 4 Dijkstras; 21 steps.
+  johnson: {
+    title: "Johnson's Algorithm",
+    slides: [
+      {
+        title: 'The problem',
+        body: "Johnson's finds all-pairs shortest paths in a graph with negative edges — but no negative cycle. Floyd-Warshall does it in O(V³), which is wasteful on a sparse graph; Johnson's runs Dijkstra once per source instead, for O(V·E log V). The catch is that Dijkstra needs non-negative weights, so Johnson's first reweights the graph.",
+        bullets: [
+          'All-pairs shortest paths, negative edges allowed.',
+          'Faster than Floyd-Warshall on sparse graphs.',
+          'Dijkstra needs non-negative weights — reweight first.',
+        ],
+        tryIt: { module: 'johnson', input: '0-1:1,0-2:4,1-2:-2,1-3:2,2-3:3,3-0:1' },
+      },
+      {
+        title: 'Potentials from Bellman-Ford',
+        body: 'Add a source q with 0-edges to every node and run Bellman-Ford: h[v] is the shortest distance from q. In the demo only one edge relaxes — 1→2 (−2) in round 1 — so h = [0, 0, −2, 0]; round 2 changes nothing. If any edge still relaxes after V−1 rounds, there is a negative cycle and Johnson’s stops.',
+        bullets: [
+          'h = shortest distances from the added source q.',
+          'Demo: only 1→2 relaxes; h = [0, 0, −2, 0].',
+          'A still-relaxable edge means a negative cycle.',
+        ],
+      },
+      {
+        title: 'Reweighting',
+        body: 'Every edge is reweighted to w′ = w + h[u] − h[v]. The shift is a telescoping sum along any path, so every path keeps its relative order — shortest paths are unchanged — but every reweighted edge is ≥ 0, which is exactly what Dijkstra needs. In the demo the reweighted edges are [1, 6, 0, 2, 1, 1]: 0→2 becomes 6, 1→2 becomes 0.',
+        bullets: [
+          'w′ = w + h[u] − h[v] ≥ 0.',
+          'Path order is preserved — shortest stays shortest.',
+          'Demo: [1, 6, 0, 2, 1, 1].',
+        ],
+        tryIt: { module: 'johnson', input: '0-1:1,0-2:4,1-2:-2,1-3:2,2-3:3,3-0:1' },
+      },
+      {
+        title: 'Dijkstra from every source',
+        body: 'Now Dijkstra runs once per source on the reweighted graph — 4 runs, 16 visits in the demo. Each run’s distances convert back with dist = dist′ − h[s] + h[v]. The 0→2 distance shows why this matters: the direct edge costs 4, but 0→1→2 costs 1 + (−2) = −1, and the reweighted run finds it (reweighted 1, true −1).',
+        bullets: [
+          'One Dijkstra per source on reweighted edges.',
+          'Convert back: dist = dist′ − h[s] + h[v].',
+          '0→2 is −1 via 0→1→2, not 4 direct.',
+        ],
+      },
+      {
+        title: 'Complexity & when to use it',
+        body: "Johnson's costs O(V·E) for Bellman-Ford plus one Dijkstra per source — O(V·E log V) with a binary heap. On a sparse graph that beats Floyd-Warshall's O(V³); on a dense graph Floyd-Warshall wins. It is the right tool whenever you need all pairs and the graph has negative edges but no negative cycle.",
+        bullets: [
+          'O(V·E log V) with a binary heap.',
+          'Beats Floyd-Warshall on sparse graphs.',
+          'Needs no negative cycle.',
+        ],
+      },
+    ],
+  },
+
+  // Stoer-Wagner Min Cut (Phase 31) — module key
+  // 'stoerwagner'; demo graph as in the quiz header; phase
+  // cuts 5, 8, 5; min cut 5, partition {3}|{0,1,2}; 11 steps.
+  stoerwagner: {
+    title: 'Stoer-Wagner Min Cut',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Stoer-Wagner finds the minimum cut of an undirected graph — the cheapest set of edges whose removal disconnects it — with no source and no sink. The demo is 4 nodes, 5 edges: 0-1:3, 0-2:2, 1-2:4, 1-3:2, 2-3:3. No max-flow is needed: the algorithm works by growing a set A and merging vertices.',
+        bullets: [
+          'The cheapest cut of the whole graph.',
+          'No source or sink.',
+          'Grows a set A, then merges vertices.',
+        ],
+        tryIt: { module: 'stoerwagner', input: '0-1:3,0-2:2,1-2:4,1-3:2,2-3:3' },
+      },
+      {
+        title: 'Growing A',
+        body: 'A phase starts with A = {0} and repeatedly adds the vertex most tightly joined to A — the one with the largest total edge weight to A. In the demo’s phase 1, A grows 0, 1, 2, 3: 1 joins with weight 3, 2 with 2+4=6, 3 with 2+3=5. The order is greedy, and it is the whole algorithm.',
+        bullets: [
+          'Start A = {0}.',
+          'Add the vertex most tightly joined to A.',
+          'Demo phase 1: 0, 1, 2, 3.',
+        ],
+      },
+      {
+        title: 'Phase cuts and merging',
+        body: 'The last vertex added to A defines the phase’s cut: its weight to the rest of A. Phase 1’s cut is 5 (vertex 3, weight 2+3). Then the last two vertices are merged into one node with summed edge weights — 2 and 3 become {2,3}, with 0–{2,3}: 2 and 1–{2,3}: 6 — and the next phase starts. Phase 2’s cut is 8, phase 3’s is 5.',
+        bullets: [
+          'Last vertex added defines the cut.',
+          'Merge the last two; sum the edge weights.',
+          'Cuts: 5, 8, 5.',
+        ],
+        tryIt: { module: 'stoerwagner', input: '0-1:3,0-2:2,1-2:4,1-3:2,2-3:3' },
+      },
+      {
+        title: 'The answer',
+        body: 'The minimum over the V−1 phase cuts is the global minimum cut: 5, first achieved in phase 1, cutting {3} from {0, 1, 2}. Every phase’s cut is a real cut of the original graph — the merged vertices just hide the internal edges — so the smallest phase cut is the smallest cut, full stop. The demo runs 11 steps.',
+        bullets: [
+          'Minimum over the phase cuts.',
+          'Min cut 5: {3} | {0, 1, 2}.',
+          '11 steps in total.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Stoer-Wagner runs in O(V·E + V² log V), or O(V³) with a simple implementation — no max-flow subroutine, no source-sink pairs to try. It is the standard algorithm for the global minimum cut, used wherever a network’s weakest link matters: the cheapest set of connections whose failure splits the network.',
+        bullets: [
+          'O(V·E + V² log V).',
+          'No max-flow needed.',
+          'Finds a network’s weakest link.',
         ],
       },
     ],

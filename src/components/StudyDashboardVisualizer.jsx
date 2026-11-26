@@ -15,6 +15,7 @@ import {
   masterySummary,
 } from '../lib/progress.js';
 import { pickWeakestModules } from './ChallengeVisualizer.jsx';
+import { TOPIC_GROUPS } from './TopicNav.jsx';
 
 // Study Dashboard (Phase 26, Track C) — the spaced-repetition
 // overview. It reads ONLY the existing progress + SRS state
@@ -423,6 +424,32 @@ export function examTrends(progress) {
   return { attempts, bestPerBank };
 }
 
+// Pure (Phase 31, Study v6): mastery counts per topic
+// group, from the same masterySummary rows Study v5 uses.
+// One entry per TOPIC_GROUPS group: { id, label, total,
+// counts }. A module with no quiz bank counts as New (the
+// Study v5 rule — masterySummary already applies it).
+// Modules with no PROGRESS row (the study pages — Quiz,
+// Focus Quiz, Exam, Review and the rest) have no mastery
+// level and are not counted; `total` is the number of
+// counted modules in the group. Exported for headless
+// testing.
+export function groupMasterySummary(progress, bankLengths) {
+  const { rows } = masterySummary(progress, bankLengths);
+  const byKey = Object.fromEntries(rows.map((r) => [r.appKey, r.level]));
+  return TOPIC_GROUPS.map((g) => {
+    const counts = { Mastered: 0, Practiced: 0, Learning: 0, New: 0 };
+    let total = 0;
+    for (const key of g.keys) {
+      const level = byKey[key];
+      if (!level) continue;
+      counts[level] += 1;
+      total += 1;
+    }
+    return { id: g.id, label: g.label, total, counts };
+  });
+}
+
 export default function StudyDashboardVisualizer({ onGoToModule }) {
   // Refresh key: bumped when returning from a drill round or an
   // import, so the plan and the due table re-compute from the
@@ -442,15 +469,22 @@ export default function StudyDashboardVisualizer({ onGoToModule }) {
   // lib/progress.js) — nothing stored, so it updates the moment
   // a quiz round, a review graduation or a lecture read lands.
   // Bank lengths come from QUIZ_DATA here, never from progress.
-  const mastery = useMemo(
+  // Phase 31, Study v6: the same bank lengths feed the
+  // per-group mastery counts (groupMasterySummary below).
+  const bankLengths = useMemo(
     () =>
-      masterySummary(
-        progress,
-        Object.fromEntries(
-          Object.entries(QUIZ_DATA).map(([key, bank]) => [key, bank.length]),
-        ),
+      Object.fromEntries(
+        Object.entries(QUIZ_DATA).map(([key, bank]) => [key, bank.length]),
       ),
-    [progress],
+    [],
+  );
+  const mastery = useMemo(
+    () => masterySummary(progress, bankLengths),
+    [progress, bankLengths],
+  );
+  const groupMastery = useMemo(
+    () => groupMasterySummary(progress, bankLengths),
+    [progress, bankLengths],
   );
   const totalDue = summary.reduce((n, row) => n + row.dueToday, 0);
 
@@ -748,6 +782,38 @@ export default function StudyDashboardVisualizer({ onGoToModule }) {
             <tr key={row.appKey}>
               <td>{row.label}</td>
               <td>{row.level}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3>Mastery by group</h3>
+      <p className="note">
+        The same mastery levels, counted per topic group — the
+        weakest group is the one with the most New and Learning
+        modules. Study pages (Quiz, Exam, Review and the rest)
+        have no mastery level and are not counted.
+      </p>
+      <table className="study-table">
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th>Mastered</th>
+            <th>Practiced</th>
+            <th>Learning</th>
+            <th>New</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groupMastery.map((g) => (
+            <tr key={g.id}>
+              <td>
+                {g.label} ({g.total})
+              </td>
+              <td>{g.counts.Mastered}</td>
+              <td>{g.counts.Practiced}</td>
+              <td>{g.counts.Learning}</td>
+              <td>{g.counts.New}</td>
             </tr>
           ))}
         </tbody>

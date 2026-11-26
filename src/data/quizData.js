@@ -5227,6 +5227,147 @@ export const QUIZ_DATA = {
     },
   ],
 
+  // Transpose Matrix (Phase 31) — demo 2×3 "1,2,3;4,5,6" ->
+  // 3×2 [[1,4],[2,5],[3,6]] in 6 copies, row-major source
+  // order: (0,0)=1, (0,1)=2, (0,2)=3, (1,0)=4, (1,1)=5,
+  // (1,2)=6, landing on target ids [0, 2, 4, 1, 3, 5].
+  'Transpose Matrix': [
+    {
+      question:
+        'What is the time complexity of transposing an m×n matrix?',
+      options: ['O(m·n)', 'O(m + n)', 'O(n²)', 'O(log(m·n))'],
+      answer: 0,
+      explanation:
+        'Every cell moves exactly once — (r,c) to (c,r) — so the work is one pass over all m·n cells.',
+    },
+    {
+      question: 'The demo matrix is 2×3. What shape is the transposed matrix?',
+      options: ['3×2', '2×3', '3×3', '6×1'],
+      answer: 0,
+      explanation:
+        'Rows become columns: the 2 rows become 2 columns and the 3 columns become 3 rows, so the result is 3×2.',
+    },
+    {
+      question: 'Which source cell is copied second in the demo?',
+      options: ['(0,1) = 2', '(1,0) = 4', '(0,2) = 3', '(1,1) = 5'],
+      answer: 0,
+      explanation:
+        'Copies run row-major over the source: (0,0)=1 first, then (0,1)=2, which lands on target (1,0).',
+    },
+    {
+      question: 'Where does source cell (1,2) = 6 land in the transposed matrix?',
+      options: ['(2,1)', '(1,2)', '(2,0)', '(0,2)'],
+      answer: 0,
+      explanation:
+        'A cell (r,c) lands on (c,r): (1,2) becomes (2,1) — the last cell written, copy 6 of 6.',
+    },
+    {
+      question: 'What does the straightforward transpose build?',
+      options: [
+        'A new n×m matrix',
+        'The same matrix, overwritten in place',
+        'A sorted copy of the matrix',
+        'A diagonal of the matrix',
+      ],
+      answer: 0,
+      explanation:
+        'Each cell is written to a fresh target grid at (c,r); the demo fills a new 3×2 grid [[1,4],[2,5],[3,6]].',
+    },
+  ],
+
+  // Diagonal Traverse (Phase 31) — demo 3×3 "1..9" traverses
+  // as [1,2,4,7,5,3,6,8,9]; direction flips at each edge.
+  'Diagonal Traverse': [
+    {
+      question:
+        'What is the time complexity of diagonal traversal on an m×n matrix?',
+      options: ['O(m·n)', 'O(m + n)', 'O(n²)', 'O(m·n·log(m·n))'],
+      answer: 0,
+      explanation:
+        'Every cell is visited exactly once, so the work is one pass over all m·n cells.',
+    },
+    {
+      question: 'Which value is visited third in the demo traversal?',
+      options: ['4', '3', '5', '7'],
+      answer: 0,
+      explanation:
+        'The order is 1 at (0,0), 2 at (0,1), then the direction flips to down-left and visits 4 at (1,0).',
+    },
+    {
+      question: 'After visiting 7 at (2,0), where does the traversal go next?',
+      options: ['(1,1) = 5', '(2,1) = 8', '(0,2) = 3', '(1,0) = 4'],
+      answer: 0,
+      explanation:
+        'At (2,0) the walk is going down-left and hits the last row, so it turns up-right to (1,1) = 5.',
+    },
+    {
+      question: 'What makes the traversal flip direction?',
+      options: [
+        'Reaching an edge of the matrix',
+        'Every 3 steps',
+        'When a value repeats',
+        'When it crosses the main diagonal',
+      ],
+      answer: 0,
+      explanation:
+        'Up-right flips at the first row or the last column; down-left flips at the last row or the first column — the bounce is what makes the diagonals.',
+    },
+    {
+      question: 'How much extra space does diagonal traversal need beyond the output?',
+      options: ['O(1)', 'O(m·n)', 'O(m + n)', 'O(min(m, n))'],
+      answer: 0,
+      explanation:
+        'Only the current position and direction are kept — no second matrix and no visited set.',
+    },
+  ],
+
+  // Maximal Square (Phase 31) — demo 4×5 LeetCode 221
+  // matrix; dp table [1,0,1,0,0] / [1,0,1,1,1] /
+  // [1,1,1,2,2] / [1,0,0,1,0]; max side 2, area 4,
+  // best square top-left (1,2), bottom-right (2,3).
+  'Maximal Square': [
+    {
+      question: 'What is dp[i][j] when the cell is 1?',
+      options: [
+        '1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])',
+        'dp[i-1][j] + dp[i][j-1]',
+        '1 + max(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])',
+        'dp[i-1][j-1] + 1, ignoring the other two',
+      ],
+      answer: 0,
+      explanation:
+        'A square ending at (i,j) extends the squares ending above, left, and diagonally — it is only as big as the smallest of the three, plus this cell.',
+    },
+    {
+      question: 'What is dp[2][3] in the demo?',
+      options: ['2', '1', '3', '0'],
+      answer: 0,
+      explanation:
+        'Cell (2,3) is 1 and its three neighbours are dp[1][3]=1, dp[2][2]=1, dp[1][2]=1, so dp = 1 + min(1,1,1) = 2 — the first max-2 square.',
+    },
+    {
+      question: 'What is the area of the largest square in the demo?',
+      options: ['4', '2', '1', '9'],
+      answer: 0,
+      explanation:
+        'The largest side is 2, and area is side squared: 2 × 2 = 4.',
+    },
+    {
+      question: 'Where is the top-left corner of the largest square in the demo?',
+      options: ['(1,2)', '(2,3)', '(0,2)', '(1,3)'],
+      answer: 0,
+      explanation:
+        'The first square of side 2 ends at (2,3), so its top-left is (2−2+1, 3−2+1) = (1,2); it covers (1,2), (1,3), (2,2), (2,3).',
+    },
+    {
+      question: 'Cell (1,1) is 0. What is dp[1][1]?',
+      options: ['0', '1', '2', '3'],
+      answer: 0,
+      explanation:
+        'A 0 cell can never end a square of 1s, so dp is 0 regardless of what its neighbours hold.',
+    },
+  ],
+
   // Prim's MST (Phase 29) — demo graph 0-1:4, 0-2:2, 1-2:1,
   // 1-3:5, 2-3:8, 2-4:10, 3-4:2, 3-5:6, 4-5:3; MST order
   // 0, 2, 1, 3, 4, 5; total weight 13; 16 steps.
@@ -5385,6 +5526,174 @@ export const QUIZ_DATA = {
       answer: 0,
       explanation:
         'Each phase costs O(E) to find every component’s cheapest edge, and the components at least halve each phase, so there are O(log V) phases.',
+    },
+  ],
+  // Dinic's Max Flow (Phase 31) — demo graph: 0->1:10, 0->2:10,
+  // 1->2:2, 1->3:4, 1->4:8, 2->4:9, 3->5:10, 4->3:6, 4->5:10;
+  // 2 phases; phase 1 pushes 4+6+4=14, phase 2 pushes 5;
+  // max flow 19; final flow [10,9,0,4,6,9,9,5,10]; 15 steps.
+  "Dinic's Max Flow": [
+    {
+      question: "What does the level graph do in Dinic's algorithm?",
+      options: [
+        'Sorts the edges by capacity',
+        'Groups nodes by their BFS distance from the source',
+        'Finds the minimum cut directly',
+        'Removes all reverse edges',
+      ],
+      answer: 1,
+      explanation:
+        'BFS from the source assigns each node a level (its distance); DFS only follows edges from level k to level k+1, so every augmenting path is a shortest path in the residual graph.',
+    },
+    {
+      question:
+        'In phase 1 of the demo, which augmenting path is found first?',
+      options: ['0→1→3→5', '0→1→4→5', '0→2→4→5', '0→2→4→3→5'],
+      answer: 0,
+      explanation:
+        'DFS from 0 tries neighbours in input-edge order: 1 first, then from 1, 3 before 4; 3→5 reaches the sink with bottleneck 4.',
+    },
+    {
+      question:
+        'What is the bottleneck of the phase 1 path 0→1→4→5?',
+      options: ['4', '8', '6', '10'],
+      answer: 2,
+      explanation:
+        'After the first augment pushed 4 along 0→1, the residuals on the path are 0→1: 6, 1→4: 8, 4→5: 10 — the minimum is 6.',
+    },
+    {
+      question: 'Why does phase 2 need only one augmenting path?',
+      options: [
+        'The DFS finds only one blocking flow',
+        'All other paths are saturated',
+        'The level graph is a single chain to the sink',
+        'Phase 2 starts from the sink',
+      ],
+      answer: 2,
+      explanation:
+        'In phase 2 the level graph is [0,-1,1,3,2,4]: from 0 only 2 is reachable, from 2 only 4, from 4 only 3, from 3 only 5 — a single chain 0→2→4→3→5, bottleneck 5.',
+    },
+    {
+      question: 'What is the max flow of the demo graph?',
+      options: ['14', '15', '24', '19'],
+      answer: 3,
+      explanation:
+        'Phase 1 pushes 4 + 6 + 4 = 14 and phase 2 pushes 5, for a total of 19 — the final flow per edge is [10, 9, 0, 4, 6, 9, 9, 5, 10].',
+    },
+  ],
+  // Johnson's Algorithm (Phase 31) — demo graph: 0->1:1, 0->2:4,
+  // 1->2:-2, 1->3:2, 2->3:3, 3->0:1; h = [0,0,-2,0];
+  // reweighted [1,6,0,2,1,1]; true matrix rows [0,1,-1,2],
+  // [2,0,-2,1], [4,5,0,3], [1,2,0,0]; 21 steps.
+  "Johnson's Algorithm": [
+    {
+      question: "Why does Johnson's algorithm reweight the edges?",
+      options: [
+        'To remove negative cycles',
+        'So Dijkstra can run on graphs with negative edges',
+        'To make all edges weight 1',
+        'To find the shortest path tree',
+      ],
+      answer: 1,
+      explanation:
+        'Dijkstra needs non-negative weights. The potentials h from Bellman-Ford shift every edge to w\u2032 = w + h[u] − h[v] ≥ 0 while preserving shortest paths.',
+    },
+    {
+      question: 'What is h for the demo graph?',
+      options: [
+        '[0, 1, -1, 2]',
+        '[0, 0, 0, 0]',
+        '[0, 0, -2, 0]',
+        '[1, 0, -2, 0]',
+      ],
+      answer: 2,
+      explanation:
+        'Bellman-Ford from the added node q (0-edges to all) relaxes only 1→2 (−2) in round 1; round 2 changes nothing. h = [0, 0, −2, 0].',
+    },
+    {
+      question: 'What is the reweighted weight of edge 0→2?',
+      options: ['6', '4', '2', '0'],
+      answer: 0,
+      explanation:
+        "w\u2032 = w + h[0] − h[2] = 4 + 0 − (−2) = 6.",
+    },
+    {
+      question: 'What is the true shortest distance from 0 to 2?',
+      options: ['4', '1', '6', '-1'],
+      answer: 3,
+      explanation:
+        'The direct edge costs 4, but 0→1→2 costs 1 + (−2) = −1. The reweighted distance is 1; converting back, 1 − h[0] + h[2] = 1 − 0 − 2 = −1.',
+    },
+    {
+      question: 'What happens if the graph has a negative cycle?',
+      options: [
+        "Johnson's stops with 'Negative cycle detected'",
+        'Dijkstra returns wrong distances silently',
+        'Bellman-Ford runs forever',
+        'The reweighted edges become negative',
+      ],
+      answer: 0,
+      explanation:
+        'Bellman-Ford detects the cycle in its check pass (an edge still relaxable after V−1 rounds); shortest paths are undefined, so the algorithm stops.',
+    },
+  ],
+  // Stoer-Wagner Min Cut (Phase 31) — demo graph (undirected):
+  // 0-1:3, 0-2:2, 1-2:4, 1-3:2, 2-3:3; phase 1 A grows
+  // 0,1,2,3, cut 5; phase 2 merges {2,3}, cut 8; phase 3
+  // merges {1,2,3}, cut 5; min cut 5, partition {3}|{0,1,2};
+  // 11 steps.
+  'Stoer-Wagner Min Cut': [
+    {
+      question: "What does Stoer-Wagner's algorithm find?",
+      options: [
+        'The maximum flow',
+        'The shortest path',
+        'The minimum cut of an undirected graph',
+        'The minimum spanning tree',
+      ],
+      answer: 2,
+      explanation:
+        'It finds the smallest cut of the whole undirected graph — the cheapest set of edges whose removal disconnects it — with no source or sink.',
+    },
+    {
+      question: 'In phase 1 of the demo, in what order does A grow?',
+      options: ['0, 2, 1, 3', '0, 1, 2, 3', '0, 1, 3, 2', '0, 3, 2, 1'],
+      answer: 1,
+      explanation:
+        'Start 0; the most tightly joined vertex is 1 (weight 3), then 2 (2+4=6), then 3 (2+3=5).',
+    },
+    {
+      question:
+        'What is the phase 1 cut, and which vertex defines it?',
+      options: [
+        '8, defined by vertex 2',
+        '5, defined by vertex 2',
+        '5, defined by vertex 3',
+        '3, defined by vertex 1',
+      ],
+      answer: 2,
+      explanation:
+        'The last vertex added, 3, has weight 2+3=5 to the rest {0,1,2} — that is the phase cut.',
+    },
+    {
+      question: 'After phase 1, which vertices are merged?',
+      options: ['0 and 1', '2 and 3', '1 and 2', '1 and 3'],
+      answer: 1,
+      explanation:
+        'The last two vertices added to A are merged: 2 and 3 become one node {2,3} with summed edge weights (0–{2,3}: 2, 1–{2,3}: 6).',
+    },
+    {
+      question:
+        'What is the minimum cut, and what is the best partition?',
+      options: [
+        '8, {2, 3} | {0, 1}',
+        '5, {1, 2, 3} | {0}',
+        '3, {0} | {1, 2, 3}',
+        '5, {3} | {0, 1, 2}',
+      ],
+      answer: 3,
+      explanation:
+        'Phase cuts are 5, 8, 5 — the minimum is 5, first achieved in phase 1 with partition {3} | {0,1,2}.',
     },
   ],
 };

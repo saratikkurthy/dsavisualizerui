@@ -227,6 +227,20 @@ export const PROGRESS_MODULES = [
   { key: 'search2d', quizKey: 'Search a 2D Matrix', lectureKey: 'search2d', label: 'Search a 2D Matrix' },
   { key: 'setzeroes', quizKey: 'Set Matrix Zeroes', lectureKey: 'setzeroes', label: 'Set Matrix Zeroes' },
   { key: 'wordsearch', quizKey: 'Word Search', lectureKey: 'wordsearch', label: 'Word Search' },
+  // Phase 31: Dinic's, Johnson's and Stoer-Wagner (Graphs v3)
+  // plus Transpose, Diagonal Traverse and Maximal Square
+  // (matrices v3) — rows in My Progress, not Learning Path
+  // steps (same precedent as Fenwick in Phase 16).
+  // quizKey is the quiz bank key (the display-name convention
+  // every other bank follows); lectureKey is the lecture module
+  // key (lowercase id). The exam total (getExamTotal) is now
+  // 90 banks + 1 = 91, pass mark 73.
+  { key: 'dinic', quizKey: "Dinic's Max Flow", lectureKey: 'dinic', label: "Dinic's Max Flow" },
+  { key: 'johnson', quizKey: "Johnson's Algorithm", lectureKey: 'johnson', label: "Johnson's Algorithm" },
+  { key: 'stoerwagner', quizKey: 'Stoer-Wagner Min Cut', lectureKey: 'stoerwagner', label: 'Stoer-Wagner Min Cut' },
+  { key: 'transpose', quizKey: 'Transpose Matrix', lectureKey: 'transpose', label: 'Transpose Matrix' },
+  { key: 'diagonaltraverse', quizKey: 'Diagonal Traverse', lectureKey: 'diagonaltraverse', label: 'Diagonal Traverse' },
+  { key: 'maximalsquare', quizKey: 'Maximal Square', lectureKey: 'maximalsquare', label: 'Maximal Square' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from

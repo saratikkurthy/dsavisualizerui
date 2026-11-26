@@ -62,6 +62,10 @@ export const COMPLEXITY_DATA = {
     prim:          { label: "Prim's",        time: 'O((V+E) log V)', space: 'O(V)', note: 'O(V²) with a plain array.' },
     kruskal:       { label: "Kruskal's",     time: 'O(E log E)', space: 'O(V)' },
     boruvka:       { label: "Boruvka's",     time: 'O(E log V)', space: 'O(V)', note: 'Each phase at least halves the components, so there are O(log V) phases. The demo finishes in 2 phases.' },
+    // Phase 31 — Graphs v3.
+    dinic:         { label: "Dinic's",       time: 'O(V²·E)', space: 'O(V + E)', note: 'One blocking flow per level graph; O(V) phases. The demo finishes in 2 phases with max flow 19.' },
+    johnson:       { label: "Johnson's",     time: 'O(V·E log V)', space: 'O(V + E)', note: 'Bellman-Ford once for the potentials, then one Dijkstra per source. The demo reweights 6 edges and runs 4 Dijkstras.' },
+    stoerwagner:   { label: 'Stoer-Wagner',  time: 'O(V·E + V² log V)', space: 'O(V + E)', note: 'V−1 phases; each grows A once. The demo cuts are 5, 8, 5 — minimum 5.' },
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
@@ -153,6 +157,10 @@ export const COMPLEXITY_DATA = {
     search2d:     { label: 'Search a 2D Matrix', time: 'O(log(m·n))', space: 'O(1)', note: 'The rows are sorted end to end, so the whole matrix is one flat sorted list; binary search probes (0,11,5,11), (0,4,2,5), (0,1,0,1), (1,1,1,3) and finds 3 at (0,1) in 4 probes.' },
     setzeroes:    { label: 'Set Matrix Zeroes', time: 'O(m·n)', space: 'O(1)', note: 'The first row and column record which rows and columns hold a zero; the demo zero at (1,1) marks (0,1) and (1,0), then zeroes row 1 and column 1.' },
     wordsearch:   { label: 'Word Search', time: 'O(m·n·3^L)', space: 'O(L)', note: 'DFS from the first letter, neighbours up, right, down, left; the demo finds "ABCCED" along (0,0),(0,1),(0,2),(1,2),(2,2),(2,1) with 3 dead ends.' },
+    // Phase 31: matrices v3 — merged into the existing matrix group.
+    transpose:    { label: 'Transpose Matrix', time: 'O(m·n)', space: 'O(m·n)', note: 'Each cell moves once, (r,c) to (c,r); the demo 2×3 "1,2,3;4,5,6" becomes 3×2 [[1,4],[2,5],[3,6]] in 6 copies.' },
+    diagonaltraverse: { label: 'Diagonal Traverse', time: 'O(m·n)', space: 'O(1)', note: 'One visit per cell, alternating up-right and down-left and bouncing off the edges; the demo 3×3 traverses as [1,2,4,7,5,3,6,8,9].' },
+    maximalsquare: { label: 'Maximal Square', time: 'O(m·n)', space: 'O(m·n)', note: 'dp[i][j] = 1 + min of the three neighbours above, left, and diagonal when the cell is 1, else 0; the demo 4×5 has max side 2, area 4, top-left (1,2).' },
   },
   // Phase 23: spatial indexes (Track A). Track B adds
   // spatial.tsp to this group.
