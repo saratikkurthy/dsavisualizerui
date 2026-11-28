@@ -2,34 +2,42 @@
 // Phase 31: one distinct icon per tile (TileIcon), one-line
 // prose descriptors (DESCRIPTORS), single-row tab bar, and the
 // 6 new Phase 31 keys grouped (graphs +3, matrices +3).
+// Phase 32: 12 more keys grouped (graphs +4, matrices +4,
+// trees +4), each with its own icon and descriptor.
+// Phase 33: 12 more keys grouped (graphs +4, matrices +4,
+// dp +4), each with its own icon and descriptor.
 //
-// The old nav was one flat row of 97 buttons. The 103 MODULES
-// keys (App.jsx, order unchanged — 97 live + 6 Phase 31 keys
-// whose visualizers land with the rest of the phase) now live
+// The old nav was one flat row of 97 buttons. The 127 MODULES
+// keys (App.jsx, order unchanged — 115 through Phase 32 +
+// 12 Phase 33 keys) now live
 // in 12 tabs; each tab shows a tile grid for its group, and a
 // tile click runs the module through the same goToModule path
 // the old buttons used.
 //
-// GROUPING TABLE — every MODULES key in exactly one group (103 total).
-// Audit: sorting 1, searching 1, stacks 4, trees 7, graphs 19,
-// dp 1, strings 19, matrices 9, range 13, hashing 3, spatial 7,
-// study 19. 1+1+4+7+19+1+19+9+13+3+7+19 = 103.
+// GROUPING TABLE — every MODULES key in exactly one group (127 total).
+// Audit: sorting 1, searching 1, stacks 4, trees 11, graphs 27,
+// dp 5, strings 19, matrices 17, range 13, hashing 3, spatial 7,
+// study 19. 1+1+4+11+27+5+19+17+13+3+7+19 = 127.
 //   sorting:    sorting
 //   searching:  search
 //   stacks:     stack, queue, list, skiplist
-//   trees:      bst, btree, heap, avl, rbt, trie, suffixtrie
+//   trees:      bst, btree, heap, avl, rbt, trie, suffixtrie,
+//               lca, diameter, pathsum, subtreequeries
 //   graphs:     graph, prim, kruskal, boruvka, bidijkstra, ch, yen,
 //               traffic, tsp, scc, bridges, maxflow, hopcroftkarp,
 //               mincostflow, hungarian, pathfinding, dinic, johnson,
-//               stoerwagner
-//   dp:         dp
+//               stoerwagner, pushrelabel, arborescence, gomoryhu,
+//               eulerian, blossom, maxclique, graphcoloring,
+//               vertexcover
+//   dp:         dp, eggdrop, burstballoons, wordbreak, decodeways
 //   strings:    string, huffman, suffixarray, sam, samlcs, eertree,
 //               lcpkasai, ahocorasick, ahocorasick2, manacher, bwt,
 //               lz77, bitap, invertedindex, tfidf, pagerank, geohash,
 //               backtracking, sudoku
 //   matrices:   rotatematrix, spiralorder, matrixmult, search2d,
 //               setzeroes, wordsearch, transpose, diagonaltraverse,
-//               maximalsquare
+//               maximalsquare, islands, floodfill, matrix01, rotting,
+//               gameoflife, search2d2, kthsmallest, rowmedian
 //   range:      segmenttree, lazyseg, sqrtdecomp, sqrtdecomp2, mos,
 //               sparsetable, hld, centroid, persistentseg, pstkth,
 //               bit2d, implicittreap, cartesiantree
@@ -47,12 +55,12 @@
 // The old complexity line ("Time … · Space …" or "N
 // algorithms") is kept as the tile's hover tooltip so the
 // information is not lost. Counts in study descriptors are
-// the Phase 31 targets (exam 91/73, lectures 490/89,
-// problems 232 — see PHASE31-DESIGN.md targets table).
+// the Phase 33 targets (exam 115/92, lectures 610/113,
+// problems 280 — see PHASE33-DESIGN.md counts table).
 //
 // Icons are inline SVG only (no icon library — npm install is
 // proxy-blocked here). GroupIcon (one per group) stays on the
-// tab bar only; TileIcon (one per module, 103 entries) renders
+// tab bar only; TileIcon (one per module, 127 entries) renders
 // on the tiles. Tile accents are theme variables (--group-<id>,
 // defined per theme in App.css :root and product.css) — no
 // hard-coded colours on tiles or tabs.
@@ -70,7 +78,7 @@ export const TOPIC_GROUPS = [
   {
     id: 'trees',
     label: 'Trees',
-    keys: ['bst', 'btree', 'heap', 'avl', 'rbt', 'trie', 'suffixtrie'],
+    keys: ['bst', 'btree', 'heap', 'avl', 'rbt', 'trie', 'suffixtrie', 'lca', 'diameter', 'pathsum', 'subtreequeries'],
   },
   {
     id: 'graphs',
@@ -95,9 +103,21 @@ export const TOPIC_GROUPS = [
       'dinic',
       'johnson',
       'stoerwagner',
+      'pushrelabel',
+      'arborescence',
+      'gomoryhu',
+      'eulerian',
+      'blossom',
+      'maxclique',
+      'graphcoloring',
+      'vertexcover',
     ],
   },
-  { id: 'dp', label: 'DP', keys: ['dp'] },
+  {
+    id: 'dp',
+    label: 'DP',
+    keys: ['dp', 'eggdrop', 'burstballoons', 'wordbreak', 'decodeways'],
+  },
   {
     id: 'strings',
     label: 'Strings',
@@ -136,6 +156,14 @@ export const TOPIC_GROUPS = [
       'transpose',
       'diagonaltraverse',
       'maximalsquare',
+      'islands',
+      'floodfill',
+      'matrix01',
+      'rotting',
+      'gameoflife',
+      'search2d2',
+      'kthsmallest',
+      'rowmedian',
     ],
   },
   {
@@ -213,8 +241,8 @@ export function groupOfModule(key) {
 // entry or their existing functional line; the 6 Phase 31
 // keys are grounded in the pinned demos in PHASE31-DESIGN.md
 // (their lectures land with the rest of the phase). Counts
-// are the Phase 31 targets (exam 91/73, lectures 490/89,
-// problems 232). Every line is non-empty and <= 90 chars.
+// are the Phase 33 targets (exam 115/92, lectures 610/113,
+// problems 280). Every line is non-empty and <= 90 chars.
 const DESCRIPTORS = {
   sorting: 'Puts data in order so searching, merging and ranking get faster',
   stack: 'Last in, first out: only the top is ever touched',
@@ -260,6 +288,10 @@ const DESCRIPTORS = {
   rbt: 'A BST kept balanced by five rules about red and black nodes',
   trie: 'A tree where each edge is a character — fast prefix search',
   suffixtrie: 'Every suffix of a word in one trie',
+  lca: 'The first node where two root paths meet',
+  diameter: 'The longest shortest path between any two nodes',
+  pathsum: 'Root-to-leaf paths that add up to a target',
+  subtreequeries: 'Every subtree summed bottom-up in one pass',
   string: 'Finds where a pattern occurs inside a text',
   huffman: 'Shorter codes for frequent characters — optimal compression',
   suffixarray: 'All suffixes sorted: the index behind fast text search',
@@ -285,6 +317,10 @@ const DESCRIPTORS = {
   linesweep: 'A vertical line sweeps the plane to find intersections',
   voronoi: 'One cell per site: every point goes to its nearest site',
   dp: 'Solves big problems from overlapping smaller ones',
+  eggdrop: 'Fewest drops to find the critical floor with K eggs',
+  burstballoons: 'Burst balloons in the order that earns the most coins',
+  wordbreak: 'Cuts a string into dictionary words, if it can',
+  decodeways: 'Counts the letter decodings of a digit string',
   rotatematrix: 'Rotates a square matrix 90° clockwise, in place',
   spiralorder: 'Reads a matrix in spiral order, top-right-bottom-left',
   matrixmult: 'Each cell is the dot product of a row and a column',
@@ -297,7 +333,7 @@ const DESCRIPTORS = {
   quiz: 'Practice rounds across every topic',
   focus: 'Quiz rounds on your weakest banks',
   challenge: 'Sprint and mock-interview challenges',
-  exam: '91 questions · pass mark 73',
+  exam: '115 questions · pass mark 92',
   review: 'Revisit your missed questions',
   learningpath: 'A guided path through 17 modules in order',
   analytics: 'Your usage trends and totals',
@@ -305,9 +341,9 @@ const DESCRIPTORS = {
   systemdesign: 'System design primer lectures',
   googlemaps: 'How Google Maps works · lectures',
   mapsscale: 'How Google Maps scales · lectures',
-  lectures: '490 slides · 89 topics',
+  lectures: '610 slides · 113 topics',
   flashcards: 'Flip cards for key concepts',
-  problems: '232 interview problems',
+  problems: '280 interview problems',
   notes: 'Your per-module notes',
   progress: 'Scores, streaks and mastery',
   cheatsheet: 'Printable one-page reference',
@@ -316,9 +352,25 @@ const DESCRIPTORS = {
   dinic: 'Maximum flow via level graphs and blocking flows',
   johnson: 'All-pairs shortest paths with negative edges, no negative cycle',
   stoerwagner: 'The cheapest cut splitting the graph in two',
+  pushrelabel: 'Maximum flow by flooding the network and draining excess downhill',
+  arborescence: 'Cheapest directed spanning tree from a root, cycles contracted away',
+  gomoryhu: 'One tree holding the minimum cut between every pair of vertices',
+  eulerian: 'Draw the whole graph without lifting the pen or retracing an edge',
+  blossom: 'Pairs up as many vertices as possible, shrinking odd cycles to one node',
+  maxclique: 'Finds the largest set of vertices all connected to each other',
+  graphcoloring: 'Colours vertices so neighbours never share a colour, highest degree first',
+  vertexcover: 'Fewest vertices touching every edge, within twice the optimum',
   transpose: 'Flips a matrix over its diagonal: rows become columns',
   diagonaltraverse: 'Reads a matrix in zigzag diagonals, up-right then down-left',
   maximalsquare: 'Finds the largest all-1 square in a binary matrix',
+  islands: 'Counts connected land masses in a binary grid',
+  floodfill: 'Repaints a connected region, like the paint bucket',
+  matrix01: 'Distance from every cell to its nearest zero',
+  rotting: 'Minutes for rot to spread to every fresh orange',
+  gameoflife: 'One generation of the Game of Life, cell by cell',
+  search2d2: 'Staircase search in a row-and-column sorted matrix',
+  kthsmallest: 'The kth smallest value, by binary search on the answer',
+  rowmedian: 'Median of a row-sorted matrix, by binary search on value',
 };
 
 function formatTime(time) {
@@ -612,6 +664,49 @@ export function TileIcon({ id }) {
           <path d="M19 15c-2 3-6 3-8 2" strokeDasharray="2 2" />
         </svg>
       );
+    case 'lca':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none" />
+          <circle cx="6" cy="12" r="1.8" />
+          <circle cx="18" cy="12" r="1.8" />
+          <circle cx="3.5" cy="20" r="1.8" />
+          <circle cx="20.5" cy="20" r="1.8" />
+          <path d="M10.8 6L7.2 10.2M13.2 6l3.6 4.2M5.2 13.7l-1 4.5M18.8 13.7l1 4.5" />
+        </svg>
+      );
+    case 'diameter':
+      return (
+        <svg {...common}>
+          <circle cx="4" cy="19" r="2" fill="currentColor" stroke="none" />
+          <circle cx="20" cy="19" r="2" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="6" r="2" />
+          <path d="M5.8 17.8L10.2 8.2M13.8 8.2l4.4 9.6" strokeWidth={3} />
+          <path d="M6 22h12" strokeDasharray="2 2" />
+        </svg>
+      );
+    case 'pathsum':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="4" r="1.8" />
+          <circle cx="6" cy="12" r="1.8" />
+          <circle cx="18" cy="12" r="1.8" />
+          <circle cx="6" cy="20" r="1.8" />
+          <path d="M11 5.5L7 10.5M6 13.8v4.4" strokeWidth={3} />
+          <path d="M13 5.5l4 5" />
+        </svg>
+      );
+    case 'subtreequeries':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="4" r="1.8" />
+          <circle cx="6" cy="12" r="1.8" />
+          <circle cx="18" cy="12" r="1.8" />
+          <circle cx="6" cy="20" r="1.8" />
+          <path d="M11 5.5L7 10.5M13 5.5l4 5M6 13.8v4.4" />
+          <rect x="2.5" y="9.5" width="7" height="13" rx="2" strokeDasharray="2.5 2" />
+        </svg>
+      );
     // Graphs
     case 'graph':
       return (
@@ -792,6 +887,88 @@ export function TileIcon({ id }) {
           <path d="M12 4v16" strokeDasharray="3 2" />
         </svg>
       );
+    case 'pushrelabel':
+      return (
+        <svg {...common}>
+          <path d="M6 20V10M12 20V14M18 20V17" />
+          <circle cx="6" cy="8" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="18" cy="15" r="2" />
+          <path d="M8 9.5l2 1.2M14 13.4l2 .9" />
+          <path d="M20.5 6v4M18.8 8.2L20.5 6l1.7 2.2" />
+        </svg>
+      );
+    case 'arborescence':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="5" r="2.2" />
+          <circle cx="6" cy="18" r="2.2" />
+          <circle cx="18" cy="18" r="2.2" />
+          <path d="M11 7.2L7 15.6M9.4 14.4L7 15.6L6.2 13.2" />
+          <path d="M13 7.2l4 8.4M14.6 14.4L17 15.6l.8-2.4" />
+        </svg>
+      );
+    case 'gomoryhu':
+      return (
+        <svg {...common}>
+          <circle cx="4.5" cy="16" r="2" />
+          <circle cx="9.5" cy="8" r="2" />
+          <circle cx="14.5" cy="16" r="2" />
+          <circle cx="19.5" cy="8" r="2" />
+          <path d="M6.2 14.6l1.6-4.8M11.2 9.4l1.6 4.8M16.2 14.6l1.6-4.8" />
+        </svg>
+      );
+    case 'eulerian':
+      return (
+        <svg {...common}>
+          <path d="M12 4a8 8 0 1 1-7.4 4.6" />
+          <path d="M2.8 5.4l1.8 3.2 3.2-1.6" />
+          <circle cx="12" cy="4" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="19.2" cy="15.5" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="6" cy="18.5" r="1.7" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'blossom':
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="7" r="2" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="12" cy="15.5" r="2" />
+          <path d="M9.8 6.4h4.4" strokeWidth={3} />
+          <path d="M9.2 8.8l1.6 4.6M14.8 8.8l-1.6 4.6" />
+          <path d="M12 17.5v3.5" />
+          <circle cx="12" cy="22.5" r="0.6" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'maxclique':
+      return (
+        <svg {...common}>
+          <circle cx="6.5" cy="6.5" r="2" />
+          <circle cx="17.5" cy="6.5" r="2" />
+          <circle cx="6.5" cy="17.5" r="2" />
+          <circle cx="17.5" cy="17.5" r="2" />
+          <path d="M8.5 6.5h7M6.5 8.5v7M17.5 8.5v7M8.5 17.5h7M8 8l8 8M16 8l-8 8" />
+        </svg>
+      );
+    case 'graphcoloring':
+      return (
+        <svg {...common}>
+          <circle cx="7" cy="8" r="2.4" fill="currentColor" stroke="none" />
+          <circle cx="17" cy="8" r="2.4" fill="currentColor" fillOpacity={0.55} stroke="none" />
+          <circle cx="12" cy="17" r="2.4" fill="currentColor" fillOpacity={0.25} stroke="none" />
+          <path d="M9.4 8h5.2M8.2 10.2l2.4 4.4M15.8 10.2l-2.4 4.4" />
+        </svg>
+      );
+    case 'vertexcover':
+      return (
+        <svg {...common}>
+          <path d="M5.8 12h3.4M11.2 12h3.4M16.6 12h2.6" />
+          <circle cx="4" cy="12" r="1.8" />
+          <circle cx="10.2" cy="12" r="1.8" fill="currentColor" stroke="none" />
+          <circle cx="15.6" cy="12" r="1.8" />
+          <circle cx="20.6" cy="12" r="1.8" fill="currentColor" stroke="none" />
+        </svg>
+      );
     // DP
     case 'dp':
       return (
@@ -799,6 +976,39 @@ export function TileIcon({ id }) {
           <rect x="4" y="4" width="16" height="16" rx="1" />
           <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
           <path d="M6.6 17.4h5.4V12h5.4" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'eggdrop':
+      return (
+        <svg {...common}>
+          <path d="M12 3c-4 0-7 7-7 12a7 7 0 0 0 14 0c0-5-3-12-7-12z" />
+          <path d="M5.5 13l3-1.5 2.5 2 2.5-2 3 1.5" />
+          <path d="M3 21h18" />
+        </svg>
+      );
+    case 'burstballoons':
+      return (
+        <svg {...common}>
+          <circle cx="9" cy="9" r="5" />
+          <path d="M9 14l-1 2.5h2L9 19" />
+          <path d="M17 4l.8 2M20.5 6.5l-2 .8M20 11l-2.2-.5M16 13.5l.5-2.2" />
+        </svg>
+      );
+    case 'wordbreak':
+      return (
+        <svg {...common}>
+          <rect x="3" y="7" width="7" height="10" rx="1" />
+          <rect x="14" y="7" width="7" height="10" rx="1" />
+          <path d="M12 4v16" strokeDasharray="2.5 2" />
+          <path d="M5.5 12h2M16.5 12h2" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'decodeways':
+      return (
+        <svg {...common}>
+          <text x="5" y="11" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">12</text>
+          <path d="M5 15h8M10.5 12.5L13 15l-2.5 2.5" />
+          <text x="15" y="21" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">AB</text>
         </svg>
       );
     // Strings
@@ -1028,6 +1238,75 @@ export function TileIcon({ id }) {
           <rect x="4" y="4" width="16" height="16" rx="1" />
           <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
           <rect x="9.3" y="9.3" width="5.4" height="5.4" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'islands':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+          <rect x="4" y="4" width="5.3" height="5.3" strokeWidth={2.5} />
+          <rect x="14.7" y="14.7" width="5.3" height="5.3" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'floodfill':
+      return (
+        <svg {...common}>
+          <path d="M5 10h11l-1.4 9H6.4L5 10z" />
+          <path d="M5 10a5.5 5.5 0 0 1 11 0" />
+          <path d="M19.5 13.5c.9 1.2 1.4 2.1 1.4 3a1.5 1.5 0 1 1-3 0c0-.9.5-1.8 1.6-3z" />
+        </svg>
+      );
+    case 'matrix01':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <rect x="8" y="8" width="8" height="8" strokeDasharray="2.5 2" />
+          <circle cx="12" cy="12" r="1.6" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'rotting':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="13" r="7" />
+          <path d="M12 6c0-1.8 1.2-2.8 3-3" />
+          <circle cx="9.6" cy="11.6" r="1" />
+          <circle cx="14.2" cy="15" r="1" />
+        </svg>
+      );
+    case 'gameoflife':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+          <rect x="4" y="9.3" width="16" height="5.4" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'search2d2':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+          <path d="M17.3 6.7h-5.3v5.3h-5.3" strokeWidth={2.5} />
+          <circle cx="6.7" cy="12" r="1.4" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'kthsmallest':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+          <path d="M4 14.7h5.3V9.3h5.3V4" strokeWidth={2.5} />
+          <circle cx="6.7" cy="17.3" r="1.4" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'rowmedian':
+      return (
+        <svg {...common}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+          <circle cx="8" cy="7" r="1.4" />
+          <circle cx="12" cy="12" r="2.2" strokeWidth={2.5} />
+          <circle cx="16" cy="17" r="1.4" />
         </svg>
       );
     // Range Queries

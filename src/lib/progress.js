@@ -241,6 +241,53 @@ export const PROGRESS_MODULES = [
   { key: 'transpose', quizKey: 'Transpose Matrix', lectureKey: 'transpose', label: 'Transpose Matrix' },
   { key: 'diagonaltraverse', quizKey: 'Diagonal Traverse', lectureKey: 'diagonaltraverse', label: 'Diagonal Traverse' },
   { key: 'maximalsquare', quizKey: 'Maximal Square', lectureKey: 'maximalsquare', label: 'Maximal Square' },
+  // Phase 32: Push-Relabel, Edmonds' Arborescence,
+  // Gomory-Hu and Eulerian Path (Graphs v4) plus Number
+  // of Islands, Flood Fill, 01 Matrix and Rotting Oranges
+  // (matrices v4) plus LCA, Tree Diameter, Path Sum and
+  // Subtree Queries (tree queries) — rows in My Progress,
+  // not Learning Path steps (same precedent as Fenwick in
+  // Phase 16). quizKey is the quiz bank key (the
+  // display-name convention every other bank follows);
+  // lectureKey is the lecture module key (lowercase id).
+  // The exam total (getExamTotal) is now 102 banks + 1 =
+  // 103, pass mark 83.
+  { key: 'pushrelabel', quizKey: 'Push-Relabel Max Flow', lectureKey: 'pushrelabel', label: 'Push-Relabel Max Flow' },
+  { key: 'arborescence', quizKey: "Edmonds' Arborescence", lectureKey: 'arborescence', label: "Edmonds' Arborescence" },
+  { key: 'gomoryhu', quizKey: 'Gomory-Hu Tree', lectureKey: 'gomoryhu', label: 'Gomory-Hu Tree' },
+  { key: 'eulerian', quizKey: 'Eulerian Path', lectureKey: 'eulerian', label: 'Eulerian Path' },
+  { key: 'islands', quizKey: 'Number of Islands', lectureKey: 'islands', label: 'Number of Islands' },
+  { key: 'floodfill', quizKey: 'Flood Fill', lectureKey: 'floodfill', label: 'Flood Fill' },
+  { key: 'matrix01', quizKey: '01 Matrix', lectureKey: 'matrix01', label: '01 Matrix' },
+  { key: 'rotting', quizKey: 'Rotting Oranges', lectureKey: 'rotting', label: 'Rotting Oranges' },
+  { key: 'lca', quizKey: 'Lowest Common Ancestor', lectureKey: 'lca', label: 'Lowest Common Ancestor' },
+  { key: 'diameter', quizKey: 'Tree Diameter', lectureKey: 'diameter', label: 'Tree Diameter' },
+  { key: 'pathsum', quizKey: 'Path Sum', lectureKey: 'pathsum', label: 'Path Sum' },
+  { key: 'subtreequeries', quizKey: 'Subtree Queries', lectureKey: 'subtreequeries', label: 'Subtree Queries' },
+  // Phase 33: Edmonds' Blossom Matching, Maximum Clique,
+  // Graph Coloring and Minimum Vertex Cover (Graphs v5)
+  // plus Game of Life, Search a 2D Matrix II, Kth
+  // Smallest in a Sorted Matrix and Median in a Row-Wise
+  // Sorted Matrix (matrices v5) plus Egg Drop, Burst
+  // Balloons, Word Break and Decode Ways (DP v2) — rows
+  // in My Progress, not Learning Path steps (same
+  // precedent as Fenwick in Phase 16). quizKey is the
+  // quiz bank key (the display-name convention every
+  // other bank follows); lectureKey is the lecture module
+  // key (lowercase id). The exam total (getExamTotal) is
+  // now 114 banks + 1 = 115, pass mark 92.
+  { key: 'blossom', quizKey: "Edmonds' Blossom Matching", lectureKey: 'blossom', label: "Edmonds' Blossom Matching" },
+  { key: 'maxclique', quizKey: 'Maximum Clique', lectureKey: 'maxclique', label: 'Maximum Clique' },
+  { key: 'graphcoloring', quizKey: 'Graph Coloring', lectureKey: 'graphcoloring', label: 'Graph Coloring' },
+  { key: 'vertexcover', quizKey: 'Minimum Vertex Cover', lectureKey: 'vertexcover', label: 'Minimum Vertex Cover' },
+  { key: 'gameoflife', quizKey: 'Game of Life', lectureKey: 'gameoflife', label: 'Game of Life' },
+  { key: 'search2d2', quizKey: 'Search a 2D Matrix II', lectureKey: 'search2d2', label: 'Search a 2D Matrix II' },
+  { key: 'kthsmallest', quizKey: 'Kth Smallest in a Sorted Matrix', lectureKey: 'kthsmallest', label: 'Kth Smallest in a Sorted Matrix' },
+  { key: 'rowmedian', quizKey: 'Median in a Row-Wise Sorted Matrix', lectureKey: 'rowmedian', label: 'Median in a Row-Wise Sorted Matrix' },
+  { key: 'eggdrop', quizKey: 'Egg Drop', lectureKey: 'eggdrop', label: 'Egg Drop' },
+  { key: 'burstballoons', quizKey: 'Burst Balloons', lectureKey: 'burstballoons', label: 'Burst Balloons' },
+  { key: 'wordbreak', quizKey: 'Word Break', lectureKey: 'wordbreak', label: 'Word Break' },
+  { key: 'decodeways', quizKey: 'Decode Ways', lectureKey: 'decodeways', label: 'Decode Ways' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from

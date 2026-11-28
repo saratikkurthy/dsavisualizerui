@@ -5337,6 +5337,1364 @@ export const LECTURE_DATA = {
       },
     ],
   },
+
+  // Push-Relabel Max Flow (Phase 32) — module key
+  // 'pushrelabel'; the Dinic network: max flow 19 in 22
+  // steps (13 pushes, 7 relabels), final heights
+  // [6,3,7,1,2,0].
+  pushrelabel: {
+    title: 'Push-Relabel Max Flow',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Push-relabel finds the same maximum flow as Edmonds-Karp or Dinic, but without augmenting paths. Instead of sending flow along complete s-t paths, it lets flow pool at intermediate nodes as excess and pushes it downhill one edge at a time, guided by height labels. The demo is the Dinic network — max flow 19 — solved a completely different way.',
+        bullets: [
+          'No augmenting paths — flow moves one edge at a time.',
+          'Excess = inflow − outflow at a node.',
+          'Same answer as Dinic: 19.',
+        ],
+        tryIt: { module: 'pushrelabel', input: '0-1:10,0-2:10,1-2:2,1-3:4,1-4:8,2-4:9,3-5:10,4-3:6,4-5:10' },
+      },
+      {
+        title: 'Heights and initialization',
+        body: 'Every node gets a height h; the source starts at h = n (6 in the demo) and everyone else at 0. Initialization saturates every edge out of the source: 0→1 and 0→2 both carry their full capacity 10, so nodes 1 and 2 each hold 10 units of excess. Flow may only be pushed along admissible edges — those with h[u] == h[v] + 1.',
+        bullets: [
+          'Source height = n = 6; others 0.',
+          'Saturate all source edges first.',
+          'Push only when h[u] == h[v] + 1.',
+        ],
+      },
+      {
+        title: 'Push and relabel',
+        body: 'A node with excess is discharged: scan its residual edges and push along the first admissible one, moving min(excess, residual capacity). If no edge is admissible, relabel: raise h[u] to 1 + the minimum height among its residual neighbours, which makes at least one edge admissible. Node 1 relabels to 1 first, then pushes 2 units to node 2 — the trace shows 13 pushes and 7 relabels in all.',
+        bullets: [
+          'Push: move flow along an admissible edge.',
+          'Relabel: h[u] = 1 + min neighbour height.',
+          'Demo: 13 pushes, 7 relabels.',
+        ],
+        tryIt: { module: 'pushrelabel', input: '0-1:10,0-2:10,1-2:2,1-3:4,1-4:8,2-4:9,3-5:10,4-3:6,4-5:10' },
+      },
+      {
+        title: 'The finish',
+        body: 'The algorithm ends when no node except the source and sink holds excess — everything has drained into the sink or flowed back to the source. Final heights are [6, 3, 7, 1, 2, 0]: node 2 ends at height 7, above the source, because its leftover excess had to climb back. Final flow [10,9,0,4,6,9,9,5,10] matches Dinic exactly: 19 units.',
+        bullets: [
+          'Done when only s and t hold excess.',
+          'Final heights [6, 3, 7, 1, 2, 0].',
+          'Flow 19 — same as Dinic.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Generic push-relabel runs in O(V²·E), and the FIFO discharge variant in O(V³) — faster in practice than augmenting-path methods on dense networks, which is why push-relabel variants power serious max-flow solvers. The height labels are the whole idea: they turn a global path problem into local push/relabel decisions.',
+        bullets: [
+          'O(V²·E) generic, O(V³) FIFO.',
+          'Local decisions, no path search.',
+          'The workhorse of practical max-flow solvers.',
+        ],
+      },
+    ],
+  },
+
+  // Edmonds' Arborescence (Phase 32) — module key
+  // 'arborescence'; demo edges (0,1,10),(1,2,1),(2,1,1),
+  // (2,3,5),(3,2,4),(0,3,8),(1,3,3), root 0: chosen
+  // [2,4,5], total 13, 9 steps.
+  arborescence: {
+    title: "Edmonds' Arborescence",
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A minimum arborescence is the directed version of a minimum spanning tree: the cheapest set of edges that reaches every node from a root, with exactly one incoming edge per non-root node. Kruskal and Prim do not work on directed graphs — picking the cheapest incoming edge per node can create a cycle that never touches the root. Edmonds’ algorithm (Chu-Liu/Edmonds) fixes exactly that.',
+        bullets: [
+          'Directed spanning tree from a root.',
+          'One incoming edge per non-root node.',
+          'Naive picks can form a rootless cycle.',
+        ],
+        tryIt: { module: 'arborescence', input: '0-1:10,1-2:1,2-1:1,2-3:5,3-2:4,0-3:8,1-3:3' },
+      },
+      {
+        title: 'Pick, then contract cycles',
+        body: 'First pass: every non-root node picks its cheapest incoming edge. In the demo, 1 picks 2→1 (1), 2 picks 1→2 (1) and 3 picks 1→3 (3). The picks for 1 and 2 point at each other — a cycle — so {1, 2} is contracted into a single supernode and the algorithm recurses on the smaller graph.',
+        bullets: [
+          'Pick cheapest incoming edge per node.',
+          'Demo picks: 1←2, 2←1, 3←1.',
+          'Cycle {1, 2} contracts into one node.',
+        ],
+      },
+      {
+        title: 'Adjusted costs',
+        body: 'Edges entering a contracted cycle get an adjusted cost: w minus the cost of the edge already selected into the node they enter, because entering there replaces that selected edge. Into {1, 2} the candidates are 0→1 (10 − 1 = 9) and 3→2 (4 − 1 = 3), so 3→2 wins. The recursion then finds another cycle {3, {1, 2}} and contracts again; the cheapest entry from the root is 0→3 at adjusted 8 − 3 = 5.',
+        bullets: [
+          'Adjusted cost = w − selected edge into the entry node.',
+          'Best into {1, 2}: 3→2 at adjusted 3.',
+          'Second cycle {3, {1, 2}}; entry 0→3 at adjusted 5.',
+        ],
+        tryIt: { module: 'arborescence', input: '0-1:10,1-2:1,2-1:1,2-3:5,3-2:4,0-3:8,1-3:3' },
+      },
+      {
+        title: 'Expanding back',
+        body: 'Expansion unwinds the contractions: the edge chosen to enter a cycle stays, and the previously selected edge into that same node is dropped, breaking the cycle. Expanding {3, {1, 2}} keeps 3→2 and drops 1→3; expanding {1, 2} keeps 2→1. The final arborescence is 0→3 (8), 3→2 (4), 2→1 (1) — total 13, the brute-force optimum.',
+        bullets: [
+          'Entry edge stays; the edge it replaces drops.',
+          'Final: 0→3, 3→2, 2→1.',
+          'Total weight 13.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The simple implementation runs in O(V·E) — at most V contraction levels, each scanning all edges — and heap-based versions reach O(E log V). Minimum arborescences appear in network design, dependency resolution and compiler optimizations wherever directed reachability from a root must be bought as cheaply as possible.',
+        bullets: [
+          'O(V·E) simple, O(E log V) with heaps.',
+          'Directed MST for rooted reachability.',
+          'Used in network design and compilers.',
+        ],
+      },
+    ],
+  },
+
+  // Gomory-Hu Tree (Phase 32) — module key 'gomoryhu';
+  // demo is the Stoer-Wagner graph: tree (0,1,5), (1,2,8),
+  // (2,3,5) from 3 cuts, 5 steps.
+  gomoryhu: {
+    title: 'Gomory-Hu Tree',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'There are n(n−1)/2 pairs of vertices, and each pair has its own minimum cut. Computing every pair separately would take that many max-flow runs. A Gomory-Hu tree is a single weighted tree on the same vertices that encodes all of them: the min cut between any two vertices is the lightest edge on their tree path.',
+        bullets: [
+          'All pairwise min cuts in one tree.',
+          'Min s-t cut = lightest edge on the s-t path.',
+          'Built from only n − 1 cuts.',
+        ],
+        tryIt: { module: 'gomoryhu', input: '0-1:3,0-2:2,1-2:4,1-3:2,2-3:3' },
+      },
+      {
+        title: 'Split one component at a time',
+        body: 'Start with all vertices in one component. Pick a component with at least two vertices, take its two smallest members s and t, contract every other component into supernodes, and compute the min s-t cut with max flow. The component splits along the cut, and a tree edge joins the two halves with weight equal to the cut value.',
+        bullets: [
+          'One component → split by a min s-t cut.',
+          'Other components contract to supernodes.',
+          'Tree edge weight = cut value.',
+        ],
+      },
+      {
+        title: 'The demo cuts',
+        body: 'First cut: s=0, t=1 gives 5 with S={0}, so {0} splits off and tree edge (0,1,5) appears. Next, in {1,2,3} with {0} contracted, s=1, t=2 gives 8 — the partition {0,1} | {2,3} — splitting off {1} with edge (1,2,8). Last, s=2, t=3 gives 5, splitting {2} from {3} with edge (2,3,5).',
+        bullets: [
+          '(0,1) cut 5, S={0}.',
+          '(1,2) cut 8, partition {0,1} | {2,3}.',
+          '(2,3) cut 5, S={2}.',
+        ],
+        tryIt: { module: 'gomoryhu', input: '0-1:3,0-2:2,1-2:4,1-3:2,2-3:3' },
+      },
+      {
+        title: 'Reading answers off the tree',
+        body: 'The finished tree is (0,1,5), (1,2,8), (2,3,5) — a path. Min cut between 0 and 3: lightest edge on 0-1-2-3 is 5. Between 1 and 3: min(8, 5) = 5. Between 0 and 2: min(5, 8) = 5. The global minimum cut of the whole graph is the lightest tree edge, 5 — the same answer Stoer-Wagner gives.',
+        bullets: [
+          'Tree: (0,1,5), (1,2,8), (2,3,5).',
+          'Any pair: lightest edge on their path.',
+          'Global min cut = lightest tree edge = 5.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The cost is n − 1 max-flow computations — with Edmonds-Karp that is O(n · V·E²), and faster flows make it practical on medium graphs. Gomory-Hu trees are the standard tool when a network’s pairwise vulnerabilities all matter at once, e.g. reliability analysis and clustering by cut strength.',
+        bullets: [
+          'n − 1 max-flow computations.',
+          'All-pairs min cuts from one tree.',
+          'Network reliability and cut-based clustering.',
+        ],
+      },
+    ],
+  },
+
+  // Eulerian Path (Phase 32) — module key 'eulerian';
+  // demo edges (0,1),(1,2),(2,0),(2,3),(3,4),(4,2):
+  // degrees 2,2,4,2,2, circuit [0,1,2,3,4,2,0], 8 steps.
+  eulerian: {
+    title: 'Eulerian Path',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'An Eulerian trail uses every edge of a graph exactly once; if it also returns to its start it is a circuit. Euler’s 1736 Königsberg analysis gave the condition: a connected graph has an Eulerian circuit iff every vertex has even degree, and an Eulerian trail iff exactly two vertices have odd degree. The demo graph has degrees 2, 2, 4, 2, 2 — all even, so a circuit exists.',
+        bullets: [
+          'Use every edge exactly once.',
+          'Circuit: 0 odd-degree vertices.',
+          'Trail: exactly 2 odd-degree vertices.',
+        ],
+        tryIt: { module: 'eulerian', input: '0-1,1-2,2-0,2-3,3-4,4-2' },
+      },
+      {
+        title: 'Hierholzer: walk until stuck',
+        body: 'Hierholzer’s algorithm walks from the start vertex along unused edges, deleting each edge as it is traversed. In the demo the walk goes 0→1, 1→2, 2→0 — and at 0 there are no unused edges left, even though edges remain elsewhere. Getting stuck is expected; the stack remembers how to splice the detour in.',
+        bullets: [
+          'Walk along unused edges; delete as you go.',
+          'Demo walk: 0→1→2→0, then stuck.',
+          'The stack holds the unfinished route.',
+        ],
+      },
+      {
+        title: 'Pop and splice',
+        body: 'When stuck, pop the vertex onto the circuit and continue from the new stack top. From 2 the walk resumes: 2→3, 3→4, 4→2, and now every edge is used. Popping the rest of the stack in reverse order splices the two loops into one circuit: [0, 1, 2, 3, 4, 2, 0].',
+        bullets: [
+          'Stuck → pop the vertex to the circuit.',
+          'Resume from the stack top: 2→3→4→2.',
+          'Circuit: [0,1,2,3,4,2,0].',
+        ],
+        tryIt: { module: 'eulerian', input: '0-1,1-2,2-0,2-3,3-4,4-2' },
+      },
+      {
+        title: 'Why the splicing works',
+        body: 'Because every vertex has even degree, whenever the walk enters a vertex on an unused edge there is always another unused edge to leave by — except at the start. So the walk can only get stuck at the start of the current loop, and every loop it closes can be spliced into the circuit at the vertex where it began. That is the whole proof, and the whole algorithm.',
+        bullets: [
+          'Even degree: enter ⇒ can leave.',
+          'Loops close only at their start vertex.',
+          'Splice each loop into the circuit.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Hierholzer runs in O(V + E): each edge is traversed and removed once. Eulerian trails model route-inspection problems — snowplows, mail delivery, circuit-board drilling, genome assembly (de Bruijn graphs) — anywhere a route must cover every connection exactly once.',
+        bullets: [
+          'O(V + E).',
+          'Route inspection and delivery routes.',
+          'Genome assembly via de Bruijn graphs.',
+        ],
+      },
+    ],
+  },
+
+  // Number of Islands (Phase 32) — module key 'islands';
+  // demo 4×5 "1,1,0,0,0;1,1,0,0,1;0,0,0,1,1;0,0,0,0,0":
+  // 2 islands, 7 land cells, 9 steps.
+  islands: {
+    title: 'Number of Islands',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a grid of 1s (land) and 0s (water), count the islands: connected groups of land cells, where connection means up, right, down or left — diagonals do not count. The demo is a 4×5 grid with a 2×2 block of land in the top-left and three more land cells on the right.',
+        bullets: [
+          'Land = 1, water = 0.',
+          'Connected = 4-directional only.',
+          'Demo: a 2×2 block plus 3 cells on the right.',
+        ],
+        tryIt: { module: 'islands', input: '1,1,0,0,0;1,1,0,0,1;0,0,0,1,1;0,0,0,0,0' },
+      },
+      {
+        title: 'One DFS per island',
+        body: 'Scan the grid row by row. Every time an unvisited land cell appears, it must belong to a new island: count one, then DFS from it to flood the whole island, marking cells visited so they are never counted twice. The first DFS starts at (0,0) and visits (0,0), (0,1), (1,1), (1,0) in the pinned neighbour order.',
+        bullets: [
+          'Unvisited land ⇒ new island.',
+          'DFS floods and marks the whole island.',
+          'Island 1: (0,0), (0,1), (1,1), (1,0).',
+        ],
+      },
+      {
+        title: 'The second island',
+        body: 'The scan continues past water and visited cells until (1,4), still unvisited land — island 2. Its DFS visits (1,4), (2,4), (2,3). No more unvisited land remains, so the answer is 2 islands covering 7 land cells in total.',
+        bullets: [
+          'Island 2 starts at (1,4).',
+          'Visits (1,4), (2,4), (2,3).',
+          'Answer: 2 islands, 7 land cells.',
+        ],
+        tryIt: { module: 'islands', input: '1,1,0,0,0;1,1,0,0,1;0,0,0,1,1;0,0,0,0,0' },
+      },
+      {
+        title: 'DFS, BFS, or union-find',
+        body: 'The flood can be DFS, BFS, or union-find over land cells — all linear. The one thing that matters is marking cells when they are first seen, not when they are processed, so no cell is queued twice. Neighbour order (up, right, down, left here) changes the visit order but never the count.',
+        bullets: [
+          'DFS, BFS and union-find all work.',
+          'Mark on first sight, not on processing.',
+          'Neighbour order changes order, not the count.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The scan plus floods touch each cell a constant number of times: O(m·n) time, O(m·n) worst-case space for the recursion or queue. Connected-component counting on grids is the backbone of image segmentation, flood-fill tools, and map analysis — anywhere regions must be separated.',
+        bullets: [
+          'O(m·n) time.',
+          'Connected components on a grid.',
+          'Image segmentation and map analysis.',
+        ],
+      },
+    ],
+  },
+
+  // Flood Fill (Phase 32) — module key 'floodfill'; demo
+  // 3×4 "1,1,1,1;1,1,0,1;1,0,1,1", start (1,1), color 2:
+  // 10 fills, 12 steps.
+  floodfill: {
+    title: 'Flood Fill',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Flood fill is the paint-bucket tool: starting from one cell, recolor its whole connected region — every cell reachable through cells of the same original color — to a new color. The demo starts at (1,1) in a 3×4 grid of 1s with two 0s, and fills with color 2.',
+        bullets: [
+          'Recolor the connected same-color region.',
+          'Demo: start (1,1), new color 2.',
+          'Different colors are walls.',
+        ],
+        tryIt: { module: 'floodfill', input: '1,1,1,1;1,1,0,1;1,0,1,1' },
+      },
+      {
+        title: 'BFS from the start cell',
+        body: 'Breadth-first search spreads the fill in waves: (1,1) first, then its same-color neighbours (0,1) and (1,0), then (0,2), (0,0), (2,0), and so on. Each dequeued cell is recolored and its unvisited same-color neighbours join the queue. The two 0s at (1,2) and (2,1) never join — the fill flows around them.',
+        bullets: [
+          'BFS waves from the start cell.',
+          'Only original-color cells join the queue.',
+          'The 0s at (1,2) and (2,1) are walls.',
+        ],
+      },
+      {
+        title: 'The finished fill',
+        body: 'After 10 fills the grid is all 2s except the two 0s: [[2,2,2,2],[2,2,0,2],[2,0,2,2]]. The fill order — (1,1), (0,1), (1,0), (0,2), (0,0), (2,0), (0,3), (1,3), (2,3), (2,2) — is exactly BFS order with neighbours tried up, right, down, left.',
+        bullets: [
+          '10 of 12 cells recolored.',
+          'Result: all 2s except the two 0s.',
+          'Order = BFS, up/right/down/left.',
+        ],
+        tryIt: { module: 'floodfill', input: '1,1,1,1;1,1,0,1;1,0,1,1' },
+      },
+      {
+        title: 'Edge cases',
+        body: 'If the start cell already has the new color, the fill is a no-op — recoloring to the same color would loop forever without the visited check, so the algorithm returns immediately (the trace is build + final only). The visited set can be the grid itself: once a cell holds the new color it no longer matches the original, so it is never re-queued.',
+        bullets: [
+          'Start already new color ⇒ no-op.',
+          'Recolored cells stop matching — built-in visited.',
+          'No separate visited set needed.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Flood fill visits each region cell once: O(m·n) time and O(m·n) queue space in the worst case. It is the paint bucket in every image editor, and the same region-growing idea powers magic-wand selection, watershed segmentation, and territory control in games.',
+        bullets: [
+          'O(m·n) time.',
+          'The paint-bucket tool.',
+          'Region growing in image tools and games.',
+        ],
+      },
+    ],
+  },
+
+  // 01 Matrix (Phase 32) — module key 'matrix01'; demo
+  // 3×3 "0,0,0;0,1,0;1,1,1": distances
+  // [[0,0,0],[0,1,0],[1,2,1]], 6 steps.
+  matrix01: {
+    title: '01 Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a binary matrix, replace every 1 with its distance to the nearest 0 (Manhattan distance, moving up/right/down/left). The naive approach runs a BFS from every 1 — quadratic. The demo is 3×3: a row of 0s on top, 0s at (1,0) and (1,2), and 1s at (1,1) and the whole bottom row.',
+        bullets: [
+          'Each 1 → distance to nearest 0.',
+          'Naive: BFS per 1 — too slow.',
+          'Demo: five 0s, four 1s.',
+        ],
+        tryIt: { module: 'matrix01', input: '0,0,0;0,1,0;1,1,1' },
+      },
+      {
+        title: 'Multi-source BFS',
+        body: 'Seed one BFS queue with every 0 cell at distance 0, then expand in waves. Because all sources expand together, the first wave to reach a cell comes from its nearest 0 — the distance is correct the moment the cell is dequeued. In the demo, (1,1), (2,0) and (2,2) settle at distance 1, then (2,1) at distance 2.',
+        bullets: [
+          'All 0s are sources at distance 0.',
+          'First touch = nearest 0.',
+          'Settle order: (1,1), (2,0), (2,2), then (2,1).',
+        ],
+      },
+      {
+        title: 'The distance grid',
+        body: 'The result is [[0,0,0],[0,1,0],[1,2,1]]. The interesting cell is (2,1): its neighbours (1,1), (2,0), (2,2) are all 1s, so it is two steps from any 0 — it settles last, in the second wave. A cell with a 0 neighbour is always distance 1.',
+        bullets: [
+          'Distances [[0,0,0],[0,1,0],[1,2,1]].',
+          '(2,1) is the only distance-2 cell.',
+          '0-neighbour ⇒ distance 1.',
+        ],
+        tryIt: { module: 'matrix01', input: '0,0,0;0,1,0;1,1,1' },
+      },
+      {
+        title: 'Why one BFS beats many',
+        body: 'Running BFS from each 1 separately costs O((m·n)²) — every search re-walks the grid. Multi-source BFS is the same search with the sources merged: the waves interleave, but each cell is still settled exactly once, by whichever source reaches it first. Whenever a problem asks for distance to the nearest of many sources, this is the pattern.',
+        bullets: [
+          'Per-cell BFS: O((m·n)²).',
+          'Multi-source BFS: O(m·n).',
+          'Nearest-of-many ⇒ merge the sources.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'One queue pass gives O(m·n) time and O(m·n) space. Distance transforms like this one sit inside image processing (distance to background), robotics (distance to obstacles), and every grid problem with multiple starting points — including the rotting-oranges spread next door.',
+        bullets: [
+          'O(m·n) time and space.',
+          'Distance transforms in imaging.',
+          'Same pattern as Rotting Oranges.',
+        ],
+      },
+    ],
+  },
+
+  // Rotting Oranges (Phase 32) — module key 'rotting';
+  // demo 3×3 "2,1,1;1,1,0;0,1,1": 4 minutes, 8 steps.
+  rotting: {
+    title: 'Rotting Oranges',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A grid holds empty cells (0), fresh oranges (1) and rotten oranges (2). Every minute, each rotten orange rots its fresh neighbours. How many minutes until all oranges are rotten — or −1 if some fresh orange can never rot? The demo has one rotten orange at (0,0) and six fresh ones.',
+        bullets: [
+          '0 empty, 1 fresh, 2 rotten.',
+          'Rot spreads to fresh neighbours each minute.',
+          'Answer −1 if any fresh orange is unreachable.',
+        ],
+        tryIt: { module: 'rotting', input: '2,1,1;1,1,0;0,1,1' },
+      },
+      {
+        title: 'BFS layers are minutes',
+        body: 'Multi-source BFS seeded with every rotten orange expands in layers, and layer k is exactly the oranges that rot at minute k. Minute 1: (0,1) and (1,0). Minute 2: (0,2) and (1,1). Minute 3: (2,1). Minute 4: (2,2) — the farthest fresh orange from the source, so the answer is 4.',
+        bullets: [
+          'Layer k = minute k.',
+          'Minutes: 2, 2, 1, 1 oranges rot.',
+          'Answer: 4 minutes.',
+        ],
+      },
+      {
+        title: 'The empty cells',
+        body: 'Empty cells (0) are walls: rot cannot pass through them. In the demo the 0 at (1,2) forces the rot to detour through (1,1) to reach (2,1) and (2,2), which is why the bottom row takes until minutes 3 and 4. A fresh orange completely surrounded by empties would never rot — the −1 case.',
+        bullets: [
+          'Empty cells block the spread.',
+          'The 0 at (1,2) forces a detour.',
+          'Unreachable fresh orange ⇒ −1.',
+        ],
+        tryIt: { module: 'rotting', input: '2,1,1;1,1,0;0,1,1' },
+      },
+      {
+        title: 'Counting the minutes',
+        body: 'Two implementation details matter: process the queue level by level so the minute counter increments once per layer, and count fresh oranges up front — if any remain after BFS, return −1. The answer is the layer of the last orange rotted, which is the maximum BFS distance over all fresh oranges.',
+        bullets: [
+          'Process level by level; count minutes per layer.',
+          'Track remaining fresh oranges for the −1 case.',
+          'Answer = max distance to a fresh orange.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Each cell enters the queue once: O(m·n) time, O(m·n) space. The same multi-source BFS models infection spread, fire propagation, and signal coverage — any process that spreads one step per time unit from several starting points at once.',
+        bullets: [
+          'O(m·n) time.',
+          'Spread processes: infection, fire, signals.',
+          'Multi-source BFS, level by level.',
+        ],
+      },
+    ],
+  },
+
+  // Lowest Common Ancestor (Phase 32) — module key 'lca';
+  // demo tree (0,1),(0,2),(1,3),(1,4),(2,5),(2,6),(4,7):
+  // LCA(7,3) = 1, marked [7,4,1,0], climb [3,1], 8 steps.
+  lca: {
+    title: 'Lowest Common Ancestor',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'The lowest common ancestor (LCA) of two nodes is the deepest node that is an ancestor of both. In the demo tree (root 0; children 1,2; 1 has 3,4; 2 has 5,6; 4 has 7), the LCA of 7 and 3 is 1: both live in 1’s subtree, but in different branches below it.',
+        bullets: [
+          'Deepest shared ancestor of two nodes.',
+          'Demo: LCA(7, 3) = 1.',
+          'Root is 0; parent of 7 is 4.',
+        ],
+        tryIt: { module: 'lca', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Mark one root path',
+        body: 'Walk from the first node up to the root, marking every ancestor: 7, 4, 1, 0. The marked set is exactly the nodes that could be common ancestors — any common ancestor of 7 and 3 must be an ancestor of 7. Node 7 is at depth 3, so the mark phase takes 4 steps.',
+        bullets: [
+          'Mark ancestors of a: 7, 4, 1, 0.',
+          'Any common ancestor is in this set.',
+          'Depth of 7 is 3.',
+        ],
+      },
+      {
+        title: 'Climb the other path',
+        body: 'Now climb from the second node toward the root and stop at the first marked node: 3 is unmarked, its parent 1 is marked — so 1 is the LCA. The first marked node met on the climb is the deepest common ancestor, because the climb visits ancestors of 3 from deepest to shallowest.',
+        bullets: [
+          'Climb from b: 3 (unmarked), 1 (marked).',
+          'First marked node = LCA.',
+          'Climb goes deepest-first.',
+        ],
+        tryIt: { module: 'lca', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Other pairs',
+        body: 'The same method answers any pair: LCA(5, 6) = 2 (siblings), LCA(7, 5) = 0 (different halves of the tree), LCA(7, 4) = 4 (a node is its own ancestor, so an ancestor-descendant pair resolves to the ancestor). Marking the deeper node first keeps the climb short.',
+        bullets: [
+          'LCA(5, 6) = 2; LCA(7, 5) = 0.',
+          'Ancestor of the other ⇒ itself.',
+          'Mark the deeper node first.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Mark-and-climb costs O(height) per query — O(n) worst case on a skewed tree, O(log n) on a balanced one. Binary lifting preprocesses 2^k ancestors to answer in O(log n) on any tree. LCA underpins distance queries (dist = depth[a] + depth[b] − 2·depth[lca]), phylogenetics, and version-control merge bases.',
+        bullets: [
+          'O(height) per query.',
+          'Binary lifting: O(log n) guaranteed.',
+          'Distances, phylogenetics, merge bases.',
+        ],
+      },
+    ],
+  },
+
+  // Tree Diameter (Phase 32) — module key 'diameter';
+  // same demo tree: diameter 5 along [7,4,1,0,2,5],
+  // 18 steps.
+  diameter: {
+    title: 'Tree Diameter',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'The diameter of a tree is its longest shortest path — the maximum distance between any two nodes, measured in edges. The demo tree has 8 nodes; its diameter runs from leaf 7 up through 4, 1, 0, 2 down to leaf 5: 5 edges.',
+        bullets: [
+          'Longest path between any two nodes.',
+          'Demo: 7 → 4 → 1 → 0 → 2 → 5.',
+          'Diameter = 5 edges, 6 nodes.',
+        ],
+        tryIt: { module: 'diameter', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'First BFS: find one endpoint',
+        body: 'BFS from any node — the root 0 here — visits nodes in distance order: 0, 1, 2, 3, 4, 5, 6, 7. The farthest node, 7 at distance 3, is guaranteed to be one endpoint of some diameter. That is the key lemma: in a tree, a farthest node from an arbitrary start is always a diameter endpoint.',
+        bullets: [
+          'BFS from the root: farthest is 7.',
+          'Lemma: farthest from anywhere is an endpoint.',
+          'Phase 1: 8 visits.',
+        ],
+      },
+      {
+        title: 'Second BFS: the diameter',
+        body: 'BFS from 7 visits 7, 4, 1, 0, 3, 2, 5, 6 — the farthest node is 5 at distance 5. That distance is the diameter, and following the BFS parent pointers back from 5 to 7 reconstructs the path [7, 4, 1, 0, 2, 5].',
+        bullets: [
+          'BFS from 7: farthest is 5 at distance 5.',
+          'Parent pointers rebuild the path.',
+          'Path: [7, 4, 1, 0, 2, 5].',
+        ],
+        tryIt: { module: 'diameter', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Why the lemma holds',
+        body: 'Suppose the diameter endpoints are X and Y, and BFS from an arbitrary start s finds A farthest. If A were not X or Y, the path from s to A would have to cross the X-Y path somewhere; comparing distances along the tree shows A is at least as far from one of X, Y as the other endpoint is — so A, X, Y include a pair at diameter distance. Two BFS passes therefore always suffice.',
+        bullets: [
+          'Farthest-from-anywhere is an endpoint.',
+          'Proof by comparing paths through the tree.',
+          'Two BFS passes are enough.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Two linear traversals: O(n) time, O(n) space. Tree diameter is the worst-case latency of a tree network and the height-like measure behind tree DP problems; the two-BFS trick generalizes to weighted trees with Dijkstra in place of BFS.',
+        bullets: [
+          'O(n) time, O(n) space.',
+          'Worst-case latency of a tree network.',
+          'Weighted version: two Dijkstras.',
+        ],
+      },
+    ],
+  },
+
+  // Path Sum (Phase 32) — module key 'pathsum'; same demo
+  // tree, values [5,3,8,2,4,1,6,7], target 14: only
+  // 0→2→5 matches, 10 steps.
+  pathsum: {
+    title: 'Path Sum',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given node values and a target, find the root-to-leaf paths whose values sum to the target. The demo tree has values [5,3,8,2,4,1,6,7] by node id and target 14. Its four root-to-leaf paths sum to 10 (0→1→3), 19 (0→1→4→7), 14 (0→2→5) and 19 (0→2→6) — exactly one match.',
+        bullets: [
+          'Root-to-leaf paths summing to a target.',
+          'Demo target 14; path sums 10, 19, 14, 19.',
+          'One match: 0 → 2 → 5.',
+        ],
+        tryIt: { module: 'pathsum', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'DFS with a running sum',
+        body: 'Depth-first search carries the sum of the current root path. Visiting 0 gives 5; down to 1 gives 8; leaf 3 gives 10 — not 14, backtrack. Node 4 gives 12, leaf 7 gives 19 — no. The running sum is added on the way down and removed on the way back up, so it always equals the current path total.',
+        bullets: [
+          'Running sum = current root path total.',
+          'Add going down, remove backtracking.',
+          'Left subtree sums: 5, 8, 10, 12, 19.',
+        ],
+      },
+      {
+        title: 'The match',
+        body: 'In the right subtree the sums run 5 (node 0), 13 (node 2), then leaf 5 gives 5 + 8 + 1 = 14 — a match, and the path [0, 2, 5] is recorded. Leaf 6 gives 19. Only leaves are checked: a partial path that hits the target early does not count, because the path must end at a leaf.',
+        bullets: [
+          'Leaf 5: 5 + 8 + 1 = 14 — match.',
+          'Only leaves are checked.',
+          'Recorded path: [0, 2, 5].',
+        ],
+        tryIt: { module: 'pathsum', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Variants',
+        body: 'The same skeleton answers many variants: count the matching paths instead of listing them, allow paths that start anywhere (prefix sums on the root path, with a hash map of seen sums), or find the maximum root-to-leaf sum. The demo’s four leaf sums — 10, 19, 14, 19 — make the maximum 19.',
+        bullets: [
+          'Count matches instead of listing them.',
+          'Any-start paths: prefix sums + hash map.',
+          'Maximum root-to-leaf sum here: 19.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'One DFS visits every node once: O(n) time and O(height) stack space. Root-to-leaf path queries are the basic drill for tree recursion — the running-sum parameter is the same technique behind path-maximum, path-average, and root-to-leaf string problems.',
+        bullets: [
+          'O(n) time, O(height) space.',
+          'The running-sum recursion pattern.',
+          'Basis for many tree path problems.',
+        ],
+      },
+    ],
+  },
+
+  // Subtree Queries (Phase 32) — module key
+  // 'subtreequeries'; same demo tree, values
+  // [5,3,8,2,4,1,6,7]: sums [36,16,15,2,11,1,6,7],
+  // post-order [3,7,4,1,5,6,2,0], 10 steps.
+  subtreequeries: {
+    title: 'Subtree Queries',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Answer sum queries over subtrees: given node values, what is the total of the subtree rooted at any node? The demo tree has values [5,3,8,2,4,1,6,7]. Naively each query walks the whole subtree; one preprocessing pass makes every query O(1).',
+        bullets: [
+          'Sum of the subtree rooted at a node.',
+          'Demo values [5,3,8,2,4,1,6,7].',
+          'Preprocess once, answer in O(1).',
+        ],
+        tryIt: { module: 'subtreequeries', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Post-order accumulation',
+        body: 'A node’s subtree sum is its own value plus its children’s subtree sums — so children must be processed first: post-order. The demo finalizes in the order [3, 7, 4, 1, 5, 6, 2, 0]: leaves 3 (2) and 7 (7) first, then 4 = 4 + 7 = 11, then 1 = 3 + 2 + 11 = 16.',
+        bullets: [
+          'Subtree sum = value + children’s sums.',
+          'Post-order: [3, 7, 4, 1, 5, 6, 2, 0].',
+          'Node 4: 4 + 7 = 11; node 1: 16.',
+        ],
+      },
+      {
+        title: 'The full table',
+        body: 'Finishing the pass: 5 → 1, 6 → 6, 2 = 8 + 1 + 6 = 15, and the root 0 = 5 + 16 + 15 = 36 — the total of all values, as it must be. The complete table by node id is [36, 16, 15, 2, 11, 1, 6, 7], and any query is now one array lookup.',
+        bullets: [
+          'Sums: [36, 16, 15, 2, 11, 1, 6, 7].',
+          'Root sum = total of all values = 36.',
+          'Query = one lookup.',
+        ],
+        tryIt: { module: 'subtreequeries', input: '0-1;0-2;1-3;1-4;2-5;2-6;4-7' },
+      },
+      {
+        title: 'Beyond sums',
+        body: 'The same post-order pass computes subtree sizes, minimums, maximums, or counts of a value — any aggregate that combines children into the parent. For dynamic values, an Euler tour flattens each subtree into a contiguous range and a Fenwick tree answers sum queries in O(log n) with point updates.',
+        bullets: [
+          'Any child-combining aggregate works.',
+          'Sizes, min, max, counts — same pass.',
+          'Dynamic version: Euler tour + Fenwick.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(n) preprocessing, O(1) per query, O(n) space. Subtree aggregates are the workhorse of tree analytics — file-system sizes, org-chart rollups, and expression-tree evaluation are all this one post-order pass in different clothes.',
+        bullets: [
+          'O(n) build, O(1) per query.',
+          'File sizes, org rollups, expression trees.',
+          'One post-order pass.',
+        ],
+      },
+    ],
+  },
+
+  // Edmonds' Blossom Matching (Phase 33) — module key
+  // 'blossom'; demo: triangle 0-1-2 plus tail 0-3-4-5;
+  // maximum matching size 3 (edges 1-2, 0-3, 4-5),
+  // blossom {0,1,2} contracted; 6 steps.
+  blossom: {
+    title: "Edmonds' Blossom Matching",
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A matching is a set of edges no two of which share a vertex. In bipartite graphs, augmenting paths find the maximum matching — but general graphs contain odd cycles, and an odd cycle breaks the alternating-tree search: a vertex can be reached by both an even and an odd alternating path. Edmonds\' blossom algorithm (1965) fixes exactly that. The demo is a triangle 0-1-2 with a tail 0-3-4-5; the maximum matching has size 3.',
+        bullets: [
+          'Matching: edges with no shared vertices.',
+          'Odd cycles break bipartite matching.',
+          'Demo answer: 3 edges — 1-2, 0-3, 4-5.',
+        ],
+        tryIt: { module: 'blossom', input: '0-1,1-2,2-0,0-3,3-4,4-5' },
+      },
+      {
+        title: 'Alternating trees and augmenting',
+        body: 'From each free (unmatched) vertex, grow an alternating tree: edges alternate between unmatched and matched. If the tree reaches another free vertex, the path between them can be flipped — matched edges become unmatched and vice versa — growing the matching by one. The demo\'s first augmentation matches 0-1; later augmentations rearrange it as the matching grows to 3.',
+        bullets: [
+          'Tree edges alternate unmatched / matched.',
+          'Free-to-free path = augment: flip every edge on it.',
+          'Each augmentation adds exactly one matched edge.',
+        ],
+      },
+      {
+        title: 'Blossoms: contracting the odd cycle',
+        body: 'When the tree finds an edge between two even-level vertices, the path between them plus that edge forms an odd cycle — a blossom. The whole blossom is contracted into a single supernode whose base is the cycle\'s lowest common ancestor, and the search continues on the smaller graph. In the demo, the triangle {0, 1, 2} is contracted with base 0; when an augmenting path is later found through the supernode, it is expanded back through the blossom the right way.',
+        bullets: [
+          'Edge to an even vertex = odd cycle = blossom.',
+          'Contract it to its base (the LCA).',
+          'Demo blossom: {0, 1, 2}, base 0.',
+        ],
+        tryIt: { module: 'blossom', input: '0-1,1-2,2-0,0-3,3-4,4-5' },
+      },
+      {
+        title: 'The demo finish',
+        body: 'After the contraction, the search augments through the blossom: the matching becomes [1-2, 0-3] and then [1-2, 0-3, 4-5] — all six vertices matched, size 3, which is clearly optimal for six vertices. The trace takes 6 steps: build, augment, contract, augment, augment, final.',
+        bullets: [
+          'Final matching: 1-2, 0-3, 4-5 (size 3).',
+          '6 vertices, 3 edges — perfect matching.',
+          '6 steps in the trace.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The simple implementation runs in O(V³) — one BFS per free vertex, with contractions keeping the trees small. Blossom is the algorithm behind matching in general graphs: chemistry (Kekulé structures), scheduling with arbitrary pairings, and as a subroutine in travelling-salesman heuristics. It was also a landmark: one of the first polynomial algorithms for a problem that looks exponential.',
+        bullets: [
+          'O(V³) in the simple form.',
+          'Chemistry, scheduling, TSP heuristics.',
+          'A landmark polynomial algorithm (1965).',
+        ],
+      },
+    ],
+  },
+
+  // Maximum Clique (Phase 33) — module key 'maxclique';
+  // demo: K4 on {0,1,2,3} plus pendants (3,4),(4,5);
+  // max clique [0,1,2,3] (size 4); 20 Bron-Kerbosch
+  // calls, 22 steps.
+  maxclique: {
+    title: 'Maximum Clique',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A clique is a set of vertices that are pairwise connected — a complete subgraph. Finding the largest clique is NP-hard, but for small graphs the Bron-Kerbosch algorithm enumerates every maximal clique efficiently by pruning. The demo graph is a K4 on vertices 0-3 with a pendant chain 3-4-5; the maximum clique is [0, 1, 2, 3], size 4.',
+        bullets: [
+          'Clique: every pair connected.',
+          'Maximum clique is NP-hard.',
+          'Demo answer: [0, 1, 2, 3], size 4.',
+        ],
+        tryIt: { module: 'maxclique', input: '0-1,0-2,0-3,1-2,1-3,2-3,3-4,4-5' },
+      },
+      {
+        title: 'The three sets: R, P, X',
+        body: 'Bron-Kerbosch keeps three sets. R is the clique built so far. P holds candidates that are adjacent to every vertex in R and could still extend it. X holds vertices already processed at this level — they are also adjacent to all of R, but their cliques were already reported, so they block duplicates. When both P and X are empty, nothing can extend R and nothing was excluded: R is a maximal clique.',
+        bullets: [
+          'R: the clique so far.',
+          'P: candidates that can still extend R.',
+          'X: processed vertices — prevents duplicates.',
+          'P and X empty → R is maximal.',
+        ],
+      },
+      {
+        title: 'The recursion',
+        body: 'For each candidate v in P (ascending id order here), recurse with R+v, P restricted to v\'s neighbours, and X restricted to v\'s neighbours — only common neighbours can extend the clique. After the call returns, move v from P to X so later branches do not repeat its cliques. The demo makes 20 calls; the largest maximal clique seen is kept as the answer.',
+        bullets: [
+          'Recurse on R+v, P∩N(v), X∩N(v).',
+          'Then move v from P to X.',
+          'Demo: 20 calls, best clique size 4.',
+        ],
+        tryIt: { module: 'maxclique', input: '0-1,0-2,0-3,1-2,1-3,2-3,3-4,4-5' },
+      },
+      {
+        title: 'Watching the demo',
+        body: 'The first deep dive picks 0, then 1, then 2, then 3 — P empties with X empty, reporting the maximal clique [0, 1, 2, 3]. Backtracking then explores branches through 4 and 5, which report smaller maximal cliques like [3, 4] and [4, 5] — maximal, but not maximum. The best-so-far stays [0, 1, 2, 3].',
+        bullets: [
+          'First report: [0, 1, 2, 3] — the maximum.',
+          'Later reports: [3, 4], [4, 5] — maximal, smaller.',
+          'Best is tracked across all calls.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Bron-Kerbosch runs in O(3^(n/3)) worst case — the Moon-Moser bound on how many maximal cliques a graph can have — and the pivoting variant is far faster in practice. Cliques model mutually-compatible sets: protein interaction clusters, social-network communities, and register allocation all reduce to finding large cliques or their complement, independent sets.',
+        bullets: [
+          'O(3^(n/3)) worst case (Moon-Moser).',
+          'Pivoting prunes most branches in practice.',
+          'Communities, proteins, register allocation.',
+        ],
+      },
+    ],
+  },
+
+  // Graph Coloring (Phase 33) — module key
+  // 'graphcoloring'; demo: two triangles + bridge (1,3);
+  // Welsh-Powell order [1,3,0,2,4,5]; colors by node
+  // [2,1,3,2,1,3] — 3 colors; 8 steps.
+  graphcoloring: {
+    title: 'Graph Coloring',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A proper coloring assigns each vertex a color so that adjacent vertices always differ — the classic model for scheduling (exams that share students need different slots) and register allocation. Finding the fewest colors (the chromatic number) is NP-hard, so greedy heuristics do the practical work. The demo is two triangles joined by a bridge edge 1-3; it needs exactly 3 colors.',
+        bullets: [
+          'Adjacent vertices must differ.',
+          'Fewest colors = chromatic number (NP-hard).',
+          'Demo: 3 colors, and 2 are impossible (triangles).',
+        ],
+        tryIt: { module: 'graphcoloring', input: '0-1,1-2,2-0,3-4,4-5,5-3,1-3' },
+      },
+      {
+        title: 'Welsh-Powell: hardest first',
+        body: 'Greedy coloring quality depends on the vertex order. Welsh-Powell orders vertices by descending degree — the most constrained vertices get colored while all colors are still free, and easy low-degree vertices fill in afterwards. The demo degrees are 2,3,2,3,2,2, so the order is [1, 3, 0, 2, 4, 5] with ties broken by ascending id.',
+        bullets: [
+          'Order by descending degree.',
+          'Most constrained vertices first.',
+          'Demo order: [1, 3, 0, 2, 4, 5].',
+        ],
+      },
+      {
+        title: 'Coloring the demo',
+        body: 'Each vertex takes the smallest color none of its already-colored neighbours use. Node 1 gets color 1; node 3 (adjacent to 1 via the bridge) gets color 2; node 0 touches 1, so it also gets 2; node 2 touches both 0 (2) and 1 (1), so it needs color 3. Nodes 4 and 5 then take 1 and 3. Final colors by node: [2, 1, 3, 2, 1, 3].',
+        bullets: [
+          'Smallest available color wins.',
+          'Sequence: 1→1, 3→2, 0→2, 2→3, 4→1, 5→3.',
+          'Final: [2, 1, 3, 2, 1, 3] — proper.',
+        ],
+        tryIt: { module: 'graphcoloring', input: '0-1,1-2,2-0,3-4,4-5,5-3,1-3' },
+      },
+      {
+        title: 'Why 3 is optimal here',
+        body: 'A triangle needs 3 colors all by itself — every pair of its vertices is adjacent — so no coloring of this graph can use fewer than 3. Welsh-Powell achieves 3, proving optimality for the demo. In general greedy can overshoot: bad orderings use up to Δ+1 colors (Δ = max degree), which is exactly the bound Welsh-Powell\'s ordering tries to beat in practice.',
+        bullets: [
+          'Triangles force ≥ 3 colors.',
+          'Greedy achieves 3 → optimal for the demo.',
+          'Worst case for greedy: Δ+1 colors.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Welsh-Powell is O(V²) with a simple scan (sorting dominates at O(V log V) plus neighbour checks). Graph coloring is the workhorse model for timetabling, frequency assignment, map coloring, and compiler register allocation — anywhere "conflicting things must not share a slot" appears.',
+        bullets: [
+          'O(V²) simple, near O(V log V) tuned.',
+          'Timetables, frequencies, registers.',
+          'The classic conflict-avoidance model.',
+        ],
+      },
+    ],
+  },
+
+  // Minimum Vertex Cover (Phase 33) — module key
+  // 'vertexcover'; demo: path (0,1),(1,2),(2,3),(3,4);
+  // 2-approximation cover [0,1,2,3] (size 4), optimal
+  // [1,3] (size 2); 6 steps.
+  vertexcover: {
+    title: 'Minimum Vertex Cover',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A vertex cover is a set of vertices that touches every edge — place guards at these vertices and every corridor (edge) is watched. The minimum vertex cover is NP-hard in general graphs, so this module runs the classic 2-approximation. On the demo path 0-1-2-3-4 the optimum is [1, 3] (size 2), but the approximation returns [0, 1, 2, 3] (size 4) — the worst case, live.',
+        bullets: [
+          'Cover: every edge has an endpoint in the set.',
+          'Minimum cover is NP-hard.',
+          'Demo: approx 4 vs optimal 2.',
+        ],
+        tryIt: { module: 'vertexcover', input: '0-1,1-2,2-3,3-4' },
+      },
+      {
+        title: 'The maximal-matching idea',
+        body: 'Scan the edges in order. Whenever an edge has neither endpoint covered, add BOTH endpoints to the cover. The picked edges form a maximal matching — no two share a vertex, and every unpicked edge touches a picked one. Any cover whatsoever must include at least one endpoint of each picked edge, and the algorithm includes two — hence at most twice optimal.',
+        bullets: [
+          'Uncovered edge → take both endpoints.',
+          'Picked edges form a maximal matching.',
+          'Any cover needs ≥ 1 endpoint per picked edge.',
+        ],
+      },
+      {
+        title: 'Walking the demo',
+        body: 'Edge (0,1): neither endpoint covered — take 0 and 1. Edge (1,2): 1 is covered, skip. Edge (2,3): neither covered — take 2 and 3. Edge (3,4): 3 is covered, skip. The cover is [0, 1, 2, 3]. The optimal cover [1, 3] picks exactly one endpoint from each picked edge — precisely the factor-of-2 gap the proof allows.',
+        bullets: [
+          'Picks: (0,1) then (2,3).',
+          'Skips: (1,2) and (3,4) — already covered.',
+          'Cover [0,1,2,3]; optimal [1,3].',
+        ],
+        tryIt: { module: 'vertexcover', input: '0-1,1-2,2-3,3-4' },
+      },
+      {
+        title: 'When the bound is tight — and when it is not',
+        body: 'The demo path is the tight example: the approximation is exactly 2× optimal. On many graphs it does much better — stars, for instance, are solved optimally (the first edge picked covers the centre, and every other edge is then covered). Better approximations exist (LP rounding also gives 2; the best known is just under 2), but none beats 2 by much — a famous open gap in approximation theory.',
+        bullets: [
+          'Path = tight example for the 2× bound.',
+          'Stars are solved optimally.',
+          'Beating 2 in general is a famous open problem.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The scan is O(V + E) — one pass over the edges. Vertex cover models guard placement, camera coverage, and monitoring: choose the fewest points that touch every connection. Its complement is the maximum independent set, so the same ideas serve both problems.',
+        bullets: [
+          'O(V + E) — a single edge scan.',
+          'Guards, cameras, network monitoring.',
+          'Complement: maximum independent set.',
+        ],
+      },
+    ],
+  },
+
+  // Game of Life (Phase 33) — module key 'gameoflife';
+  // demo: vertical blinker on a 4×4 grid → horizontal
+  // blinker; births (1,0),(1,2); deaths (0,1),(2,1);
+  // 3 live cells both generations; 18 steps.
+  gameoflife: {
+    title: 'Game of Life',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Conway\'s Game of Life is a cellular automaton: a grid of live/dead cells evolves in generations by purely local rules based on the 8 surrounding (Moore) neighbours. The demo is the blinker — three live cells in a vertical line on a 4×4 grid — the smallest oscillator, flipping between vertical and horizontal forever.',
+        bullets: [
+          'Each cell looks at its 8 neighbours.',
+          'All cells update simultaneously.',
+          'Demo: the blinker, period 2.',
+        ],
+        tryIt: { module: 'gameoflife', input: '0,1,0,0;0,1,0,0;0,1,0,0;0,0,0,0' },
+      },
+      {
+        title: 'The rules',
+        body: 'A live cell with 2 or 3 live neighbours survives; with fewer it dies of underpopulation, with more of overpopulation. A dead cell with exactly 3 live neighbours is born. That is the entire rule set — every pattern in Life, from gliders to computers, emerges from these two sentences. Out-of-bounds cells count as dead.',
+        bullets: [
+          'Live + 2 or 3 neighbours → survives.',
+          'Live + <2 or >3 → dies.',
+          'Dead + exactly 3 → born.',
+        ],
+      },
+      {
+        title: 'One generation of the blinker',
+        body: 'The centre cell (1,1) has 2 live neighbours and survives. The end cells (0,1) and (2,1) have only 1 neighbour each and die. The dead cells (1,0) and (1,2) each touch all three live cells — exactly 3 — so both are born. The next generation is the horizontal blinker in row 1: still 3 live cells. The trace checks all 16 cells one by one (18 steps with build and final).',
+        bullets: [
+          'Births: (1,0) and (1,2).',
+          'Deaths: (0,1) and (2,1).',
+          'Centre (1,1) survives; 3 live cells again.',
+        ],
+        tryIt: { module: 'gameoflife', input: '0,1,0,0;0,1,0,0;0,1,0,0;0,0,0,0' },
+      },
+      {
+        title: 'Why simultaneity matters',
+        body: 'Every cell\'s fate is decided from the CURRENT generation, and only then does the new generation replace the old all at once. Updating in place would corrupt the neighbour counts of cells not yet processed — the classic bug. The visualizer mirrors this: the grid shows the current generation during the cell steps and flips to the next generation only on the final step.',
+        bullets: [
+          'Decide from the old grid, then swap.',
+          'In-place updates corrupt later counts.',
+          'Two buffers (or a copy) are required.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'One generation costs O(m·n) — a constant 8 neighbour checks per cell. Life is Turing-complete: patterns exist that compute anything a computer can, which made it a landmark in the study of emergence — complex behaviour from trivial local rules. The same stencil-update pattern drives image filters, physics simulations, and cellular models everywhere.',
+        bullets: [
+          'O(m·n) per generation, 8 checks per cell.',
+          'Turing-complete from two rules.',
+          'The stencil pattern behind many simulations.',
+        ],
+      },
+    ],
+  },
+
+  // Search a 2D Matrix II (Phase 33) — module key
+  // 'search2d2'; demo [[1,4,7,11],[2,5,8,12],[3,6,9,16],
+  // [10,13,14,17]], target 9 at (2,2); path (0,3)=11 →
+  // (0,2)=7 → (1,2)=8 → (2,2)=9; 6 steps.
+  search2d2: {
+    title: 'Search a 2D Matrix II',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Search a matrix where every row and every column is sorted ascending — but rows do not continue each other (unlike Search a 2D Matrix I). The demo matrix is [[1,4,7,11],[2,5,8,12],[3,6,9,16],[10,13,14,17]] and the target is 9. A flat binary search does not apply; the staircase search still finds it in 4 checks.',
+        bullets: [
+          'Rows AND columns sorted, independently.',
+          'No flat binary search here.',
+          'Demo: find 9 → (2,2) in 4 checks.',
+        ],
+        tryIt: { module: 'search2d2', input: '1,4,7,11;2,5,8,12;3,6,9,16;10,13,14,17' },
+      },
+      {
+        title: 'The staircase idea',
+        body: 'Start at the top-right corner. That cell is the largest in its row and the smallest in its column, so one comparison eliminates a whole row or column: if the cell is bigger than the target, everything below it is bigger still — move left. If it is smaller, everything to its left is smaller still — move down. The search walks a staircase down-left until it hits the target or falls off the grid.',
+        bullets: [
+          'Start: top-right corner (0, cols-1).',
+          'Too big → move left (column eliminated).',
+          'Too small → move down (row eliminated).',
+        ],
+      },
+      {
+        title: 'Walking the demo',
+        body: 'Start (0,3) = 11 > 9: move left. (0,2) = 7 < 9: move down. (1,2) = 8 < 9: move down. (2,2) = 9: found. Four checks, and each one discarded a full row or column — the cells the staircase passes are exactly the ones eliminated. If the walk leaves the grid, the target is absent.',
+        bullets: [
+          '(0,3)=11 → left; (0,2)=7 → down.',
+          '(1,2)=8 → down; (2,2)=9 → found.',
+          'Off the grid = absent.',
+        ],
+        tryIt: { module: 'search2d2', input: '1,4,7,11;2,5,8,12;3,6,9,16;10,13,14,17' },
+      },
+      {
+        title: 'Why the corner matters',
+        body: 'The top-left corner is useless as a start: it is the smallest in both its row and column, so a comparison eliminates nothing. The two "saddle" corners — top-right and bottom-left — are the only starts where every comparison discards a full line. The same saddle-point trick powers the counting walk in Kth Smallest and the median search.',
+        bullets: [
+          'Top-left eliminates nothing — bad start.',
+          'Top-right / bottom-left are saddle points.',
+          'Same trick counts elements ≤ mid elsewhere.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'At most m + n cells are visited: O(m + n) time, O(1) space — far better than the O(m·n) scan and simpler than binary-searching every row (O(m log n)). Staircase search is the standard tool for sorted-matrix problems and a favourite interview pattern for its "eliminate a line per step" reasoning.',
+        bullets: [
+          'O(m + n) time, O(1) space.',
+          'Beats scanning and per-row binary search.',
+          'A classic "eliminate a line" argument.',
+        ],
+      },
+    ],
+  },
+
+  // Kth Smallest in a Sorted Matrix (Phase 33) — module
+  // key 'kthsmallest'; demo [[1,5,9],[10,11,13],
+  // [12,13,15]], k = 8 → 13; iterations (1,15,8,2),
+  // (9,15,12,6), (13,15,14,8), (13,14,13,8); 6 steps.
+  kthsmallest: {
+    title: 'Kth Smallest in a Sorted Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a matrix with sorted rows and columns, find the kth smallest element — counting duplicates separately. Flattening and sorting works but wastes the structure. The demo matrix is [[1,5,9],[10,11,13],[12,13,15]] with k = 8; sorted flat it is 1,5,9,10,11,12,13,13,15, so the answer is 13. The algorithm binary-searches the VALUE, not an index.',
+        bullets: [
+          'kth smallest, duplicates counted.',
+          'Demo: k = 8 → 13.',
+          'Binary search over values, not positions.',
+        ],
+        tryIt: { module: 'kthsmallest', input: '1,5,9;10,11,13;12,13,15' },
+      },
+      {
+        title: 'Counting with a staircase',
+        body: 'The key subroutine: count how many elements are ≤ mid. Start at the bottom-left corner. If the cell is ≤ mid, every cell above it in the column is also ≤ mid — add them all and move right. If it is > mid, move up. One O(m + n) walk counts the whole matrix without visiting most cells — the same saddle-point trick as staircase search.',
+        bullets: [
+          'Start bottom-left.',
+          'Cell ≤ mid → whole column above counts; move right.',
+          'Cell > mid → move up. O(m + n) total.',
+        ],
+      },
+      {
+        title: 'The binary search',
+        body: 'lo starts at grid[0][0] and hi at grid[R-1][C-1]. Each iteration probes mid = (lo+hi)/2 and counts elements ≤ mid: if count < k the answer is bigger (lo = mid+1), else hi = mid. The demo runs 4 iterations: (1,15,8,2), (9,15,12,6), (13,15,14,8), (13,14,13,8) — converging on 13. Note mid need not be an element of the matrix; the count function steers lo onto a real element.',
+        bullets: [
+          'count < k → lo = mid+1; else hi = mid.',
+          'Demo iterations: (1,15,8,2) … (13,14,13,8).',
+          'Answer: lo = 13.',
+        ],
+        tryIt: { module: 'kthsmallest', input: '1,5,9;10,11,13;12,13,15' },
+      },
+      {
+        title: 'Why duplicates are handled',
+        body: 'The count uses ≤ mid, so duplicates of the answer are all counted. The search converges to the smallest value v with count(v) ≥ k — and that v is guaranteed to be an actual matrix element: if it were not, count(v) would equal count(v-1), contradicting minimality. The demo has two 13s; k = 8 lands on the second one, and the answer is still 13.',
+        bullets: [
+          'Count uses ≤, so duplicates count fully.',
+          'Answer = smallest v with count(v) ≥ k.',
+          'That v is always a real element.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Each iteration costs O(m + n) and there are O(log(range)) iterations: O((m + n) · log(max − min)) time, O(1) space. "Binary search the answer + a monotone count" is one of the most reusable patterns in algorithms — the median module next door is the same idea with a different count.',
+        bullets: [
+          'O((m + n) · log range) time, O(1) space.',
+          'Binary-search-the-answer pattern.',
+          'Same skeleton as the row-median search.',
+        ],
+      },
+    ],
+  },
+
+  // Median in a Row-Wise Sorted Matrix (Phase 33) —
+  // module key 'rowmedian'; demo [[1,3,5],[2,6,9],
+  // [3,6,9]] → median 5; need = 5; iterations
+  // (1,9,5,5), (1,5,3,4), (4,5,4,4); 5 steps.
+  rowmedian: {
+    title: 'Median in a Row-Wise Sorted Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Find the median of a matrix whose ROWS are sorted (columns need not be), with an odd number of elements so the median is a single middle value. The demo [[1,3,5],[2,6,9],[3,6,9]] sorts to 1,2,3,3,5,6,6,9,9 — median 5. Like Kth Smallest, the trick is to binary-search the value and count.',
+        bullets: [
+          'Rows sorted; columns arbitrary.',
+          'Odd element count → single median.',
+          'Demo median: 5.',
+        ],
+        tryIt: { module: 'rowmedian', input: '1,3,5;2,6,9;3,6,9' },
+      },
+      {
+        title: 'need: the median rank',
+        body: 'The median is the element of rank need = R·C/2 + 1 — for the 3×3 demo, need = 5. So the median is the smallest value v such that at least 5 elements are ≤ v. That turns "find the median" into "binary-search the smallest v with count(v) ≥ 5", exactly the Kth Smallest skeleton with k = need.',
+        bullets: [
+          'need = R·C/2 + 1 = 5 for the demo.',
+          'Median = smallest v with count(v) ≥ need.',
+          'Same skeleton as Kth Smallest, k = need.',
+        ],
+      },
+      {
+        title: 'Counting per row',
+        body: 'Columns are not sorted here, so the staircase count does not apply. Instead each row counts independently: the number of elements ≤ mid in a sorted row is its upper bound of mid — one binary search per row, O(R log C) per iteration. The demo runs 3 iterations: (1,9,5,5), (1,5,3,4), (4,5,4,4), converging on lo = 5.',
+        bullets: [
+          'Per-row count = upper bound of mid.',
+          'O(R log C) per iteration.',
+          'Demo: (1,9,5,5) → (1,5,3,4) → (4,5,4,4).',
+        ],
+        tryIt: { module: 'rowmedian', input: '1,3,5;2,6,9;3,6,9' },
+      },
+      {
+        title: 'The search bounds',
+        body: 'lo starts at the minimum of the first column (each row\'s smallest) and hi at the maximum of the last column (each row\'s largest) — the median must lie between them. For the demo that is lo = 1, hi = 9. When count(mid) < need, lo = mid + 1; otherwise hi = mid. The loop ends with lo = hi = the median.',
+        bullets: [
+          'lo = min first element; hi = max last element.',
+          'count < need → lo = mid+1; else hi = mid.',
+          'Ends at lo = hi = median.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Total cost is O(R · log C · log(range)) time and O(1) space — no need to materialize or sort all R·C elements. Median-of-sorted-rows is a staple of data-stream and distributed-systems interviews (find a global median from sorted shards), and it is the same "binary search + count" pattern as its neighbour module.',
+        bullets: [
+          'O(R · log C · log range), O(1) space.',
+          'No full sort of R·C elements.',
+          'Median across sorted shards — same idea.',
+        ],
+      },
+    ],
+  },
+
+  // Egg Drop (Phase 33) — module key 'eggdrop'; demo
+  // K = 2 eggs, N = 6 floors → 3 moves; dp rows
+  // m=1 [0,1,1], m=2 [0,2,3], m=3 [0,3,6]; 5 steps.
+  eggdrop: {
+    title: 'Egg Drop',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'You have K identical eggs and an N-floor building. There is a threshold floor: eggs dropped from at or below it survive, above it they break. Find the threshold minimizing the worst-case number of drops. The demo: 2 eggs, 6 floors — the answer is 3 moves. With 1 egg you would have to try floors 1, 2, 3, … in order; the second egg buys a much better strategy.',
+        bullets: [
+          'Find the break threshold, minimize worst-case drops.',
+          '1 egg → linear scan from floor 1.',
+          'Demo: 2 eggs, 6 floors → 3 moves.',
+        ],
+        tryIt: { module: 'eggdrop', input: '2,6' },
+      },
+      {
+        title: 'Inverting the table',
+        body: 'The classic table dp[eggs][floors] = moves needed forces an inner loop over every possible first drop. Invert it: dp[m][k] = the maximum floors testable with m moves and k eggs. Now the answer is the smallest m whose dp[m][K] reaches N. Row m = 0 is all zeros (no moves, no floors), and column k = 0 is zero (no eggs, no floors).',
+        bullets: [
+          'dp[m][k] = max floors with m moves, k eggs.',
+          'Answer: first m with dp[m][K] ≥ N.',
+          'No inner loop over drop floors.',
+        ],
+      },
+      {
+        title: 'The recurrence',
+        body: 'With m moves and k eggs, drop from some floor x. If the egg breaks, the threshold is below: you have m−1 moves and k−1 eggs for the floors under x — dp[m−1][k−1] of them. If it survives, the threshold is above: m−1 moves and k eggs cover dp[m−1][k] floors over x. Adding the dropped floor itself: dp[m][k] = dp[m−1][k−1] + dp[m−1][k] + 1.',
+        bullets: [
+          'Breaks → dp[m−1][k−1] floors below.',
+          'Survives → dp[m−1][k] floors above.',
+          'Plus 1 for the dropped floor.',
+        ],
+        tryIt: { module: 'eggdrop', input: '2,6' },
+      },
+      {
+        title: 'Filling the demo table',
+        body: 'Row m=1: [0, 1, 1] — one move tests one floor however many eggs. Row m=2: [0, 2, 3] — with 2 eggs, drop from floor 2 first: break → test floor 1; survive → test floor 3. Row m=3: [0, 3, 6] — dp[3][2] = dp[2][1] + dp[2][2] + 1 = 2 + 3 + 1 = 6 ≥ 6, so 3 moves suffice for 6 floors with 2 eggs.',
+        bullets: [
+          'm=1: [0,1,1]; m=2: [0,2,3]; m=3: [0,3,6].',
+          'dp[3][2] = 2 + 3 + 1 = 6.',
+          '3 moves cover 6 floors with 2 eggs.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'The table has one row per move and one column per egg, each cell O(1): O(m·K) time where m is the answer — about O(√N) for 2 eggs, O(log N) once eggs are plentiful. Egg drop is the textbook example of choosing the right DP state: the same problem is O(K·N²) or O(m·K) depending on which quantity you tabulate.',
+        bullets: [
+          'O(m·K) time, O(K) space with rolling rows.',
+          '2 eggs → ~√(2N) moves; many eggs → log N.',
+          'State choice makes or breaks the DP.',
+        ],
+      },
+    ],
+  },
+
+  // Burst Balloons (Phase 33) — module key
+  // 'burstballoons'; demo [3,1,5,8] → 167; padded
+  // [1,3,1,5,8,1]; 10 interval cells; 12 steps.
+  burstballoons: {
+    title: 'Burst Balloons',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Bursting balloon i pays (left neighbour) × (balloon i) × (right neighbour) coins, where neighbours are the nearest still-unburst balloons; after bursting, the gap closes. Choose the order to maximize the total. The demo [3, 1, 5, 8] has an optimal total of 167. Greedy fails: bursting the biggest first is rarely right, because a balloon\'s value depends on who its neighbours are when it bursts.',
+        bullets: [
+          'Pay = left × balloon × right at burst time.',
+          'Neighbours change as balloons burst.',
+          'Demo optimum: 167 coins.',
+        ],
+        tryIt: { module: 'burstballoons', input: '3,1,5,8' },
+      },
+      {
+        title: 'Think last, not first',
+        body: 'The breakthrough: for an interval (i, j), ask which balloon k bursts LAST inside it. At that moment its neighbours are exactly the boundary balloons a[i] and a[j] (everything between is gone), so the last burst pays a[i]·a[k]·a[j] — known numbers. The left part (i, k) and right part (k, j) are independent subproblems. Padding with imaginary 1s at both ends gives every real balloon two neighbours.',
+        bullets: [
+          'k = LAST balloon burst in (i, j).',
+          'Its neighbours are then a[i] and a[j] — known.',
+          'Pad with 1s: a = [1, 3, 1, 5, 8, 1].',
+        ],
+      },
+      {
+        title: 'The recurrence and fill order',
+        body: 'dp[i][j] = max over k in (i, j) of a[i]·a[k]·a[j] + dp[i][k] + dp[k][j], with dp[i][i+1] = 0 (no balloons between adjacent boundaries). Intervals are filled by increasing length so both halves are ready. The demo computes 10 cells: (0,2)=3, (1,3)=15, (2,4)=40, (3,5)=40, then (0,3)=30, (1,4)=135, (2,5)=48, (0,4)=159, (1,5)=159, and finally (0,5)=167 with balloon 8 bursting last.',
+        bullets: [
+          'dp[i][j] = max over k of a[i]·a[k]·a[j] + dp[i][k] + dp[k][j].',
+          'Fill by increasing interval length.',
+          'Demo: 10 cells, dp[0][5] = 167 (8 bursts last).',
+        ],
+        tryIt: { module: 'burstballoons', input: '3,1,5,8' },
+      },
+      {
+        title: 'Reconstructing an optimal order',
+        body: 'Reading the choices back: 8 bursts last overall; before that, in (0,4) balloon 3 bursts last, and in (1,4) balloon 5 bursts last. The full optimal order is: burst 1 first (3·1·5 = 15), then 5 (3·5·8 = 120), then 3 (1·3·8 = 24), then 8 (1·8·1 = 8) — total 15 + 120 + 24 + 8 = 167. Notice the smallest balloon goes first: it is worth more as a multiplier for its neighbours than as a burst.',
+        bullets: [
+          'Optimal order: 1, 5, 3, 8.',
+          '15 + 120 + 24 + 8 = 167.',
+          'Small balloons earn more as multipliers.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(n³) time (intervals × choices of k) and O(n²) space. Burst Balloons is the canonical "interval DP" interview problem, and its think-last trick is the same one behind optimal matrix-chain parenthesization and strange-printer style problems: when the first move is unknowable, fix the last one.',
+        bullets: [
+          'O(n³) time, O(n²) space.',
+          'The canonical interval DP.',
+          '"Fix the last move" is the transferable trick.',
+        ],
+      },
+    ],
+  },
+
+  // Word Break (Phase 33) — module key 'wordbreak';
+  // demo s = "catsanddog", dict [cat, cats, and, sand,
+  // dog] → true; dp = [T,F,F,T,T,F,F,T,F,F,T];
+  // first-hit splits i=3←0, i=4←0, i=7←3, i=10←7;
+  // 12 steps.
+  wordbreak: {
+    title: 'Word Break',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a string and a dictionary, can the string be segmented into a sequence of dictionary words (words may repeat)? The demo: s = "catsanddog" with dictionary [cat, cats, and, sand, dog]. The answer is yes — cat + sand + dog, or cats + and + dog. Brute force tries every split exponentially; DP remembers which prefixes work.',
+        bullets: [
+          'Segment s into dictionary words.',
+          'Demo: "catsanddog" → true.',
+          'Two segmentations exist.',
+        ],
+        tryIt: { module: 'wordbreak', input: 'catsanddog' },
+      },
+      {
+        title: 'Prefix DP',
+        body: 'Let dp[i] mean "the prefix s[0..i) can be segmented". dp[0] = true: the empty prefix needs no words. For each i from 1 to n, dp[i] is true if some split point j < i has dp[j] true AND the substring s[j..i) is a dictionary word — a valid segmentation of the prefix ending at j, extended by one word. The demo scans j from 0 upward and stops at the first hit.',
+        bullets: [
+          'dp[i]: prefix of length i is segmentable.',
+          'dp[0] = true seeds everything.',
+          'dp[i] = any j with dp[j] and s[j..i) in dict.',
+        ],
+      },
+      {
+        title: 'Filling the demo',
+        body: 'dp = [T,F,F,T,T,F,F,T,F,F,T]. i=3 hits from j=0 ("cat"); i=4 from j=0 ("cats"); i=7 from j=3 ("cat" + "sand"); i=10 from j=7 ("catsand" + "dog"). Positions 1, 2, 5, 6, 8, 9 stay false — no split works there. dp[10] = true answers the question; following the hit pointers back gives a segmentation.',
+        bullets: [
+          'Hits: 3←0, 4←0, 7←3, 10←7.',
+          'dp = [T,F,F,T,T,F,F,T,F,F,T].',
+          'dp[n] is the answer.',
+        ],
+        tryIt: { module: 'wordbreak', input: 'catsanddog' },
+      },
+      {
+        title: 'From yes/no to the actual words',
+        body: 'Storing the first-hit j for each true dp[i] turns the decision DP into a reconstruction: start at n, jump to hit[n], then hit[hit[n]], down to 0, collecting the substrings. The demo chain 10←7←3←0 reads backwards as dog, sand, cat. The sibling problem Word Break II enumerates ALL segmentations with backtracking over the same dp table.',
+        bullets: [
+          'Store the winning split j per position.',
+          'Chain 10←7←3←0 → cat + sand + dog.',
+          'Word Break II = enumerate all, via backtracking.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(n²) split checks with O(1)-ish dictionary lookups (a hash set, or a trie to prune by max word length), O(n) space. Word Break is the template for segmentation problems — text tokenization, DNA motif splitting, and "can this be parsed" questions all reduce to prefix DP with a validity oracle.',
+        bullets: [
+          'O(n²) checks, O(n) space.',
+          'Trie lookups prune by word length.',
+          'The template for all segmentation DP.',
+        ],
+      },
+    ],
+  },
+
+  // Decode Ways (Phase 33) — module key 'decodeways';
+  // demo s = "1226" → 5 ways; dp = [1,1,2,3,5]; per
+  // position (one-digit, two-digit) ways: (1,0), (1,1),
+  // (2,1), (3,2); 6 steps.
+  decodeways: {
+    title: 'Decode Ways',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A message of digits was encoded with A=1, B=2, …, Z=26. Count how many ways a digit string can be decoded back into letters. The demo "1226" has 5 decodings: 1|2|2|6, 12|2|6, 1|22|6, 1|2|26, 12|26. The trap is the digit 0, which has no letter of its own — it can only ride along as the second digit of 10 or 20.',
+        bullets: [
+          'Count decodings of a digit string.',
+          'Demo "1226" → 5 ways.',
+          '0 has no letter — the main trap.',
+        ],
+        tryIt: { module: 'decodeways', input: '1226' },
+      },
+      {
+        title: 'The recurrence',
+        body: 'Let dp[i] be the number of ways to decode the first i digits. dp[0] = 1 (the empty prefix has one empty decoding). For position i, look at the last digit taken: a single digit s[i-1] contributes dp[i-1] if it is 1-9; a pair s[i-2..i) contributes dp[i-2] if it forms 10-26. dp[i] is the sum of whichever contributions apply.',
+        bullets: [
+          'dp[i]: ways for the first i digits; dp[0] = 1.',
+          'Single digit 1-9 → add dp[i-1].',
+          'Pair 10-26 → add dp[i-2].',
+        ],
+      },
+      {
+        title: 'Filling the demo',
+        body: 'dp grows [1, 1, 2, 3, 5]. i=1: digit 1 → (one=1, two=0), dp=1. i=2: digit 2 adds dp[1]=1, pair "12" adds dp[0]=1 → dp=2. i=3: digit 2 adds 2, pair "22" adds 1 → dp=3. i=4: digit 6 adds 3, pair "26" adds 2 → dp=5. The per-position (one, two) contributions are (1,0), (1,1), (2,1), (3,2).',
+        bullets: [
+          'dp = [1, 1, 2, 3, 5].',
+          'Contributions: (1,0), (1,1), (2,1), (3,2).',
+          'Answer: dp[4] = 5.',
+        ],
+        tryIt: { module: 'decodeways', input: '1226' },
+      },
+      {
+        title: 'The zero cases',
+        body: 'Zeros are where naive solutions break. A lone 0 contributes nothing (no letter), so "0" and "06" have 0 ways. A pair ending in 0 counts only for 10 and 20 — "30" is invalid because 30 > 26 and 0 alone is invalid. And "100" fails at the last digit: the final 0 cannot pair with the preceding 0. The recurrence handles all of this if the two conditions are checked exactly as stated.',
+        bullets: [
+          '"0", "06", "30", "100" → 0 ways.',
+          '0 works only inside 10 or 20.',
+          'Check both conditions exactly.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(n) time and O(n) space — O(1) space with two rolling variables, since dp[i] only needs dp[i-1] and dp[i-2]. Decode Ways is the gentlest form of sequence DP (a linear recurrence with validity checks, Fibonacci-flavoured), and the same shape solves climbing-stairs and tiling counts.',
+        bullets: [
+          'O(n) time, O(1) space with rolling variables.',
+          'Fibonacci-flavoured linear DP.',
+          'Same shape as climbing stairs / tilings.',
+        ],
+      },
+    ],
+  },
 };
 
 export const LECTURE_MODULES = Object.keys(LECTURE_DATA);

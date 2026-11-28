@@ -529,3 +529,572 @@ export function validateStoerWagner(edges) {
   }
   return null;
 }
+
+// Phase 32 Matrices v4: the four grid-traversal modules.
+// All take the matrix in "word" text, parsed with parseMatrix
+// (2..6 rows x 2..6 cols — the backend parseMatrixField
+// bounds), then each module's own cell rule.
+
+// Number of Islands (Phase 32): binary grid only (values
+// 0/1), 2..6 x 2..6.
+export function validateIslands(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  if (parsed.grid.some((row) => row.some((v) => v !== 0 && v !== 1))) {
+    return 'Number of Islands needs a binary grid — every cell must be 0 (water) or 1 (land), e.g. "1,1,0;0,1,0".';
+  }
+  return null;
+}
+
+// Flood Fill (Phase 32): any 2..6 x 2..6 grid, a start cell
+// "r,c" inside the grid, and a whole-number new colour.
+export function validateFloodFill(matrixText, startText, colorText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  const startRaw = String(startText || '').trim();
+  const parts = startRaw.split(',').map((s) => s.trim());
+  if (
+    parts.length !== 2 ||
+    parts.some((s) => !/^-?\d+$/.test(s))
+  ) {
+    return 'The start cell must look like "1,1" (row,column).';
+  }
+  const [sr, sc] = parts.map((s) => Number(s));
+  if (sr < 0 || sr >= parsed.rows || sc < 0 || sc >= parsed.cols) {
+    return `The start cell (${sr},${sc}) is outside the ${parsed.rows}×${parsed.cols} grid — rows 0–${parsed.rows - 1}, columns 0–${parsed.cols - 1}.`;
+  }
+  const color = Number(String(colorText || '').trim());
+  if (!Number.isInteger(color)) {
+    return 'The new colour must be a whole number, e.g. "2".';
+  }
+  if (Math.abs(color) > 999) {
+    return 'The new colour must be between -999 and 999.';
+  }
+  return null;
+}
+
+// 01 Matrix (Phase 32): binary matrix with at least one 0
+// (the BFS seeds), 2..6 x 2..6.
+export function validateMatrix01(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  if (parsed.grid.some((row) => row.some((v) => v !== 0 && v !== 1))) {
+    return '01 Matrix needs a binary matrix — every cell must be 0 or 1, e.g. "0,0,0;0,1,0;1,1,1".';
+  }
+  if (!parsed.grid.some((row) => row.some((v) => v === 0))) {
+    return '01 Matrix needs at least one 0 cell — the distances are measured to the nearest 0.';
+  }
+  return null;
+}
+
+// Rotting Oranges (Phase 32): cells 0 (empty), 1 (fresh) or
+// 2 (rotten), 2..6 x 2..6.
+export function validateRotting(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  if (parsed.grid.some((row) => row.some((v) => v !== 0 && v !== 1 && v !== 2))) {
+    return 'Rotting Oranges needs cells 0 (empty), 1 (fresh) or 2 (rotten), e.g. "2,1,1;1,1,0;0,1,1".';
+  }
+  return null;
+}
+
+// Push-Relabel max flow (Phase 32): the SAME rules as the
+// backend validator (validateMaxFlow, mirrored by the design):
+// 2..12 edges, capacity 1..99, node ids 0..9, source/sink
+// present, distinct, and in the graph. Plus the frontend
+// drawing limit (the Dinic precedent): at most 8 distinct
+// nodes. Takes the PARSED edges (parseGraphEdges above);
+// returns null when valid, or an error string naming the rule.
+export function validatePushRelabel(edges, { source, sink } = {}) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1:10,0-2:10".';
+  }
+  if (edges.length < 2 || edges.length > 12) {
+    return 'Push-Relabel needs between 2 and 12 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v, c] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Push-Relabel node ids must be between 0 and 9.';
+    }
+    if (c < 1 || c > 99) {
+      return 'Push-Relabel capacity must be between 1 and 99.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  if (!Number.isInteger(source) || !Number.isInteger(sink)) {
+    return 'Enter a numeric source and sink.';
+  }
+  if (source === sink) {
+    return 'Source and sink must be different.';
+  }
+  if (!nodes.has(source) || !nodes.has(sink)) {
+    return 'Source and sink must be nodes in the graph.';
+  }
+  return null;
+}
+
+// Edmonds' minimum spanning arborescence (Phase 32): directed
+// edges, weights >= 1, node ids 0..9, the root present, and
+// every non-root node reachable from the root (the design's
+// rules). Plus the frontend drawing limit: at most 8 distinct
+// nodes. Takes the PARSED edges; returns null when valid, or
+// an error string naming the rule.
+export function validateArborescence(edges, { root } = {}) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1:10,1-2:1".';
+  }
+  const nodes = new Set();
+  for (const [u, v, w] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Arborescence node ids must be between 0 and 9.';
+    }
+    if (w === null || w === undefined || !Number.isFinite(w) || w < 1) {
+      return 'Arborescence weights must be 1 or more.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  if (!Number.isInteger(root)) {
+    return 'Enter a numeric root node.';
+  }
+  if (!nodes.has(root)) {
+    return `The root must be one of the graph nodes (${[...nodes].sort((a, b) => a - b).join(', ')}).`;
+  }
+  // Every node reachable from the root following edge direction.
+  const adj = new Map();
+  nodes.forEach((id) => adj.set(id, []));
+  edges.forEach(([u, v]) => adj.get(u).push(v));
+  const seen = new Set([root]);
+  const queue = [root];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    for (const v of adj.get(u) || []) {
+      if (!seen.has(v)) {
+        seen.add(v);
+        queue.push(v);
+      }
+    }
+  }
+  if (seen.size !== nodes.size) {
+    return 'Every node must be reachable from the root — '
+      + 'an arborescence spans the whole graph.';
+  }
+  return null;
+}
+
+// Gomory-Hu tree (Phase 32): undirected edges, weights >= 1,
+// node ids 0..9, and the graph must be connected (the design's
+// rules; no start node — the tree covers every pair). Plus the
+// frontend drawing limit: at most 8 distinct nodes. Takes the
+// PARSED edges; returns null when valid, or an error string
+// naming the rule.
+export function validateGomoryHu(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1:3,0-2:2".';
+  }
+  const nodes = new Set();
+  for (const [u, v, w] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Gomory-Hu node ids must be between 0 and 9.';
+    }
+    if (w === null || w === undefined || !Number.isFinite(w) || w < 1) {
+      return 'Gomory-Hu weights must be 1 or more.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  // Connected: BFS over the undirected edges from the smallest
+  // node id must reach every node.
+  const start = Math.min(...nodes);
+  const adj = new Map();
+  nodes.forEach((id) => adj.set(id, []));
+  edges.forEach(([u, v]) => {
+    adj.get(u).push(v);
+    adj.get(v).push(u);
+  });
+  const seen = new Set([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    for (const v of adj.get(u) || []) {
+      if (!seen.has(v)) {
+        seen.add(v);
+        queue.push(v);
+      }
+    }
+  }
+  if (seen.size !== nodes.size) {
+    return 'Gomory-Hu needs a connected graph — every node '
+      + 'must be reachable from the others.';
+  }
+  return null;
+}
+
+// Eulerian path (Phase 32): undirected, unweighted edges
+// (a weight after a colon is ignored by the algorithm),
+// node ids 0..9, the graph connected when isolated nodes are
+// ignored, and 0 or 2 odd-degree nodes (the design's rules).
+// Plus the frontend drawing limit: at most 8 distinct nodes.
+// Takes the PARSED edges; returns null when valid, or an
+// error string naming the rule.
+export function validateEulerian(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,1-2".';
+  }
+  const nodes = new Set();
+  const degree = new Map();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Eulerian node ids must be between 0 and 9.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+    degree.set(u, (degree.get(u) || 0) + 1);
+    degree.set(v, (degree.get(v) || 0) + 1);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  const odd = [...degree.entries()].filter(([, d]) => d % 2 === 1);
+  if (odd.length !== 0 && odd.length !== 2) {
+    return 'No Eulerian trail: a trail that uses every edge '
+      + 'once needs 0 or 2 odd-degree nodes (this graph has '
+      + `${odd.length}).`;
+  }
+  // Connected (ignoring isolated nodes — every node here has
+  // an edge, so BFS from the smallest id must reach all).
+  const start = Math.min(...nodes);
+  const adj = new Map();
+  nodes.forEach((id) => adj.set(id, []));
+  edges.forEach(([u, v]) => {
+    adj.get(u).push(v);
+    adj.get(v).push(u);
+  });
+  const seen = new Set([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    for (const v of adj.get(u) || []) {
+      if (!seen.has(v)) {
+        seen.add(v);
+        queue.push(v);
+      }
+    }
+  }
+  if (seen.size !== nodes.size) {
+    return 'No Eulerian trail: the graph must be connected '
+      + '(ignoring isolated nodes).';
+  }
+  return null;
+}
+
+// Edmonds' blossom maximum matching (Phase 33): the SAME
+// rules as the backend validator (the design's rules):
+// undirected edges 1..12, node ids 0..9, no self-loops, at
+// least 2 distinct nodes. Weights are ignored (a weight
+// after a colon is accepted and dropped). Plus the frontend
+// drawing limit (the Dinic precedent): at most 8 distinct
+// nodes. Takes the PARSED edges (parseGraphEdges above);
+// returns null when valid, or an error string naming the
+// rule.
+export function validateBlossom(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,1-2".';
+  }
+  if (edges.length > 12) {
+    return 'Blossom needs between 1 and 12 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Blossom node ids must be between 0 and 9.';
+    }
+    if (u === v) {
+      return 'Blossom edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size < 2) {
+    return 'Blossom needs at least 2 different nodes.';
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  return null;
+}
+
+// Maximum clique (Phase 33): the SAME rules as the backend
+// validator (the design's rules): undirected edges 1..15,
+// node ids 0..7 (at most 8 nodes — Bron-Kerbosch is
+// exponential), no self-loops. Weights are ignored. Takes
+// the PARSED edges; returns null when valid, or an error
+// string naming the rule.
+export function validateMaxClique(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,0-2".';
+  }
+  if (edges.length > 15) {
+    return 'Maximum clique needs between 1 and 15 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 7 || v < 0 || v > 7) {
+      return 'Maximum clique node ids must be between 0 and 7 '
+        + '(at most 8 nodes — the search is exponential).';
+    }
+    if (u === v) {
+      return 'Maximum clique edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  return null;
+}
+
+// Graph coloring, Welsh-Powell (Phase 33): the SAME rules
+// as the backend validator (the design's rules): undirected
+// edges 1..12, node ids 0..9, no self-loops. Weights are
+// ignored. Plus the frontend drawing limit: at most 8
+// distinct nodes. Takes the PARSED edges; returns null
+// when valid, or an error string naming the rule.
+export function validateGraphColoring(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,1-2".';
+  }
+  if (edges.length > 12) {
+    return 'Graph coloring needs between 1 and 12 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Graph coloring node ids must be between 0 and 9.';
+    }
+    if (u === v) {
+      return 'Graph coloring edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  return null;
+}
+
+// Minimum vertex cover, 2-approximation (Phase 33): the
+// SAME rules as the backend validator (the design's rules):
+// undirected edges 1..12, node ids 0..9, no self-loops.
+// Weights are ignored. Plus the frontend drawing limit: at
+// most 8 distinct nodes. Takes the PARSED edges; returns
+// null when valid, or an error string naming the rule.
+export function validateVertexCover(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,1-2".';
+  }
+  if (edges.length > 12) {
+    return 'Vertex cover needs between 1 and 12 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Vertex cover node ids must be between 0 and 9.';
+    }
+    if (u === v) {
+      return 'Vertex cover edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size > 8) {
+    return 'At most 8 nodes — the graph must stay drawable.';
+  }
+  return null;
+}
+
+// Phase 33 Matrices v5: the four value-search / simulation
+// modules. All take the matrix in "word" text, parsed with
+// parseMatrix (2..6 rows x 2..6 cols — the backend
+// parseMatrixField bounds), then each module's own rule.
+
+// Game of Life (Phase 33): binary grid only (values 0/1),
+// 2..6 x 2..6.
+export function validateGameOfLife(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  if (parsed.grid.some((row) => row.some((v) => v !== 0 && v !== 1))) {
+    return 'Game of Life needs a binary grid — every cell must be 0 (dead) or 1 (alive), e.g. "0,1,0;0,1,0;0,1,0".';
+  }
+  return null;
+}
+
+// Shared sorted-matrix check (Phase 33): every row and every
+// column ascending (non-decreasing) — the invariant the
+// staircase search and the kth-smallest count rely on.
+function rowsColsSortedError(grid) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 1; c < cols; c += 1) {
+      if (grid[r][c] < grid[r][c - 1]) {
+        return 'The matrix must be sorted: every row and every column ascending.';
+      }
+    }
+  }
+  for (let c = 0; c < cols; c += 1) {
+    for (let r = 1; r < rows; r += 1) {
+      if (grid[r][c] < grid[r - 1][c]) {
+        return 'The matrix must be sorted: every row and every column ascending.';
+      }
+    }
+  }
+  return null;
+}
+
+// Search a 2D Matrix II (Phase 33): rows and columns sorted
+// ascending, plus exactly one target -999..999.
+export function validateSearch2d2(matrixText, targetText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  const sortedError = rowsColsSortedError(parsed.grid);
+  if (sortedError) return sortedError;
+  const target = Number(String(targetText || '').trim());
+  if (!Number.isInteger(target)) {
+    return 'The target must be a whole number, e.g. "9".';
+  }
+  if (Math.abs(target) > 999) {
+    return 'The target must be between -999 and 999.';
+  }
+  return null;
+}
+
+// Kth Smallest in a Sorted Matrix (Phase 33): rows and
+// columns sorted ascending, plus k with 1 <= k <= R*C.
+export function validateKthSmallest(matrixText, kText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  const sortedError = rowsColsSortedError(parsed.grid);
+  if (sortedError) return sortedError;
+  const k = Number(String(kText || '').trim());
+  if (!Number.isInteger(k)) {
+    return 'k must be a whole number, e.g. "8".';
+  }
+  const total = parsed.rows * parsed.cols;
+  if (k < 1 || k > total) {
+    return `k must be between 1 and ${total} (the number of cells in the ${parsed.rows}×${parsed.cols} matrix).`;
+  }
+  return null;
+}
+
+// Median in a Row-Wise Sorted Matrix (Phase 33): every row
+// sorted ascending, and an odd number of cells (so the
+// median is one cell's value).
+export function validateRowMedian(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  for (let r = 0; r < parsed.rows; r += 1) {
+    for (let c = 1; c < parsed.cols; c += 1) {
+      if (parsed.grid[r][c] < parsed.grid[r][c - 1]) {
+        return 'The matrix must be row-wise sorted: every row ascending.';
+      }
+    }
+  }
+  const total = parsed.rows * parsed.cols;
+  if (total % 2 === 0) {
+    return `The matrix must have an odd number of cells for a median (this ${parsed.rows}×${parsed.cols} matrix has ${total}).`;
+  }
+  return null;
+}
+
+// Egg Drop (Phase 33): eggs K 1..5, floors N 1..30 (the design's
+// rules; the table stays drawable at 30 moves x 5 eggs).
+export function validateEggDrop(eggsText, floorsText) {
+  const eggs = Number(String(eggsText || '').trim());
+  if (!Number.isInteger(eggs)) {
+    return 'Eggs must be a whole number, e.g. "2".';
+  }
+  if (eggs < 1 || eggs > 5) {
+    return 'Egg Drop needs between 1 and 5 eggs.';
+  }
+  const floors = Number(String(floorsText || '').trim());
+  if (!Number.isInteger(floors)) {
+    return 'Floors must be a whole number, e.g. "6".';
+  }
+  if (floors < 1 || floors > 30) {
+    return 'Egg Drop needs between 1 and 30 floors.';
+  }
+  return null;
+}
+
+// Burst Balloons (Phase 33): 2..6 balloon values, each 1..99
+// (the design's rules; the padded table is at most 8x8).
+export function validateBurstBalloons(valuesText) {
+  const values = parseNumberList(valuesText);
+  if (values === null) {
+    return 'Enter balloon values as whole numbers, e.g. "3,1,5,8".';
+  }
+  if (values.length < 2 || values.length > 6) {
+    return 'Burst Balloons needs between 2 and 6 balloons.';
+  }
+  if (values.some((v) => v < 1 || v > 99)) {
+    return 'Balloon values must be between 1 and 99.';
+  }
+  return null;
+}
+
+// Word Break (Phase 33): the string 1..15 lowercase letters and
+// a dictionary of 1..10 words, each 1..15 lowercase (the design's
+// rules). The dictionary input is comma-separated.
+export function validateWordBreak(stringText, dictText) {
+  const s = String(stringText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a string (1–15 lowercase letters a–z).';
+  }
+  if (s.length > 15) {
+    return 'The string must be at most 15 letters.';
+  }
+  if (/[^a-z]/.test(s)) {
+    return 'The string must be lowercase letters a–z only.';
+  }
+  const words = String(dictText || '')
+    .split(',')
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0);
+  if (words.length === 0) {
+    return 'Enter at least one dictionary word, e.g. "cat,cats,and".';
+  }
+  if (words.length > 10) {
+    return 'The dictionary holds at most 10 words.';
+  }
+  if (words.some((w) => w.length > 15 || /[^a-z]/.test(w))) {
+    return 'Dictionary words must be 1–15 lowercase letters a–z each.';
+  }
+  return null;
+}
+
+// Decode Ways (Phase 33): a digit string of 1..15 digits (the
+// design's rules).
+export function validateDecodeWays(digitsText) {
+  const s = String(digitsText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a digit string (1–15 digits), e.g. "1226".';
+  }
+  if (s.length > 15) {
+    return 'The digit string must be at most 15 digits.';
+  }
+  if (/[^0-9]/.test(s)) {
+    return 'The string must be digits 0–9 only.';
+  }
+  return null;
+}

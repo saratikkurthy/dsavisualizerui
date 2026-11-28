@@ -66,6 +66,16 @@ export const COMPLEXITY_DATA = {
     dinic:         { label: "Dinic's",       time: 'O(V²·E)', space: 'O(V + E)', note: 'One blocking flow per level graph; O(V) phases. The demo finishes in 2 phases with max flow 19.' },
     johnson:       { label: "Johnson's",     time: 'O(V·E log V)', space: 'O(V + E)', note: 'Bellman-Ford once for the potentials, then one Dijkstra per source. The demo reweights 6 edges and runs 4 Dijkstras.' },
     stoerwagner:   { label: 'Stoer-Wagner',  time: 'O(V·E + V² log V)', space: 'O(V + E)', note: 'V−1 phases; each grows A once. The demo cuts are 5, 8, 5 — minimum 5.' },
+    // Phase 32 — Graphs v4.
+    pushrelabel:   { label: 'Push-Relabel',  time: 'O(V²·E)', space: 'O(V + E)', note: 'Flow is pushed downhill by height labels instead of along augmenting paths; the demo network finishes in 13 pushes and 7 relabels with max flow 19.' },
+    arborescence:  { label: "Edmonds' Arborescence", time: 'O(V·E)', space: 'O(V + E)', note: 'Pick the cheapest incoming edge per node; contract any cycle and recurse. The demo contracts {1,2} then {3,{1,2}} and finishes at total 13.' },
+    gomoryhu:      { label: 'Gomory-Hu Tree', time: 'O(n · max-flow)', space: 'O(V + E)', note: 'n−1 s-t cuts build a tree that answers every pairwise min cut; the demo tree is (0,1,5), (1,2,8), (2,3,5).' },
+    eulerian:      { label: 'Eulerian Path', time: 'O(V + E)', space: 'O(V + E)', note: 'Hierholzer walks unused edges and splices detours on the way back; the demo circuit is [0,1,2,3,4,2,0].' },
+    // Phase 33 — Graphs v5.
+    blossom:       { label: "Edmonds' Blossom", time: 'O(V³)', space: 'O(V + E)', note: 'Alternating trees from each free vertex; odd cycles are contracted to their base. The demo contracts {0,1,2} and matches 3 edges (1-2, 0-3, 4-5).' },
+    maxclique:     { label: 'Maximum Clique', time: 'O(3^(n/3))', space: 'O(n)', note: 'Bron-Kerbosch enumerates maximal cliques via (R, P, X); the demo makes 20 calls and finds the K4 [0,1,2,3].' },
+    graphcoloring: { label: 'Graph Coloring', time: 'O(V²)', space: 'O(V)', note: 'Welsh-Powell colors in descending-degree order [1,3,0,2,4,5]; the demo uses 3 colors [2,1,3,2,1,3] — optimal, since triangles need 3.' },
+    vertexcover:   { label: 'Vertex Cover (2-approx)', time: 'O(V + E)', space: 'O(V)', note: 'Take both endpoints of every uncovered edge (maximal matching); the demo path gives cover [0,1,2,3] vs optimal [1,3] — the 2x bound is tight.' },
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
@@ -97,6 +107,11 @@ export const COMPLEXITY_DATA = {
     lps:          { label: 'Longest Palindromic Subsequence', time: 'O(n²)', space: 'O(n²)' },
     lis:          { label: 'Longest Increasing Subsequence', time: 'O(n²)', space: 'O(n)', note: 'One more pass over earlier elements for each new one; an O(n log n) version exists with binary search.' },
     mcm:          { label: 'Matrix Chain Multiplication', time: 'O(n³)', space: 'O(n²)', note: 'Three nested loops: chain length, start, split point.' },
+    // Phase 33 — DP v2.
+    eggdrop:      { label: 'Egg Drop', time: 'O(moves · eggs)', space: 'O(eggs)', note: 'dp[m][k] = max floors with m moves and k eggs: dp[m-1][k-1] + dp[m-1][k] + 1; the demo (2 eggs, 6 floors) needs 3 moves.' },
+    burstballoons: { label: 'Burst Balloons', time: 'O(n³)', space: 'O(n²)', note: 'Interval DP over the last balloon burst; the demo [3,1,5,8] (padded with 1s) earns 167 with 8 bursting last.' },
+    wordbreak:    { label: 'Word Break', time: 'O(n²)', space: 'O(n)', note: 'dp[i] = some j < i with dp[j] and s[j..i) in the dictionary; the demo "catsanddog" segments as cat + sand + dog.' },
+    decodeways:   { label: 'Decode Ways', time: 'O(n)', space: 'O(1)', note: 'Single digit 1-9 adds dp[i-1], pair 10-26 adds dp[i-2]; the demo "1226" has 5 decodings (dp [1,1,2,3,5]).' },
   },
   segmenttree: {
     build:  { label: 'Segment Tree — Build',  time: 'O(n)', space: 'O(n)' },
@@ -122,6 +137,13 @@ export const COMPLEXITY_DATA = {
     bit2d:          { label: '2D Fenwick Tree', time: 'O(log² n) per update / query', space: 'O(n²)', note: 'One log factor per dimension: the update walks i += i&-i, j += j&-j and a rectangle sum is four prefix sums. Demo: query (0,0)-(2,2) = 54, update +5 at (1,1), query (1,1)-(3,3) = 104.' },
     implicittreap: { label: 'Implicit Treap', time: 'O(log n) expected per split / merge', space: 'O(n)', note: 'Inorder is the array; the heap order is by priority (smaller = higher). A range reverse is two splits, one REV flag toggle, and two merges. Demo: split@3, reverse [2, 5] → [1, 5, 4, 3, 2, 6, 7, 8].' },
     cartesiantree: { label: 'Cartesian Tree', time: 'O(n) build', space: 'O(n)', note: 'Inorder is the array and the heap property holds on values; the monotone stack builds it in one pass (each node pushed once, popped at most once). Demo: [3, 1, 4, 1, 5, 9, 2, 6] → root index 1 (value 1).' },
+    // Phase 32: tree queries — merged into the existing
+    // segment tree group (same precedent as Phase 25's
+    // advanced trees).
+    lca:             { label: 'Lowest Common Ancestor', time: 'O(height) per query', space: 'O(n)', note: 'Mark one root path, climb the other; the demo LCA of 7 and 3 is 1.' },
+    diameter:        { label: 'Tree Diameter', time: 'O(n)', space: 'O(n)', note: 'Two BFS passes: farthest from anywhere, then farthest from there; the demo diameter is 5 along [7,4,1,0,2,5].' },
+    pathsum:         { label: 'Path Sum', time: 'O(n)', space: 'O(height)', note: 'DFS carries the running root-path sum and checks it at leaves; the demo target 14 matches 0→2→5.' },
+    subtreequeries:  { label: 'Subtree Queries', time: 'O(n) build · O(1) per query', space: 'O(n)', note: 'One post-order DFS precomputes every subtree sum; the demo sums are [36,16,15,2,11,1,6,7].' },
   },
   string: {
     kmp:       { label: 'KMP', time: 'O(n + m)', space: 'O(m)', note: 'n = text, m = pattern; the LPS array is the extra memory.' },
@@ -161,6 +183,16 @@ export const COMPLEXITY_DATA = {
     transpose:    { label: 'Transpose Matrix', time: 'O(m·n)', space: 'O(m·n)', note: 'Each cell moves once, (r,c) to (c,r); the demo 2×3 "1,2,3;4,5,6" becomes 3×2 [[1,4],[2,5],[3,6]] in 6 copies.' },
     diagonaltraverse: { label: 'Diagonal Traverse', time: 'O(m·n)', space: 'O(1)', note: 'One visit per cell, alternating up-right and down-left and bouncing off the edges; the demo 3×3 traverses as [1,2,4,7,5,3,6,8,9].' },
     maximalsquare: { label: 'Maximal Square', time: 'O(m·n)', space: 'O(m·n)', note: 'dp[i][j] = 1 + min of the three neighbours above, left, and diagonal when the cell is 1, else 0; the demo 4×5 has max side 2, area 4, top-left (1,2).' },
+    // Phase 32: matrices v4 — merged into the existing matrix group.
+    islands:      { label: 'Number of Islands', time: 'O(m·n)', space: 'O(m·n)', note: 'Each unvisited land cell starts a DFS that floods its island; the demo 4×5 grid has 2 islands and 7 land cells.' },
+    floodfill:    { label: 'Flood Fill', time: 'O(m·n)', space: 'O(m·n)', note: "BFS recolors the connected region of the start cell's color; the demo fills 10 of 12 cells, leaving the two 0s." },
+    matrix01:     { label: '01 Matrix', time: 'O(m·n)', space: 'O(m·n)', note: 'Multi-source BFS from every 0 at once; the demo distances are [[0,0,0],[0,1,0],[1,2,1]].' },
+    rotting:      { label: 'Rotting Oranges', time: 'O(m·n)', space: 'O(m·n)', note: 'Multi-source BFS layers are minutes; the demo rots fully in 4 minutes, last cell (2,2).' },
+    // Phase 33: matrices v5 — merged into the existing matrix group.
+    gameoflife:   { label: 'Game of Life', time: 'O(m·n) per generation', space: 'O(m·n)', note: 'Live survives with 2-3 neighbours, dead is born with exactly 3; the demo blinker flips vertical to horizontal (births (1,0),(1,2); deaths (0,1),(2,1)).' },
+    search2d2:    { label: 'Search a 2D Matrix II', time: 'O(m + n)', space: 'O(1)', note: 'Staircase from the top-right corner eliminates a row or column per check; the demo finds 9 at (2,2) in 4 checks.' },
+    kthsmallest:  { label: 'Kth Smallest in a Sorted Matrix', time: 'O((m + n) · log range)', space: 'O(1)', note: 'Binary-search the value, count ≤ mid by staircase; the demo (k = 8) converges in 4 iterations to 13.' },
+    rowmedian:    { label: 'Median in a Row-Wise Sorted Matrix', time: 'O(R · log C · log range)', space: 'O(1)', note: 'Smallest v with count(v) ≥ R·C/2 + 1, counted per row by upper bound; the demo median is 5 in 3 iterations.' },
   },
   // Phase 23: spatial indexes (Track A). Track B adds
   // spatial.tsp to this group.

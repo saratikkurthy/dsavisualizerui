@@ -113,9 +113,39 @@ const WordSearchVisualizer = lazy(() => import('./components/WordSearchVisualize
 const DinicVisualizer = lazy(() => import('./components/DinicVisualizer.jsx'));
 const JohnsonVisualizer = lazy(() => import('./components/JohnsonVisualizer.jsx'));
 const StoerWagnerVisualizer = lazy(() => import('./components/StoerWagnerVisualizer.jsx'));
+// Phase 32: Graphs v4 (Push-Relabel, Edmonds' arborescence,
+// Gomory-Hu, Eulerian path). Lazy like the others, so they
+// never join the initial chunk.
+const PushRelabelVisualizer = lazy(() => import('./components/PushRelabelVisualizer.jsx'));
+const ArborescenceVisualizer = lazy(() => import('./components/ArborescenceVisualizer.jsx'));
+const GomoryHuVisualizer = lazy(() => import('./components/GomoryHuVisualizer.jsx'));
+const EulerianVisualizer = lazy(() => import('./components/EulerianVisualizer.jsx'));
+// Phase 33: Graphs v5 (Edmonds' blossom, maximum clique,
+// Welsh-Powell coloring, vertex cover). Lazy like the
+// others, so they never join the initial chunk.
+const BlossomVisualizer = lazy(() => import('./components/BlossomVisualizer.jsx'));
+const MaxCliqueVisualizer = lazy(() => import('./components/MaxCliqueVisualizer.jsx'));
+const GraphColoringVisualizer = lazy(() => import('./components/GraphColoringVisualizer.jsx'));
+const VertexCoverVisualizer = lazy(() => import('./components/VertexCoverVisualizer.jsx'));
 const TransposeVisualizer = lazy(() => import('./components/TransposeVisualizer.jsx'));
 const DiagonalTraverseVisualizer = lazy(() => import('./components/DiagonalTraverseVisualizer.jsx'));
 const MaximalSquareVisualizer = lazy(() => import('./components/MaximalSquareVisualizer.jsx'));
+const IslandsVisualizer = lazy(() => import('./components/IslandsVisualizer.jsx'));
+const FloodFillVisualizer = lazy(() => import('./components/FloodFillVisualizer.jsx'));
+const Matrix01Visualizer = lazy(() => import('./components/Matrix01Visualizer.jsx'));
+const RottingVisualizer = lazy(() => import('./components/RottingVisualizer.jsx'));
+// Phase 33: Matrices v5 (Game of Life, Search a 2D Matrix II,
+// Kth Smallest, Row-Wise Median). Lazy like the others.
+const GameOfLifeVisualizer = lazy(() => import('./components/GameOfLifeVisualizer.jsx'));
+const Search2d2Visualizer = lazy(() => import('./components/Search2d2Visualizer.jsx'));
+const KthSmallestVisualizer = lazy(() => import('./components/KthSmallestVisualizer.jsx'));
+const RowMedianVisualizer = lazy(() => import('./components/RowMedianVisualizer.jsx'));
+// Phase 32: Tree Queries (LCA, Tree Diameter, Path Sum,
+// Subtree Queries). Lazy like the others.
+const LcaVisualizer = lazy(() => import('./components/LcaVisualizer.jsx'));
+const DiameterVisualizer = lazy(() => import('./components/DiameterVisualizer.jsx'));
+const PathSumVisualizer = lazy(() => import('./components/PathSumVisualizer.jsx'));
+const SubtreeQueriesVisualizer = lazy(() => import('./components/SubtreeQueriesVisualizer.jsx'));
 const PathfindingVisualizer = lazy(() => import('./components/PathfindingVisualizer.jsx'));
 const AvlVisualizer = lazy(() => import('./components/AvlVisualizer.jsx'));
 const RedBlackVisualizer = lazy(() => import('./components/RedBlackVisualizer.jsx'));
@@ -124,6 +154,12 @@ const StringMatchingVisualizer = lazy(() => import('./components/StringMatchingV
 const HuffmanVisualizer = lazy(() => import('./components/HuffmanVisualizer.jsx'));
 const SuffixArrayVisualizer = lazy(() => import('./components/SuffixArrayVisualizer.jsx'));
 const DPVisualizer = lazy(() => import('./components/DPVisualizer.jsx'));
+// Phase 33: DP v2 (Egg Drop, Burst Balloons, Word Break,
+// Decode Ways). Lazy like the others.
+const EggDropVisualizer = lazy(() => import('./components/EggDropVisualizer.jsx'));
+const BurstBalloonsVisualizer = lazy(() => import('./components/BurstBalloonsVisualizer.jsx'));
+const WordBreakVisualizer = lazy(() => import('./components/WordBreakVisualizer.jsx'));
+const DecodeWaysVisualizer = lazy(() => import('./components/DecodeWaysVisualizer.jsx'));
 const BacktrackingVisualizer = lazy(() => import('./components/BacktrackingVisualizer.jsx'));
 const SudokuVisualizer = lazy(() => import('./components/SudokuVisualizer.jsx'));
 const ArrayVisualizer = lazy(() => import('./components/ArrayVisualizer.jsx'));
@@ -207,11 +243,23 @@ const MODULES = [
   { key: 'dinic', label: "Dinic's Max Flow", Component: DinicVisualizer },
   { key: 'johnson', label: "Johnson's Algorithm", Component: JohnsonVisualizer },
   { key: 'stoerwagner', label: 'Stoer-Wagner Min Cut', Component: StoerWagnerVisualizer },
+  { key: 'pushrelabel', label: 'Push-Relabel Max Flow', Component: PushRelabelVisualizer },
+  { key: 'arborescence', label: "Edmonds' Arborescence", Component: ArborescenceVisualizer },
+  { key: 'gomoryhu', label: 'Gomory-Hu Tree', Component: GomoryHuVisualizer },
+  { key: 'eulerian', label: 'Eulerian Path', Component: EulerianVisualizer },
+  { key: 'blossom', label: "Edmonds' Blossom Matching", Component: BlossomVisualizer },
+  { key: 'maxclique', label: 'Maximum Clique', Component: MaxCliqueVisualizer },
+  { key: 'graphcoloring', label: 'Graph Coloring (Welsh-Powell)', Component: GraphColoringVisualizer },
+  { key: 'vertexcover', label: 'Minimum Vertex Cover', Component: VertexCoverVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
   { key: 'trie', label: 'Trie', Component: TrieVisualizer },
   { key: 'suffixtrie', label: 'Suffix Trie', Component: SuffixTrieVisualizer },
+  { key: 'lca', label: 'Lowest Common Ancestor', Component: LcaVisualizer },
+  { key: 'diameter', label: 'Tree Diameter', Component: DiameterVisualizer },
+  { key: 'pathsum', label: 'Path Sum', Component: PathSumVisualizer },
+  { key: 'subtreequeries', label: 'Subtree Queries', Component: SubtreeQueriesVisualizer },
   { key: 'string', label: 'String Matching', Component: StringMatchingVisualizer },
   { key: 'huffman', label: 'Huffman Coding', Component: HuffmanVisualizer },
   { key: 'suffixarray', label: 'Suffix Array', Component: SuffixArrayVisualizer },
@@ -237,6 +285,10 @@ const MODULES = [
   { key: 'linesweep', label: 'Line Sweep', Component: LineSweepVisualizer },
   { key: 'voronoi', label: 'Voronoi Diagram', Component: VoronoiVisualizer },
   { key: 'dp', label: 'DP', Component: DPVisualizer },
+  { key: 'eggdrop', label: 'Egg Drop', Component: EggDropVisualizer },
+  { key: 'burstballoons', label: 'Burst Balloons', Component: BurstBalloonsVisualizer },
+  { key: 'wordbreak', label: 'Word Break', Component: WordBreakVisualizer },
+  { key: 'decodeways', label: 'Decode Ways', Component: DecodeWaysVisualizer },
   { key: 'rotatematrix', label: 'Rotate Matrix', Component: RotateMatrixVisualizer },
   { key: 'spiralorder', label: 'Spiral Order', Component: SpiralOrderVisualizer },
   { key: 'matrixmult', label: 'Matrix Multiplication', Component: MatrixMultVisualizer },
@@ -246,6 +298,14 @@ const MODULES = [
   { key: 'transpose', label: 'Transpose Matrix', Component: TransposeVisualizer },
   { key: 'diagonaltraverse', label: 'Diagonal Traverse', Component: DiagonalTraverseVisualizer },
   { key: 'maximalsquare', label: 'Maximal Square', Component: MaximalSquareVisualizer },
+  { key: 'islands', label: 'Number of Islands', Component: IslandsVisualizer },
+  { key: 'floodfill', label: 'Flood Fill', Component: FloodFillVisualizer },
+  { key: 'matrix01', label: '01 Matrix', Component: Matrix01Visualizer },
+  { key: 'rotting', label: 'Rotting Oranges', Component: RottingVisualizer },
+  { key: 'gameoflife', label: 'Game of Life', Component: GameOfLifeVisualizer },
+  { key: 'search2d2', label: 'Search a 2D Matrix II', Component: Search2d2Visualizer },
+  { key: 'kthsmallest', label: 'Kth Smallest in a Sorted Matrix', Component: KthSmallestVisualizer },
+  { key: 'rowmedian', label: 'Median in a Row-Wise Sorted Matrix', Component: RowMedianVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
@@ -315,11 +375,23 @@ const INPUT_MODULES = new Set([
   'dinic',
   'johnson',
   'stoerwagner',
+  'pushrelabel',
+  'arborescence',
+  'gomoryhu',
+  'eulerian',
+  'blossom',
+  'maxclique',
+  'graphcoloring',
+  'vertexcover',
   'pathfinding',
   'avl',
   'rbt',
   'trie',
   'suffixtrie',
+  'lca',
+  'diameter',
+  'pathsum',
+  'subtreequeries',
   'string',
   'huffman',
   'suffixarray',
@@ -345,6 +417,10 @@ const INPUT_MODULES = new Set([
   'linesweep',
   'voronoi',
   'dp',
+  'eggdrop',
+  'burstballoons',
+  'wordbreak',
+  'decodeways',
   'rotatematrix',
   'spiralorder',
   'matrixmult',
@@ -354,6 +430,14 @@ const INPUT_MODULES = new Set([
   'transpose',
   'diagonaltraverse',
   'maximalsquare',
+  'islands',
+  'floodfill',
+  'matrix01',
+  'rotting',
+  'gameoflife',
+  'search2d2',
+  'kthsmallest',
+  'rowmedian',
   'backtracking',
   'sudoku',
   'search',

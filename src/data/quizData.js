@@ -5696,6 +5696,1235 @@ export const QUIZ_DATA = {
         'Phase cuts are 5, 8, 5 — the minimum is 5, first achieved in phase 1 with partition {3} | {0,1,2}.',
     },
   ],
+
+  // Push-Relabel Max Flow (Phase 32) — the Dinic network,
+  // source 0, sink 5: max flow 19 in 22 steps (13 pushes,
+  // 7 relabels); final flow [10,9,0,4,6,9,9,5,10], final
+  // heights [6,3,7,1,2,0].
+  'Push-Relabel Max Flow': [
+    {
+      question: 'What is the worst-case time complexity of push-relabel?',
+      options: ['O(V·E²)', 'O(V²·E)', 'O(V³·E)', 'O(E log V)'],
+      answer: 1,
+      explanation:
+        'The generic push-relabel bound is O(V²·E): each vertex relabels O(V) times and saturating pushes are bounded by O(V·E).',
+    },
+    {
+      question: 'In push-relabel, flow can be pushed from u to v only when...',
+      options: ['h[u] == h[v]', 'h[u] == h[v] + 1', 'h[u] > h[v] + 1', 'h[u] < h[v]'],
+      answer: 1,
+      explanation:
+        'A push needs an admissible edge: h[u] == h[v] + 1, so flow runs downhill by exactly one height level.',
+    },
+    {
+      question: 'After initialization in the demo, which nodes hold excess?',
+      options: [
+        'Only node 1',
+        'Nodes 1 and 2, 10 units each',
+        'Nodes 3 and 4',
+        'Every node except the sink',
+      ],
+      answer: 1,
+      explanation:
+        'Init saturates the source edges 0→1 and 0→2 (capacity 10 each), so nodes 1 and 2 each hold 10 units of excess.',
+    },
+    {
+      question: 'What is the maximum flow of the demo network?',
+      options: ['17', '19', '20', '24'],
+      answer: 1,
+      explanation:
+        'The demo finishes with flow [10,9,0,4,6,9,9,5,10] — 19 units reach the sink, the same max flow Dinic finds.',
+    },
+    {
+      question: 'What are the final heights in the demo?',
+      options: [
+        '[6, 3, 7, 1, 2, 0]',
+        '[0, 1, 1, 2, 2, 3]',
+        '[6, 0, 0, 0, 0, 0]',
+        '[5, 4, 3, 2, 1, 0]',
+      ],
+      answer: 0,
+      explanation:
+        'After 13 pushes and 7 relabels the heights settle at [6, 3, 7, 1, 2, 0] — node 2 ends higher than the source.',
+    },
+  ],
+
+  // Edmonds' Arborescence (Phase 32) — demo edges
+  // (0,1,10),(1,2,1),(2,1,1),(2,3,5),(3,2,4),(0,3,8),
+  // (1,3,3), root 0: chosen [2,4,5] = 2→1 (1), 3→2 (4),
+  // 0→3 (8), total 13, in 9 steps.
+  "Edmonds' Arborescence": [
+    {
+      question: "What does Edmonds' algorithm find?",
+      options: [
+        'A minimum spanning tree of an undirected graph',
+        'A minimum-cost directed spanning tree rooted at a given node',
+        'A maximum flow',
+        'A shortest path tree',
+      ],
+      answer: 1,
+      explanation:
+        'Edmonds finds the cheapest arborescence: a directed spanning tree where every node except the root has exactly one incoming edge.',
+    },
+    {
+      question: 'What is the total weight of the minimum arborescence in the demo?',
+      options: ['11', '13', '15', '18'],
+      answer: 1,
+      explanation:
+        'The chosen edges are 0→3 (8), 3→2 (4) and 2→1 (1) — total 13, verified by brute force.',
+    },
+    {
+      question: 'In the first selection round, why is {1, 2} contracted?',
+      options: [
+        'It has the cheapest edges',
+        'The picks 1←2 and 2←1 form a cycle',
+        'Both nodes are leaves',
+        'The root points at both',
+      ],
+      answer: 1,
+      explanation:
+        'Node 1 picks 2→1 (weight 1) and node 2 picks 1→2 (weight 1) — the two picks form a cycle, so the pair is contracted into one supernode.',
+    },
+    {
+      question: 'When a cycle is contracted, the adjusted cost of an edge entering the cycle is...',
+      options: [
+        'its weight plus the cycle size',
+        'its weight minus the cost of the selected edge into the entered node',
+        'its weight divided by two',
+        'unchanged',
+      ],
+      answer: 1,
+      explanation:
+        'Entering the cycle at node v replaces the edge already selected into v, so the true extra cost is w − (selected edge into v).',
+    },
+    {
+      question: "What is the time complexity of Edmonds' algorithm (simple implementation)?",
+      options: ['O(V + E)', 'O(E log V)', 'O(V·E)', 'O(V²·E)'],
+      answer: 2,
+      explanation:
+        'Each contraction level scans all edges and there are at most V levels, giving O(V·E); heap-based versions reach O(E log V).',
+    },
+  ],
+
+  // Gomory-Hu Tree (Phase 32) — demo is the Stoer-Wagner
+  // graph (0,1,3),(0,2,2),(1,2,4),(1,3,2),(2,3,3): tree
+  // (0,1,5), (1,2,8), (2,3,5) in 5 steps.
+  'Gomory-Hu Tree': [
+    {
+      question: 'How many max-flow computations does the Gomory-Hu algorithm run on an n-vertex graph?',
+      options: ['n', 'n − 1', 'n(n−1)/2', '1'],
+      answer: 1,
+      explanation:
+        'Only n − 1 s-t cuts are computed, yet the tree answers all n(n−1)/2 pairwise min cuts.',
+    },
+    {
+      question: 'What are the edge weights of the demo Gomory-Hu tree?',
+      options: ['5, 8, 5', '3, 4, 2', '5, 5, 5', '8, 8, 8'],
+      answer: 0,
+      explanation:
+        'The three cuts are (0,1)=5, (1,2)=8 and (2,3)=5, so the tree is (0,1,5), (1,2,8), (2,3,5).',
+    },
+    {
+      question: 'To find the minimum cut between u and v from a Gomory-Hu tree, you take...',
+      options: [
+        'the heaviest edge on the u-v path',
+        'the lightest edge on the u-v path',
+        'the sum of the u-v path',
+        'the edge incident to u',
+      ],
+      answer: 1,
+      explanation:
+        'The minimum s-t cut value equals the minimum edge weight on the tree path between s and t.',
+    },
+    {
+      question: 'What is the global minimum cut of the demo graph?',
+      options: ['3', '5', '8', '13'],
+      answer: 1,
+      explanation:
+        'The lightest tree edge is 5, and the global min cut is the minimum over all pairwise cuts — 5.',
+    },
+    {
+      question: 'What is the minimum 1-2 cut in the demo?',
+      options: ['5', '8', '9', '13'],
+      answer: 1,
+      explanation:
+        'The cheapest way to separate 1 from 2 is {0,1} | {2,3}: edges 0-2 (2), 1-2 (4) and 1-3 (2) total 8.',
+    },
+  ],
+
+  // Eulerian Path (Phase 32) — demo edges (0,1),(1,2),
+  // (2,0),(2,3),(3,4),(4,2): degrees 2,2,4,2,2, circuit
+  // [0,1,2,3,4,2,0] in 8 steps.
+  'Eulerian Path': [
+    {
+      question: 'An Eulerian circuit exists in a connected graph when...',
+      options: [
+        'exactly two vertices have odd degree',
+        'every vertex has even degree',
+        'the graph is a tree',
+        'every vertex has degree 2',
+      ],
+      answer: 1,
+      explanation:
+        'A circuit that uses every edge and returns to the start needs every vertex to have even degree (0 odd-degree vertices).',
+    },
+    {
+      question: 'How many odd-degree vertices does the demo graph have?',
+      options: ['0', '2', '4', '6'],
+      answer: 0,
+      explanation:
+        'Degrees are 2, 2, 4, 2, 2 — all even, so the trail is a circuit.',
+    },
+    {
+      question: 'What is the Eulerian circuit found in the demo?',
+      options: [
+        '[0,1,2,3,4,2,0]',
+        '[0,2,1,3,4,2,0]',
+        '[0,1,2,0,3,4,2]',
+        '[2,3,4,2,0,1,2]',
+      ],
+      answer: 0,
+      explanation:
+        'The walk goes 0→1→2→0, gets stuck, then 2→3→4→2; popping the stack in reverse splices the detour into [0,1,2,3,4,2,0].',
+    },
+    {
+      question: "In Hierholzer's algorithm, when the current vertex has no unused edges left, you...",
+      options: [
+        'restart from the beginning',
+        'pop it onto the circuit',
+        'delete it from the graph',
+        'mark it visited and continue',
+      ],
+      answer: 1,
+      explanation:
+        'A stuck vertex is finished — it is popped from the stack and prepended to the circuit being built.',
+    },
+    {
+      question: "What is the time complexity of Hierholzer's algorithm?",
+      options: ['O(V²)', 'O(V + E)', 'O(E log E)', 'O(V·E)'],
+      answer: 1,
+      explanation:
+        'Each edge is traversed and removed exactly once, so the walk is linear in the size of the graph.',
+    },
+  ],
+
+  // Number of Islands (Phase 32) — demo 4×5
+  // "1,1,0,0,0;1,1,0,0,1;0,0,0,1,1;0,0,0,0,0": 2 islands,
+  // 7 land cells, visit ids 0,1,6,5 then 9,14,13, 9 steps.
+  'Number of Islands': [
+    {
+      question: 'What is the time complexity of counting islands in an m×n grid?',
+      options: ['O(m·n)', 'O(m + n)', 'O((m·n)²)', 'O(m·n·log(m·n))'],
+      answer: 0,
+      explanation:
+        'Every cell is visited at most once — each land cell is flooded by exactly one DFS.',
+    },
+    {
+      question: 'How many islands does the demo grid contain?',
+      options: ['1', '2', '3', '7'],
+      answer: 1,
+      explanation:
+        'The top-left 2×2 block is one island and the three cells at (1,4), (2,3), (2,4) form the second.',
+    },
+    {
+      question: 'Which cells make up the second island in the demo?',
+      options: [
+        '(1,4), (2,3), (2,4)',
+        '(0,4), (1,4), (2,4)',
+        '(2,0), (2,1), (2,2)',
+        '(1,3), (2,3), (2,4)',
+      ],
+      answer: 0,
+      explanation:
+        'The second DFS starts at (1,4) and floods down to (2,4) and left to (2,3) — three cells.',
+    },
+    {
+      question: 'Do diagonally touching land cells belong to the same island?',
+      options: [
+        'Yes, diagonals connect',
+        'No — only up, right, down, left connect',
+        'Only if both are 1s',
+        'Only at the border',
+      ],
+      answer: 1,
+      explanation:
+        'Connectivity is 4-directional: a diagonal neighbour does not join two land cells into one island.',
+    },
+    {
+      question: 'How many land cells are there in the demo grid?',
+      options: ['5', '6', '7', '9'],
+      answer: 2,
+      explanation:
+        'Four cells in the first island plus three in the second makes 7 land cells — the visit steps of the trace.',
+    },
+  ],
+
+  // Flood Fill (Phase 32) — demo 3×4
+  // "1,1,1,1;1,1,0,1;1,0,1,1", start (1,1), new color 2:
+  // 10 fills in 12 steps, only the two 0s survive.
+  'Flood Fill': [
+    {
+      question: 'Flood fill from a start cell recolors...',
+      options: [
+        'the whole grid',
+        "the connected region of cells with the start cell's original color",
+        'only the start cell',
+        'every cell of the new color',
+      ],
+      answer: 1,
+      explanation:
+        "The fill spreads only through cells equal to the start cell's original color, so other colors act as walls.",
+    },
+    {
+      question: 'How many cells change color in the demo?',
+      options: ['8', '9', '10', '12'],
+      answer: 2,
+      explanation:
+        'The demo fills 10 of the 12 cells — everything except the two 0s at (1,2) and (2,1).',
+    },
+    {
+      question: 'Which cells keep their original value in the demo?',
+      options: [
+        'The two 0s at (1,2) and (2,1)',
+        'The corners',
+        'The first row',
+        'None — all cells change',
+      ],
+      answer: 0,
+      explanation:
+        'The fill only crosses cells with the original color 1; the 0s are a different color and stay untouched.',
+    },
+    {
+      question: 'What happens if the start cell already has the new color?',
+      options: [
+        'The whole grid flips',
+        'Nothing changes — the fill stops immediately',
+        'It fills with the old color instead',
+        'It errors',
+      ],
+      answer: 1,
+      explanation:
+        'Recoloring a cell to its own color is a no-op; the trace is just the build and final steps.',
+    },
+    {
+      question: 'What is the time complexity of flood fill on an m×n grid?',
+      options: ['O(m·n)', 'O(m + n)', 'O(2^(m·n))', 'O(m·n·log(m·n))'],
+      answer: 0,
+      explanation:
+        'BFS visits each cell of the region once, and the region is at most the whole grid.',
+    },
+  ],
+
+  // 01 Matrix (Phase 32) — demo 3×3 "0,0,0;0,1,0;1,1,1":
+  // distances [[0,0,0],[0,1,0],[1,2,1]], settle order
+  // (1,1), (2,0), (2,2), (2,1), 6 steps.
+  '01 Matrix': [
+    {
+      question: 'In the 01 Matrix problem, each 1 cell is replaced by...',
+      options: [
+        'the number of neighbouring 0s',
+        'the distance to the nearest 0',
+        'its row index',
+        'the size of its island',
+      ],
+      answer: 1,
+      explanation:
+        'The output is the Manhattan distance from every cell to the closest 0 cell.',
+    },
+    {
+      question: 'What is the distance of cell (2,1) in the demo?',
+      options: ['0', '1', '2', '3'],
+      answer: 2,
+      explanation:
+        'Cell (2,1) is two steps from the nearest 0 — up to (1,1), then to (0,1) or (1,0)/(1,2).',
+    },
+    {
+      question: 'Why does the algorithm seed BFS with every 0 cell at once?',
+      options: [
+        'To save memory',
+        'So the first time a cell is reached is via its nearest 0',
+        'Because DFS cannot handle grids',
+        'To sort the cells',
+      ],
+      answer: 1,
+      explanation:
+        'Multi-source BFS expands in waves from all 0s together, so a cell is first reached from its closest 0 — one pass, O(m·n).',
+    },
+    {
+      question: 'Which cell is settled last in the demo?',
+      options: ['(1,1)', '(2,0)', '(2,1)', '(2,2)'],
+      answer: 2,
+      explanation:
+        'The settle order is (1,1), (2,0), (2,2) at distance 1, then (2,1) at distance 2 — the centre-bottom cell is farthest.',
+    },
+    {
+      question: 'What is the time complexity of the multi-source BFS solution?',
+      options: ['O(m·n)', 'O((m·n)²)', 'O(m·n·log(m·n))', 'O(2^(m+n))'],
+      answer: 0,
+      explanation:
+        'Each cell enters the queue once, so the whole distance transform is linear in the grid size.',
+    },
+  ],
+
+  // Rotting Oranges (Phase 32) — demo 3×3
+  // "2,1,1;1,1,0;0,1,1": 4 minutes, rot order
+  // (0,1),(1,0) @1, (0,2),(1,1) @2, (2,1) @3, (2,2) @4,
+  // 8 steps.
+  'Rotting Oranges': [
+    {
+      question: 'How many minutes until every orange is rotten in the demo?',
+      options: ['3', '4', '5', '6'],
+      answer: 1,
+      explanation:
+        'The last orange, at (2,2), rots at minute 4 — the BFS layer it is first reached in.',
+    },
+    {
+      question: 'Which orange rots last in the demo?',
+      options: ['(0,2)', '(1,1)', '(2,1)', '(2,2)'],
+      answer: 3,
+      explanation:
+        'Rot spreads (0,1) and (1,0) at minute 1, (0,2) and (1,1) at minute 2, (2,1) at minute 3, and (2,2) at minute 4.',
+    },
+    {
+      question: 'How many oranges rot during minute 1 of the demo?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      explanation:
+        'The rotten orange at (0,0) has two fresh neighbours, (0,1) and (1,0) — both rot in the first minute.',
+    },
+    {
+      question: 'What does the algorithm return when a fresh orange can never rot?',
+      options: ['0', '−1', 'the number of fresh oranges', 'infinity'],
+      answer: 1,
+      explanation:
+        'If BFS ends with a fresh orange unreached (walled off by empty cells), the answer is −1.',
+    },
+    {
+      question: 'The minute at which an orange rots equals...',
+      options: [
+        'its row index',
+        'its BFS distance from the nearest initially rotten orange',
+        'the number of rotten neighbours',
+        'its Manhattan distance to (0,0)',
+      ],
+      answer: 1,
+      explanation:
+        'Multi-source BFS layers are minutes: layer k is exactly the oranges k steps from some rotten source.',
+    },
+  ],
+
+  // Lowest Common Ancestor (Phase 32) — demo tree edges
+  // (0,1),(0,2),(1,3),(1,4),(2,5),(2,6),(4,7), root 0:
+  // LCA(7,3) = 1, marked [7,4,1,0], climb [3,1], 8 steps.
+  'Lowest Common Ancestor': [
+    {
+      question: 'What is the lowest common ancestor of 7 and 3 in the demo tree?',
+      options: ['0', '1', '4', '7'],
+      answer: 1,
+      explanation:
+        'Ancestors of 7 are 7, 4, 1, 0; climbing from 3 reaches 1 first — the deepest shared ancestor.',
+    },
+    {
+      question: 'Which nodes are marked as ancestors of 7?',
+      options: ['7, 4, 1, 0', '7, 4, 0', '7, 1, 0', '4, 1, 0'],
+      answer: 0,
+      explanation:
+        'The mark phase walks 7 → 4 → 1 → 0, marking every node on the path to the root, including 7 itself.',
+    },
+    {
+      question: 'What is the depth of node 7 in the demo tree?',
+      options: ['2', '3', '4', '5'],
+      answer: 1,
+      explanation:
+        'Node 7 sits under 4 under 1 under the root 0 — three edges down, so depth 3.',
+    },
+    {
+      question: 'What is the LCA of 5 and 6 in the demo tree?',
+      options: ['0', '2', '5', '6'],
+      answer: 1,
+      explanation:
+        'Nodes 5 and 6 are both children of 2, so their lowest common ancestor is 2.',
+    },
+    {
+      question: 'The mark-and-climb LCA costs...',
+      options: [
+        'O(1)',
+        'O(log n) always',
+        'O(height) — O(n) in the worst case',
+        'O(n²)',
+      ],
+      answer: 2,
+      explanation:
+        'Marking walks one root path and climbing walks the other; both are bounded by the tree height, which is O(n) for a skewed tree.',
+    },
+  ],
+
+  // Tree Diameter (Phase 32) — same demo tree: diameter 5
+  // along [7,4,1,0,2,5]; BFS-1 from 0 finds A=7, BFS-2
+  // from 7 finds B=5, 18 steps.
+  'Tree Diameter': [
+    {
+      question: 'What is the diameter of the demo tree?',
+      options: ['4', '5', '6', '7'],
+      answer: 1,
+      explanation:
+        'The longest path is 7 → 4 → 1 → 0 → 2 → 5: five edges.',
+    },
+    {
+      question: 'Which two nodes are the endpoints of the demo diameter?',
+      options: ['3 and 6', '7 and 5', '7 and 6', '3 and 5'],
+      answer: 1,
+      explanation:
+        'BFS from the root finds 7 farthest; BFS from 7 finds 5 farthest — those are the diameter endpoints.',
+    },
+    {
+      question: 'Why does the algorithm run BFS twice?',
+      options: [
+        'To double-check the answer',
+        'The first BFS finds one endpoint, the second finds the other endpoint and the length',
+        'BFS cannot measure distances',
+        'To build the tree',
+      ],
+      answer: 1,
+      explanation:
+        'A farthest node from any start is always a diameter endpoint; the second BFS from that endpoint gives the diameter itself.',
+    },
+    {
+      question: 'How many nodes lie on the demo diameter path?',
+      options: ['5', '6', '7', '8'],
+      answer: 1,
+      explanation:
+        'The path [7, 4, 1, 0, 2, 5] has 6 nodes and 5 edges — the diameter counts edges.',
+    },
+    {
+      question: 'What is the time complexity of the two-BFS diameter algorithm?',
+      options: ['O(n)', 'O(n log n)', 'O(n²)', 'O(2^n)'],
+      answer: 0,
+      explanation:
+        'Two linear traversals of the tree — O(n) total.',
+    },
+  ],
+
+  // Path Sum (Phase 32) — same demo tree, values
+  // [5,3,8,2,4,1,6,7], target 14: only 0→2→5 (5+8+1)
+  // matches, 10 steps.
+  'Path Sum': [
+    {
+      question: 'Which root-to-leaf path sums to 14 in the demo?',
+      options: ['0 → 1 → 3', '0 → 1 → 4 → 7', '0 → 2 → 5', '0 → 2 → 6'],
+      answer: 2,
+      explanation:
+        'Values along 0 → 2 → 5 are 5 + 8 + 1 = 14 — the only match.',
+    },
+    {
+      question: 'What is the sum along the path 0 → 1 → 4 → 7?',
+      options: ['12', '14', '19', '36'],
+      answer: 2,
+      explanation:
+        '5 + 3 + 4 + 7 = 19 — the running sum when the DFS reaches leaf 7.',
+    },
+    {
+      question: 'When does the algorithm record a path?',
+      options: [
+        'At every node',
+        'At a leaf, if the running sum equals the target',
+        'At the root',
+        'Whenever the sum exceeds the target',
+      ],
+      answer: 1,
+      explanation:
+        'Only root-to-leaf paths count, so the check happens at leaves against the accumulated sum.',
+    },
+    {
+      question: 'How many root-to-leaf paths does the demo tree have?',
+      options: ['3', '4', '5', '8'],
+      answer: 1,
+      explanation:
+        'The leaves are 3, 7, 5 and 6 — one root-to-leaf path per leaf, four in total.',
+    },
+    {
+      question: 'What is the running sum when node 4 is visited?',
+      options: ['8', '10', '12', '19'],
+      answer: 2,
+      explanation:
+        'The DFS path to 4 is 0 (5) → 1 (3) → 4 (4), a running sum of 12 before descending to 7.',
+    },
+  ],
+
+  // Subtree Queries (Phase 32) — same demo tree, values
+  // [5,3,8,2,4,1,6,7]: subtree sums [36,16,15,2,11,1,6,7],
+  // post-order [3,7,4,1,5,6,2,0], 10 steps.
+  'Subtree Queries': [
+    {
+      question: 'What is the subtree sum of node 1 in the demo?',
+      options: ['11', '15', '16', '36'],
+      answer: 2,
+      explanation:
+        "Node 1's subtree is {1, 3, 4, 7} with values 3 + 2 + 4 + 7 = 16.",
+    },
+    {
+      question: 'What is the subtree sum of the root?',
+      options: ['15', '16', '31', '36'],
+      answer: 3,
+      explanation:
+        "The root's subtree is the whole tree: 5+3+8+2+4+1+6+7 = 36.",
+    },
+    {
+      question: 'In what order are the subtree sums finalized?',
+      options: [
+        'Pre-order',
+        'Post-order — children before their parent',
+        'Level order',
+        'By node id',
+      ],
+      answer: 1,
+      explanation:
+        "A node's sum needs its children's sums first, so sums finalize in post-order: [3, 7, 4, 1, 5, 6, 2, 0].",
+    },
+    {
+      question: 'What is the subtree sum of node 4?',
+      options: ['4', '7', '11', '16'],
+      answer: 2,
+      explanation:
+        'Node 4 (value 4) plus its child 7 (value 7) gives 11.',
+    },
+    {
+      question: 'After the O(n) preprocessing, one subtree-sum query costs...',
+      options: ['O(1)', 'O(log n)', 'O(subtree size)', 'O(n)'],
+      answer: 0,
+      explanation:
+        'Every subtree sum is precomputed in one DFS, so answering a query is a single array lookup.',
+    },
+  ],
+
+  // Edmonds' Blossom Matching (Phase 33) — demo: triangle
+  // 0-1-2 plus tail 0-3-4-5; maximum matching size 3 with
+  // edges [1,3,5] = 1-2, 0-3, 4-5; blossom {0,1,2}
+  // contracted; 6 steps.
+  "Edmonds' Blossom Matching": [
+    {
+      question: "What does Edmonds' blossom algorithm find?",
+      options: [
+        'A maximum matching in a bipartite graph only',
+        'A maximum-cardinality matching in a general graph, odd cycles included',
+        'A minimum spanning tree',
+        'A maximum clique',
+      ],
+      answer: 1,
+      explanation:
+        'Blossom handles general (non-bipartite) graphs: it contracts odd cycles — blossoms — so the alternating-tree search stays valid.',
+    },
+    {
+      question: 'What is the size of the maximum matching in the demo?',
+      options: ['2', '3', '4', '6'],
+      answer: 1,
+      explanation:
+        'The demo graph (triangle 0-1-2 with tail 0-3-4-5) matches 3 edges: 1-2, 0-3 and 4-5, covering all six vertices.',
+    },
+    {
+      question: 'Which vertex set is contracted as a blossom in the demo?',
+      options: ['{3, 4, 5}', '{0, 1, 2}', '{0, 3, 4}', '{1, 2, 3}'],
+      answer: 1,
+      explanation:
+        'The alternating tree reaches the triangle 0-1-2; the edge closing the odd cycle contracts {0, 1, 2} into one supernode with base 0.',
+    },
+    {
+      question: 'Why can bipartite matching (e.g. Hopcroft-Karp) not solve this demo?',
+      options: [
+        'The graph is directed',
+        'The graph has weighted edges',
+        'The graph contains an odd cycle (the triangle), so it is not bipartite',
+        'The graph is disconnected',
+      ],
+      answer: 2,
+      explanation:
+        'A triangle is an odd cycle, so no 2-coloring of the vertices exists — the graph is not bipartite, and bipartite matching does not apply.',
+    },
+    {
+      question: 'Which edges form the final matching in the demo?',
+      options: [
+        '0-1, 2-0, 3-4',
+        '0-1, 3-4, 4-5',
+        '1-2, 0-3, 4-5',
+        '2-0, 0-3, 3-4',
+      ],
+      answer: 2,
+      explanation:
+        'The final matching is edge indices [1, 3, 5]: 1-2, 0-3 and 4-5 — three disjoint edges, no vertex used twice.',
+    },
+  ],
+
+  // Maximum Clique (Phase 33) — demo: K4 on {0,1,2,3}
+  // plus pendants (3,4),(4,5); max clique [0,1,2,3]
+  // (size 4); plain Bron-Kerbosch makes 20 calls, 22 steps.
+  'Maximum Clique': [
+    {
+      question: 'What is the size of the maximum clique in the demo?',
+      options: ['3', '4', '5', '6'],
+      answer: 1,
+      explanation:
+        'Vertices 0, 1, 2, 3 form a K4 — every pair connected. The pendants 4 and 5 cannot join, so the maximum clique is [0, 1, 2, 3], size 4.',
+    },
+    {
+      question: 'In Bron-Kerbosch, when does a call report a maximal clique?',
+      options: [
+        'When R is empty',
+        'When P is empty',
+        'When both P and X are empty',
+        'When X is empty',
+      ],
+      answer: 2,
+      explanation:
+        'BK(R, P, X) reports R as a maximal clique when there are no candidates left to add (P empty) and none already excluded (X empty).',
+    },
+    {
+      question: 'What does the set X hold in Bron-Kerbosch?',
+      options: [
+        'Vertices already tried at this level, excluded from extension',
+        'The current clique',
+        'Vertices with no neighbours',
+        'The pivot candidates',
+      ],
+      answer: 0,
+      explanation:
+        'After recursing on v, v moves from P to X: it has been processed, so cliques containing v are not reported again — X prevents duplicates.',
+    },
+    {
+      question: 'How many recursive Bron-Kerbosch calls does the demo make?',
+      options: ['8', '12', '20', '64'],
+      answer: 2,
+      explanation:
+        'Plain Bron-Kerbosch (no pivot) makes 20 calls on the demo graph before the final answer — the trace shows each (R, P, X) state.',
+    },
+    {
+      question: 'What is the worst-case complexity of Bron-Kerbosch?',
+      options: ['O(V + E)', 'O(V²)', 'O(3^(n/3))', 'O(V·E)'],
+      answer: 2,
+      explanation:
+        'Maximum clique is NP-hard; Bron-Kerbosch runs in O(3^(n/3)) worst case, matching the Moon-Moser bound on the number of maximal cliques.',
+    },
+  ],
+
+  // Graph Coloring (Phase 33) — demo: two triangles with
+  // bridge (1,3); Welsh-Powell order [1,3,0,2,4,5];
+  // colors by node [2,1,3,2,1,3] — 3 colors; 8 steps.
+  'Graph Coloring': [
+    {
+      question: 'In what order does Welsh-Powell color the vertices?',
+      options: [
+        'Ascending id order',
+        'Descending degree, ties by ascending id',
+        'Breadth-first order',
+        'Random order',
+      ],
+      answer: 1,
+      explanation:
+        'Welsh-Powell sorts vertices by descending degree (hardest first); the demo order is [1, 3, 0, 2, 4, 5] — nodes 1 and 3 have degree 3.',
+    },
+    {
+      question: 'What is the coloring order in the demo?',
+      options: [
+        '[0, 1, 2, 3, 4, 5]',
+        '[1, 3, 0, 2, 4, 5]',
+        '[5, 4, 2, 0, 3, 1]',
+        '[1, 0, 2, 3, 4, 5]',
+      ],
+      answer: 1,
+      explanation:
+        'Degrees are 2,3,2,3,2,2, so descending degree with id tie-break gives [1, 3, 0, 2, 4, 5].',
+    },
+    {
+      question: 'How many colors does the demo coloring use?',
+      options: ['2', '3', '4', '6'],
+      answer: 1,
+      explanation:
+        'The final colors by node are [2, 1, 3, 2, 1, 3] — three colors, and no edge joins two vertices of the same color.',
+    },
+    {
+      question: 'Which color does node 2 receive in the demo?',
+      options: ['1', '2', '3', 'It stays uncolored'],
+      answer: 2,
+      explanation:
+        'Node 2 is colored fourth; its neighbours 0 (color 2) and 1 (color 1) block colors 1 and 2, so it takes color 3.',
+    },
+    {
+      question: 'Why can the demo graph not be colored with 2 colors?',
+      options: [
+        'It has too many vertices',
+        'It contains triangles (odd cycles), which need 3 colors',
+        'It is disconnected',
+        'It has a vertex of degree 3',
+      ],
+      answer: 1,
+      explanation:
+        'Each triangle is an odd cycle; an odd cycle needs 3 colors, so the chromatic number of the demo graph is at least 3.',
+    },
+  ],
+
+  // Minimum Vertex Cover (Phase 33) — demo: path
+  // (0,1),(1,2),(2,3),(3,4); 2-approximation cover
+  // [0,1,2,3] (size 4); optimal cover [1,3] (size 2);
+  // 6 steps.
+  'Minimum Vertex Cover': [
+    {
+      question: 'What does the maximal-matching 2-approximation do with an uncovered edge?',
+      options: [
+        'Adds the lower-id endpoint',
+        'Adds BOTH endpoints to the cover',
+        'Skips it',
+        'Adds the higher-degree endpoint',
+      ],
+      answer: 1,
+      explanation:
+        'Scanning edges in order, whenever neither endpoint is covered the algorithm adds both endpoints — that is what makes the 2x bound work.',
+    },
+    {
+      question: 'What cover does the approximation produce on the demo path?',
+      options: ['[1, 3]', '[0, 2, 4]', '[0, 1, 2, 3]', '[1, 2, 3]'],
+      answer: 2,
+      explanation:
+        'Edge (0,1) is picked first, adding 0 and 1; edge (1,2) is already covered; edge (2,3) adds 2 and 3; (3,4) is covered. Cover: [0, 1, 2, 3].',
+    },
+    {
+      question: 'What is the size of the OPTIMAL vertex cover of the demo path?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      explanation:
+        'Vertices [1, 3] cover all four edges of the path 0-1-2-3-4 — size 2, exactly half the approximation, so the 2x bound is tight here.',
+    },
+    {
+      question: 'What guarantee does the 2-approximation give?',
+      options: [
+        'It always finds the optimum',
+        'Its cover is at most twice the optimal size',
+        'Its cover is at most one more than optimal',
+        'It runs in O(V) time',
+      ],
+      answer: 1,
+      explanation:
+        'Every picked edge forces any cover to take at least one of its two endpoints, and the algorithm takes both — so |approx| ≤ 2 × |optimal|.',
+    },
+    {
+      question: 'Why approximate minimum vertex cover at all?',
+      options: [
+        'It is unsolvable',
+        'Minimum vertex cover is NP-hard, so exact answers are exponential in general',
+        'Greedy is always optimal',
+        'The graph might be directed',
+      ],
+      answer: 1,
+      explanation:
+        'Minimum vertex cover is NP-hard (its complement is maximum independent set), so polynomial algorithms settle for a bounded approximation.',
+    },
+  ],
+
+  // Game of Life (Phase 33) — demo: vertical blinker
+  // "0,1,0,0;0,1,0,0;0,1,0,0;0,0,0,0" → horizontal
+  // blinker; births (1,0),(1,2); deaths (0,1),(2,1);
+  // 3 live cells in both generations; 18 steps.
+  'Game of Life': [
+    {
+      question: 'A live cell survives to the next generation when it has...',
+      options: [
+        'Exactly 1 live neighbour',
+        '2 or 3 live neighbours',
+        '4 or more live neighbours',
+        'Any number of neighbours',
+      ],
+      answer: 1,
+      explanation:
+        'Conway\'s rules: a live cell with 2 or 3 live neighbours survives; fewer (underpopulation) or more (overpopulation) kills it.',
+    },
+    {
+      question: 'A dead cell becomes alive (birth) when it has exactly...',
+      options: ['2 live neighbours', '3 live neighbours', '4 live neighbours', '8 live neighbours'],
+      answer: 1,
+      explanation:
+        'Birth needs exactly 3 live neighbours — no more, no fewer.',
+    },
+    {
+      question: 'In the demo, which cells are born in the next generation?',
+      options: ['(0,1) and (2,1)', '(1,0) and (1,2)', '(1,1) only', 'None — the pattern dies'],
+      answer: 1,
+      explanation:
+        'The vertical blinker flips horizontal: cells (1,0) and (1,2) each touch all three live cells, so both are born.',
+    },
+    {
+      question: 'In the demo, which cells die?',
+      options: ['(1,0) and (1,2)', '(1,1) only', '(0,1) and (2,1)', 'All three live cells'],
+      answer: 2,
+      explanation:
+        'The end cells (0,1) and (2,1) each have only one live neighbour (the centre), so they die of underpopulation; the centre (1,1) has two and survives.',
+    },
+    {
+      question: 'How many live cells are there before and after the demo generation?',
+      options: ['3, then 2', '3, then 3', '3, then 5', '5, then 3'],
+      answer: 1,
+      explanation:
+        'The blinker is a period-2 oscillator: 3 live cells in every generation, alternating vertical and horizontal forever.',
+    },
+  ],
+
+  // Search a 2D Matrix II (Phase 33) — demo
+  // [[1,4,7,11],[2,5,8,12],[3,6,9,16],[10,13,14,17]],
+  // target 9 found at (2,2); staircase path (0,3)=11 →
+  // (0,2)=7 → (1,2)=8 → (2,2)=9; 6 steps.
+  'Search a 2D Matrix II': [
+    {
+      question: 'Where does the staircase search start?',
+      options: [
+        'Top-left corner',
+        'Top-right corner',
+        'Bottom-left corner',
+        'The centre cell',
+      ],
+      answer: 1,
+      explanation:
+        'Starting at the top-right corner, everything to the left is smaller and everything below is larger — each comparison eliminates a whole row or column.',
+    },
+    {
+      question: 'The current cell is LARGER than the target. What happens?',
+      options: ['Move down', 'Move left', 'Move right', 'Stop — not found'],
+      answer: 1,
+      explanation:
+        'If the cell is too big, everything below it in the column is even bigger, so the column is eliminated by moving left.',
+    },
+    {
+      question: 'The current cell is SMALLER than the target. What happens?',
+      options: ['Move up', 'Move right', 'Move down', 'Stop — not found'],
+      answer: 2,
+      explanation:
+        'If the cell is too small, everything left of it in the row is even smaller, so the row is eliminated by moving down.',
+    },
+    {
+      question: 'Where is the target 9 found in the demo?',
+      options: ['(0,2)', '(1,2)', '(2,2)', '(3,1)'],
+      answer: 2,
+      explanation:
+        'The staircase path is (0,3)=11 → (0,2)=7 → (1,2)=8 → (2,2)=9 — found in 4 checks.',
+    },
+    {
+      question: 'What is the time complexity of the staircase search?',
+      options: ['O(log(m·n))', 'O(m + n)', 'O(m·n)', 'O(m·log n)'],
+      answer: 1,
+      explanation:
+        'Each step moves left or down, so at most m + n cells are visited before the search finds the target or falls off the grid.',
+    },
+  ],
+
+  // Kth Smallest in a Sorted Matrix (Phase 33) — demo
+  // [[1,5,9],[10,11,13],[12,13,15]], k = 8 → 13; binary
+  // search on value, 4 iterations: (1,15,8,2),
+  // (9,15,12,6), (13,15,14,8), (13,14,13,8); 6 steps.
+  'Kth Smallest in a Sorted Matrix': [
+    {
+      question: 'What is the 8th smallest element of the demo matrix?',
+      options: ['11', '12', '13', '15'],
+      answer: 2,
+      explanation:
+        'Flattened and sorted: 1, 5, 9, 10, 11, 12, 13, 13, 15 — the 8th element is 13.',
+    },
+    {
+      question: 'The binary search in this algorithm runs over...',
+      options: [
+        'Cell indices',
+        'The value range [grid[0][0], grid[R-1][C-1]]',
+        'The rows only',
+        'The diagonal',
+      ],
+      answer: 1,
+      explanation:
+        'It binary-searches the answer value: for a candidate mid, count how many elements are ≤ mid and compare the count with k.',
+    },
+    {
+      question: 'In the first iteration, what are mid and count?',
+      options: ['mid 8, count 2', 'mid 9, count 3', 'mid 11, count 5', 'mid 13, count 8'],
+      answer: 0,
+      explanation:
+        'lo=1, hi=15 gives mid=8; only 1 and 5 are ≤ 8, so count=2 < 8 and lo moves to 9.',
+    },
+    {
+      question: 'When count(mid) < k, the search...',
+      options: ['Sets hi = mid', 'Sets lo = mid + 1', 'Stops — mid is the answer', 'Restarts from the corner'],
+      answer: 1,
+      explanation:
+        'Fewer than k elements are ≤ mid, so the kth smallest must be larger: lo = mid + 1. Otherwise hi = mid.',
+    },
+    {
+      question: 'How is count(mid) computed efficiently?',
+      options: [
+        'By scanning every cell',
+        'By a staircase walk from the bottom-left corner, O(m + n)',
+        'By sorting the matrix first',
+        'By binary search on each row only',
+      ],
+      answer: 1,
+      explanation:
+        'From the bottom-left: if the cell is ≤ mid, its whole column above counts; otherwise move right. One O(m + n) walk counts everything.',
+    },
+  ],
+
+  // Median in a Row-Wise Sorted Matrix (Phase 33) — demo
+  // [[1,3,5],[2,6,9],[3,6,9]] → median 5; need = 5;
+  // iterations (1,9,5,5), (1,5,3,4), (4,5,4,4); 5 steps.
+  'Median in a Row-Wise Sorted Matrix': [
+    {
+      question: 'What is the median of the demo matrix?',
+      options: ['3', '5', '6', '9'],
+      answer: 1,
+      explanation:
+        'Sorted, the elements are 1, 2, 3, 3, 5, 6, 6, 9, 9 — the middle (5th) element is 5.',
+    },
+    {
+      question: 'In the algorithm, need = R·C/2 + 1. For the 3×3 demo, need is...',
+      options: ['4', '5', '6', '9'],
+      answer: 1,
+      explanation:
+        'need = 9/2 + 1 = 5: the median is the smallest value with at least 5 elements ≤ it.',
+    },
+    {
+      question: 'Why must R·C be odd for this algorithm?',
+      options: [
+        'So the binary search terminates',
+        'So there is a single middle element to return',
+        'So rows can be sorted',
+        'So the count fits in an int',
+      ],
+      answer: 1,
+      explanation:
+        'With an odd number of elements the median is one specific element (rank R·C/2 + 1); with an even count it would average two middle values.',
+    },
+    {
+      question: 'How does each row contribute to count(mid)?',
+      options: [
+        'By scanning the row',
+        'By an upper-bound binary search: the first index > mid',
+        'By its first element only',
+        'By its last element only',
+      ],
+      answer: 1,
+      explanation:
+        'Each row is sorted, so the number of elements ≤ mid in a row is its upper bound of mid — one binary search per row.',
+    },
+    {
+      question: 'What is the first iteration (lo, hi, mid, count) in the demo?',
+      options: ['(1, 9, 5, 5)', '(1, 9, 4, 4)', '(3, 6, 4, 4)', '(1, 5, 3, 4)'],
+      answer: 0,
+      explanation:
+        'lo=1 (smallest first element), hi=9 (largest last), mid=5; five elements are ≤ 5, so count=5 ≥ need and hi drops to 5.',
+    },
+  ],
+
+  // Egg Drop (Phase 33) — demo K = 2 eggs, N = 6 floors
+  // → 3 moves; dp rows m=1 [0,1,1], m=2 [0,2,3],
+  // m=3 [0,3,6]; 5 steps.
+  'Egg Drop': [
+    {
+      question: 'With 2 eggs and 6 floors, how many moves does the optimal strategy need in the worst case?',
+      options: ['2', '3', '4', '6'],
+      answer: 1,
+      explanation:
+        'The demo table reaches 6 floors at m=3 with 2 eggs (dp[3][2] = 6), so 3 moves always suffice — and 2 moves cover only 3 floors.',
+    },
+    {
+      question: 'In this formulation, dp[m][k] means...',
+      options: [
+        'Moves needed for k floors with m eggs',
+        'The maximum floors testable with m moves and k eggs',
+        'The probability an egg breaks',
+        'The best first drop floor',
+      ],
+      answer: 1,
+      explanation:
+        'The table is inverted: dp[m][k] = the most floors you can handle with m moves and k eggs. The answer is the smallest m with dp[m][K] ≥ N.',
+    },
+    {
+      question: 'What is the recurrence for dp[m][k]?',
+      options: [
+        'dp[m-1][k-1] + dp[m-1][k] + 1',
+        'dp[m-1][k] × 2',
+        'dp[m][k-1] + 1',
+        'max(dp[m-1][k-1], dp[m-1][k])',
+      ],
+      answer: 0,
+      explanation:
+        'One drop splits the building: if the egg breaks you have m-1 moves and k-1 eggs below; if it survives, m-1 moves and k eggs above; plus the dropped floor itself.',
+    },
+    {
+      question: 'How many floors can 2 moves and 2 eggs cover?',
+      options: ['2', '3', '4', '6'],
+      answer: 1,
+      explanation:
+        'Row m=2 of the demo table is [0, 2, 3]: with 2 moves and 2 eggs you can test at most 3 floors — which is why 6 floors need a third move.',
+    },
+    {
+      question: 'Why is the moves-based table better than the classic dp[eggs][floors] table?',
+      options: [
+        'It uses less memory in all cases',
+        'Each cell is O(1) — no inner loop trying every drop floor',
+        'It works with broken eggs only',
+        'It needs no base case',
+      ],
+      answer: 1,
+      explanation:
+        'The classic formulation minimizes over every possible drop floor inside each cell, costing O(K·N²); the inverted table fills each cell with one addition.',
+    },
+  ],
+
+  // Burst Balloons (Phase 33) — demo [3,1,5,8] → 167;
+  // padded [1,3,1,5,8,1]; 10 interval cells, e.g.
+  // (0,2,1,3), (1,4,3,135), (0,4,1,159), (0,5,4,167);
+  // 12 steps.
+  'Burst Balloons': [
+    {
+      question: 'What is the maximum coins from bursting [3, 1, 5, 8]?',
+      options: ['159', '167', '168', '240'],
+      answer: 1,
+      explanation:
+        'The optimal order earns 167 coins — the full interval (0,5) with balloon 8 burst last gives dp[0][5] = 167.',
+    },
+    {
+      question: 'Why is the array padded with 1s on both ends?',
+      options: [
+        'To make the array longer',
+        'So edge balloons still have a neighbour on each side (worth 1)',
+        'To avoid zero values',
+        'To sort the balloons',
+      ],
+      answer: 1,
+      explanation:
+        'Bursting pays left × balloon × right; the imaginary 1s at both ends act as permanent neighbours worth 1, so every real balloon has two neighbours.',
+    },
+    {
+      question: 'The key insight of the DP is to think of k as...',
+      options: [
+        'The first balloon burst in the interval',
+        'The LAST balloon burst in the interval',
+        'The largest balloon',
+        'The middle balloon',
+      ],
+      answer: 1,
+      explanation:
+        'If k bursts last in (i, j), its neighbours at that moment are exactly a[i] and a[j] — so the gain a[i]·a[k]·a[j] is known, and the two sides are independent subproblems.',
+    },
+    {
+      question: 'What is dp[1][4] in the demo (interval over padded indices 1..4)?',
+      options: ['40', '48', '135', '159'],
+      answer: 2,
+      explanation:
+        'Interval (1,4) covers balloons 3,1,5 between boundaries 3 and 8; bursting 5 (k=3) last gives 3·5·8 + dp[1][3] + dp[3][4] = 120 + 15 + 0 = 135.',
+    },
+    {
+      question: 'What is the time complexity of the interval DP?',
+      options: ['O(n²)', 'O(n³)', 'O(2^n)', 'O(n log n)'],
+      answer: 1,
+      explanation:
+        'There are O(n²) intervals and each tries O(n) choices of last balloon, giving O(n³) time and O(n²) space.',
+    },
+  ],
+
+  // Word Break (Phase 33) — demo s = "catsanddog",
+  // dict = [cat, cats, and, sand, dog] → true;
+  // dp = [T,F,F,T,T,F,F,T,F,F,T]; first-hit splits
+  // i=3←0, i=4←0, i=7←3, i=10←7; 12 steps.
+  'Word Break': [
+    {
+      question: 'Can "catsanddog" be segmented with the dictionary [cat, cats, and, sand, dog]?',
+      options: ['Yes — cat + sand + dog', 'No', 'Only with "catsand" added', 'Only if words can repeat'],
+      answer: 0,
+      explanation:
+        'dp[10] is true: cat + sand + dog works (and so does cats + and + dog).',
+    },
+    {
+      question: 'What is dp[0] and why?',
+      options: [
+        'False — the empty string has no words',
+        'True — the empty prefix is trivially segmented',
+        'Undefined',
+        'Equal to the dictionary size',
+      ],
+      answer: 1,
+      explanation:
+        'dp[0] = true seeds the DP: the empty prefix needs no words, so a first word starting at index 0 can extend it.',
+    },
+    {
+      question: 'Which prefix length (besides 0) first becomes true in the demo?',
+      options: ['1 ("c")', '2 ("ca")', '3 ("cat")', '4 ("cats")'],
+      answer: 2,
+      explanation:
+        'dp = [T,F,F,T,T,F,F,T,F,F,T]: index 3 is the first true after 0, because "cat" is a dictionary word.',
+    },
+    {
+      question: 'The true at i=7 ("catsand") comes from a split at j = ?',
+      options: ['0', '3', '4', '7'],
+      answer: 1,
+      explanation:
+        'dp[7] is set from j=3: dp[3] is true ("cat") and s[3..7) = "sand" is in the dictionary.',
+    },
+    {
+      question: 'What is the time complexity of this DP (n = string length)?',
+      options: ['O(n)', 'O(n²) substring checks', 'O(2^n)', 'O(n · dictionary size) only'],
+      answer: 1,
+      explanation:
+        'For each of n positions the scan tries up to n split points, each a dictionary lookup — O(n²) checks (hashing makes each near O(1) plus the substring cost).',
+    },
+  ],
+
+  // Decode Ways (Phase 33) — demo s = "1226" → 5 ways;
+  // dp = [1,1,2,3,5]; per position (one-digit,
+  // two-digit) ways: (1,0), (1,1), (2,1), (3,2); 6 steps.
+  'Decode Ways': [
+    {
+      question: 'How many ways can "1226" be decoded (A=1 … Z=26)?',
+      options: ['3', '4', '5', '6'],
+      answer: 2,
+      explanation:
+        'dp ends at [1, 1, 2, 3, 5]: five decodings — 1|2|2|6, 12|2|6, 1|22|6, 1|2|26, 12|26.',
+    },
+    {
+      question: 'What is dp[0] and why?',
+      options: [
+        '0 — nothing to decode',
+        '1 — the empty prefix has exactly one (empty) decoding',
+        '26 — one per letter',
+        'It depends on the first digit',
+      ],
+      answer: 1,
+      explanation:
+        'dp[0] = 1 is the seed: it lets the first digit (or first pair) count as one way to start.',
+    },
+    {
+      question: 'A single digit s[i-1] contributes dp[i-1] to dp[i] when...',
+      options: [
+        'It is any digit 0-9',
+        'It is not \'0\' (digits 1-9 map to A-I)',
+        'It is even',
+        'The previous digit is 1 or 2',
+      ],
+      answer: 1,
+      explanation:
+        '0 has no letter, so a lone 0 contributes nothing; digits 1-9 each decode to a letter and carry dp[i-1] forward.',
+    },
+    {
+      question: 'The two-digit pair s[i-2..i) contributes dp[i-2] when...',
+      options: [
+        'It is between 10 and 26 inclusive',
+        'It is less than 30',
+        'Both digits are non-zero',
+        'It is a multiple of 2',
+      ],
+      answer: 0,
+      explanation:
+        'Pairs 10-26 map to J-Z. In the demo, i=2 pairs "12" (valid), i=3 pairs "22" (valid), i=4 pairs "26" (valid).',
+    },
+    {
+      question: 'What is dp[2] for the prefix "12" of the demo?',
+      options: ['1', '2', '3', '5'],
+      answer: 1,
+      explanation:
+        '"12" decodes two ways: 1|2 (A|B) and 12 (L) — one-digit ways 1 plus two-digit ways 1 gives dp[2] = 2.',
+    },
+  ],
 };
 
 export default QUIZ_DATA;
