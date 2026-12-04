@@ -15,6 +15,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // is false because main.jsx registers the worker itself
 // (src/lib/pwa.js). The manifest is our own public/manifest.json,
 // so the plugin does not generate one.
+
 export default defineConfig({
   plugins: [
     react(),
