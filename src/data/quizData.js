@@ -6925,6 +6925,611 @@ export const QUIZ_DATA = {
         '"12" decodes two ways: 1|2 (A|B) and 12 (L) — one-digit ways 1 plus two-digit ways 1 gives dp[2] = 2.',
     },
   ],
+
+  // 2-SAT (Phase 34) — demo clauses "1,2;-1,3;-2,-3;2,3"
+  // (3 vars, 6 literal nodes, 8 implication edges); SCCs
+  // {1,2,5} and {0,3,4}; assignment x1=F, x2=T, x3=F
+  // ([0,1,0]); 8 steps.
+  '2-SAT': [
+    {
+      question: 'Which assignment satisfies the demo formula (x1∨x2) ∧ (¬x1∨x3) ∧ (¬x2∨¬x3) ∧ (x2∨x3)?',
+      options: ['x1=T, x2=T, x3=F', 'x1=F, x2=T, x3=F', 'x1=F, x2=F, x3=T', 'x1=T, x2=F, x3=T'],
+      answer: 1,
+      explanation:
+        'x1=F forces x2=T (clause 1), and x2=T forces x3=F (clause 3); clause 4 (x2∨x3) then holds via x2. The assignment is [0,1,0].',
+    },
+    {
+      question: 'Clause (a ∨ b) adds which implication edges?',
+      options: ['a→b and b→a', '¬a→b and ¬b→a', 'a→¬b and b→¬a', 'only ¬a→b'],
+      answer: 1,
+      explanation:
+        '(a ∨ b) is equivalent to (¬a → b) and also to (¬b → a): if one literal is false, the other must be true. Each clause adds both edges.',
+    },
+    {
+      question: 'When is a 2-SAT formula unsatisfiable?',
+      options: [
+        'When any SCC has more than 2 nodes',
+        'When some variable x and its negation ¬x land in the same SCC',
+        'When the implication graph contains any cycle',
+        'When a variable appears in no clause',
+      ],
+      answer: 1,
+      explanation:
+        'x and ¬x in one SCC means x → ¬x and ¬x → x: the variable would have to be both true and false. Cycles among other literals are fine.',
+    },
+    {
+      question: 'What are the SCCs of the demo implication graph (nodes: ¬x1=0, x1=1, ¬x2=2, x2=3, ¬x3=4, x3=5)?',
+      options: ['{0,1,2} and {3,4,5}', '{1,2,5} and {0,3,4}', 'One SCC with all 6 nodes', 'Six singleton SCCs'],
+      answer: 1,
+      explanation:
+        'Kosaraju finds {1,2,5} first, then {0,3,4}. No variable shares an SCC with its negation, so the formula is satisfiable.',
+    },
+    {
+      question: 'How is x2 read as true in the demo?',
+      options: [
+        'It has the most outgoing edges',
+        'Its component comes after ¬x2\'s component in Kosaraju order (comp[x2] > comp[¬x2])',
+        'It appears in the first clause',
+        'Majority vote over the clauses',
+      ],
+      answer: 1,
+      explanation:
+        'x2 is node 3 (in {0,3,4}, the second SCC found) and ¬x2 is node 2 (in {1,2,5}, the first). The later component wins: x2 = true.',
+    },
+  ],
+
+  // Hamiltonian Cycle (Phase 34) — demo edges
+  // (0,1),(0,2),(1,3),(2,3),(3,4),(1,4); backtracking
+  // from 0, neighbours ascending; 3 backtracks (removing
+  // 2, 4, 3); cycle [0,1,4,3,2,0]; 13 steps.
+  'Hamiltonian Cycle': [
+    {
+      question: 'Which Hamiltonian cycle does the demo search find?',
+      options: ['0,1,3,2', '0,1,4,3,2', '0,2,3,4,1', 'No cycle exists'],
+      answer: 1,
+      explanation:
+        'After backtracking, the search settles on 0→1→4→3→2→0: every vertex once, and the last vertex 2 has an edge back to 0.',
+    },
+    {
+      question: 'How many times does the demo search backtrack?',
+      options: ['0', '1', '3', '5'],
+      answer: 2,
+      explanation:
+        'Three backtracks: remove 2 (dead end at [0,1,3,2]), remove 4 (no edge 4→2 to close), then remove 3 before trying 1→4.',
+    },
+    {
+      question: 'A full path (all n vertices) is accepted as a Hamiltonian cycle when...',
+      options: [
+        'It visits vertices in ascending order',
+        'The last vertex has an edge back to the start vertex',
+        'Every vertex has degree at least 2',
+        'The path is the first one tried',
+      ],
+      answer: 1,
+      explanation:
+        'Length n alone gives a Hamiltonian path. The cycle additionally needs the closing edge from the last vertex back to vertex 0.',
+    },
+    {
+      question: 'In which order are neighbours tried in the demo?',
+      options: ['Random', 'Descending id', 'Ascending id', 'By degree'],
+      answer: 2,
+      explanation:
+        'Ascending id makes the search deterministic: from 1 it tries 3 before 4, which is why the [0,1,3,...] branch is explored (and abandoned) first.',
+    },
+    {
+      question: 'Worst-case running time of naive backtracking for Hamiltonian cycle?',
+      options: ['O(V + E)', 'O(V²)', 'O(V!)', 'O(V log V)'],
+      answer: 2,
+      explanation:
+        'In the worst case the search enumerates permutations of the vertices — factorial. (A DP over subsets improves this to O(2^V · V²).)',
+    },
+  ],
+
+  // Max Independent Set (Phase 34) — demo tree
+  // (0,1),(0,2),(1,3),(1,4),(2,5), root 0; post-order
+  // [3,4,1,5,2,0]; values 3:(1,0), 4:(1,0), 1:(1,2),
+  // 5:(1,0), 2:(1,1), 0:(4,3); chosen {0,3,4,5}, size 4;
+  // 8 steps.
+  'Max Independent Set': [
+    {
+      question: 'What is the size of the maximum independent set in the demo tree?',
+      options: ['3', '4', '5', '2'],
+      answer: 1,
+      explanation:
+        'The chosen set is {0, 3, 4, 5} — no two adjacent — and the root values are include[0]=4, exclude[0]=3, so the optimum is 4.',
+    },
+    {
+      question: 'What are (include[1], exclude[1]) in the demo?',
+      options: ['(2, 1)', '(1, 2)', '(3, 2)', '(1, 1)'],
+      answer: 1,
+      explanation:
+        'include[1] = 1 + exclude[3] + exclude[4] = 1 + 0 + 0 = 1; exclude[1] = max(1,0) + max(1,0) = 2. Skipping 1 and taking both leaves is better.',
+    },
+    {
+      question: 'The recurrence for include[v] is...',
+      options: [
+        '1 + Σ max(include, exclude)[children]',
+        '1 + Σ exclude[children]',
+        'Σ include[children]',
+        '1 + Σ include[children]',
+      ],
+      answer: 1,
+      explanation:
+        'Taking v forbids all its children, so each child must contribute its exclude value; the +1 counts v itself.',
+    },
+    {
+      question: 'During reconstruction, vertex v is taken when...',
+      options: [
+        'include[v] > exclude[v], always',
+        'Its parent was not taken and include[v] ≥ exclude[v]',
+        'v is a leaf',
+        'exclude[v] = 0',
+      ],
+      answer: 1,
+      explanation:
+        'A vertex can only be taken if its parent is out; among free vertices the DP values decide, ties going to include. Node 2 (1,1) loses to its parent 0.',
+    },
+    {
+      question: 'Why is maximum independent set polynomial on trees but NP-hard on general graphs?',
+      options: [
+        'Trees are always smaller',
+        'On a tree each subtree interacts with the rest only through its root, so two values per node suffice',
+        'Trees have maximum degree 3',
+        'It is NP-hard on trees too',
+      ],
+      answer: 1,
+      explanation:
+        'Cycles create interactions the DP cannot summarise locally. On a tree, include/exclude per node captures everything — O(n) total.',
+    },
+  ],
+
+  // Dominating Set (Phase 34) — demo path
+  // (0,1),(1,2),(2,3),(3,4),(4,5),(5,6); greedy picks
+  // 1, 4, 5; covered snapshots [0,1,2] → [0,1,2,3,4,5] →
+  // [0,1,2,3,4,5,6]; 5 steps.
+  'Dominating Set': [
+    {
+      question: 'Which dominating set does the greedy algorithm pick on the demo path of 7 vertices?',
+      options: ['{1, 4}', '{1, 4, 5}', '{0, 2, 4, 6}', '{2, 5}'],
+      answer: 1,
+      explanation:
+        'Picks: 1 covers {0,1,2}, 4 covers {3,4,5}, and 5 finishes {6} (tie with 6 broken by lower id). The set is {1, 4, 5}.',
+    },
+    {
+      question: 'A vertex in a dominating set dominates...',
+      options: ['Only its neighbours', 'Itself and its neighbours', 'Its whole connected component', 'Vertices at distance 2'],
+      answer: 1,
+      explanation:
+        'Domination means every vertex is either in the set or adjacent to a member — a chosen vertex covers itself plus its neighbours.',
+    },
+    {
+      question: 'After the first greedy pick (vertex 1), which vertices are covered?',
+      options: ['{1}', '{0, 1, 2}', '{0, 1, 2, 3}', '{1, 2}'],
+      answer: 1,
+      explanation:
+        'Vertex 1 covers itself and its path neighbours 0 and 2 — 3 vertices, the best possible first gain on this path.',
+    },
+    {
+      question: 'Each greedy round picks the vertex that...',
+      options: [
+        'Has the highest degree in the whole graph',
+        'Covers the most still-uncovered vertices (ties: lowest id)',
+        'Is the middle vertex',
+        'Has the lowest id overall',
+      ],
+      answer: 1,
+      explanation:
+        'Raw degree is misleading once vertices are covered; the gain that matters is newly covered vertices. The final pick 5 vs 6 ties at gain 1, so the lower id wins.',
+    },
+    {
+      question: 'What is the size of a minimum dominating set of a 7-vertex path?',
+      options: ['2', '3', '4', '5'],
+      answer: 1,
+      explanation:
+        'Each vertex dominates at most 3 path vertices, so 2 vertices cover at most 6 < 7. Three suffice (e.g. {1, 3, 5}) — and greedy also achieves 3 here.',
+    },
+  ],
+
+  // Regex Matching (Phase 34) — demo s = "aab", p = "c*a*b"
+  // → true; table [[1,0,1,0,1,0],[0,0,0,1,1,0],
+  // [0,0,0,0,1,0],[0,0,0,0,0,1]]; dp[3][5] = 1; 15 cells;
+  // 17 steps.
+  'Regex Matching': [
+    {
+      question: 'Does the pattern "c*a*b" match the string "aab"?',
+      options: ['No', 'Yes', 'Only with "." in the pattern', 'Only partially'],
+      answer: 1,
+      explanation:
+        'c* matches zero c\'s, a* matches "aa", and b matches "b" — the whole string is consumed, so dp[3][5] = 1.',
+    },
+    {
+      question: 'In regex matching, "*" means...',
+      options: [
+        'Any single character',
+        'Zero or more repetitions of the preceding element',
+        'One or more repetitions',
+        'End of the string',
+      ],
+      answer: 1,
+      explanation:
+        '"x*" matches "", "x", "xx", … — the star applies to the element right before it, and zero repetitions are allowed.',
+    },
+    {
+      question: 'Why is dp[0][2] = 1 in the demo (empty string against "c*")?',
+      options: [
+        '"*" matches any character, including none',
+        '"c*" can match zero c\'s, so dp[0][2] = dp[0][0] = 1',
+        'The first row is initialised to 1',
+        '"." matches the empty string',
+      ],
+      answer: 1,
+      explanation:
+        'The base row propagates through stars: dp[0][j] = dp[0][j-2] when p[j-1] is "*". "c*" and then "c*a*" both match the empty string.',
+    },
+    {
+      question: 'When p[j-1] is "*", dp[i][j] is...',
+      options: [
+        'dp[i-1][j-1]',
+        'dp[i][j-2] (use the star zero times) OR (dp[i-1][j] and the starred element matches s[i-1])',
+        'dp[i-1][j] always',
+        'Always false',
+      ],
+      answer: 1,
+      explanation:
+        'Two ways: skip the "x*" pair entirely, or let it consume s[i-1] (if x matches it, or x is ".") and stay in the same column to possibly consume more.',
+    },
+    {
+      question: 'What is dp[3][5] in the demo — the full "aab" against the full "c*a*b"?',
+      options: ['0', '1', '2', 'Undefined'],
+      answer: 1,
+      explanation:
+        'The bottom-right cell is the answer: 1 (true). The last row is [0,0,0,0,0,1] — only the complete pattern matches the complete string.',
+    },
+  ],
+
+  // Wildcard Matching (Phase 34) — demo s = "adceb",
+  // p = "*a*b" → true; table [[1,1,0,0,0],[0,1,1,1,0],
+  // [0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,1]];
+  // 20 cells; 22 steps.
+  'Wildcard Matching': [
+    {
+      question: 'Does the pattern "*a*b" match the string "adceb"?',
+      options: ['No', 'Yes', 'Only "ab" would match', 'Only with "?" added'],
+      answer: 1,
+      explanation:
+        'The first "*" matches "", "a" matches "a", the second "*" matches "dce", and "b" matches "b" — dp[5][4] = 1.',
+    },
+    {
+      question: 'In wildcard matching, "*" matches...',
+      options: [
+        'The preceding character, repeated',
+        'Any sequence of characters, including the empty sequence',
+        'Exactly one character',
+        'Only letters',
+      ],
+      answer: 1,
+      explanation:
+        'Unlike regex, the wildcard "*" stands alone: it absorbs any run of characters (possibly none). "?" is the single-character wildcard.',
+    },
+    {
+      question: 'When p[j-1] is "*", dp[i][j] = ...',
+      options: ['dp[i-1][j-1]', 'dp[i][j-1] OR dp[i-1][j]', 'dp[i][j-2]', 'dp[i-1][j] only'],
+      answer: 1,
+      explanation:
+        'Either the "*" matches nothing more (dp[i][j-1]) or it absorbs s[i-1] and stays available (dp[i-1][j]).',
+    },
+    {
+      question: 'How does wildcard "*" differ from regex "*"?',
+      options: [
+        'They are identical',
+        'Regex "*" repeats the element before it; wildcard "*" by itself matches any run of characters',
+        'Wildcard "*" must follow "?"',
+        'Regex "*" matches only the empty string',
+      ],
+      answer: 1,
+      explanation:
+        'That is why the recurrences differ: regex looks back two columns (dp[i][j-2]) to skip an "x*" pair, wildcard looks back one (dp[i][j-1]).',
+    },
+    {
+      question: 'What is dp[0][1] in the demo (empty string against "*")?',
+      options: ['0', '1 — "*" matches the empty sequence', 'Undefined', '2'],
+      answer: 1,
+      explanation:
+        'The base row propagates through leading stars: dp[0][j] = dp[0][j-1] when p[j-1] is "*", so dp[0][1] = dp[0][0] = 1.',
+    },
+  ],
+
+  // Palindrome Partitioning (Phase 34) — demo s = "aab" →
+  // 2 partitions ([a,a,b], [aa,b]); pal matrix
+  // [[1,1,0],[0,1,0],[0,0,1]]; 7 cut checks; 9 steps.
+  'Palindrome Partitioning': [
+    {
+      question: 'How many palindrome partitions does "aab" have?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      explanation:
+        'Two: [a, a, b] and [aa, b]. The whole string "aab" is not a palindrome, so there is no third partition.',
+    },
+    {
+      question: 'Which substrings of "aab" are palindromes (pal[i][j] = 1)?',
+      options: [
+        'Only "aa"',
+        'The single characters "a", "a", "b" and "aa" — pal[0][1] = 1 but pal[0][2] = 0',
+        'All six substrings',
+        'Only the single characters',
+      ],
+      answer: 1,
+      explanation:
+        'pal = [[1,1,0],[0,1,0],[0,0,1]]: length-1 substrings always qualify, "aa" qualifies, "ab" and "aab" do not.',
+    },
+    {
+      question: 'The palindrome table is built efficiently by...',
+      options: [
+        'Two-pointer checking each substring from scratch',
+        'pal[i][j] = (s[i] == s[j] and pal[i+1][j-1]), filled by increasing length',
+        'Reversing the string once',
+        'Manacher\'s algorithm only',
+      ],
+      answer: 1,
+      explanation:
+        'A substring is a palindrome when its ends match and the inside is a palindrome — O(1) per cell once shorter lengths are known.',
+    },
+    {
+      question: 'In the DFS, the cut (start, end) recurses to end+1 when...',
+      options: [
+        'Always',
+        'Only when pal[start][end] is true',
+        'Only at the last character',
+        'When end - start is odd',
+      ],
+      answer: 1,
+      explanation:
+        'Non-palindromic pieces are pruned immediately: of the 7 cut checks in the demo, (1,2) and (0,2) fail and never recurse.',
+    },
+    {
+      question: 'How many cut checks does the demo make (steps between build and final)?',
+      options: ['3', '5', '7', '9'],
+      answer: 2,
+      explanation:
+        'Seven checks in DFS order: (0,0), (1,1), (2,2), (1,2), (0,1), (2,2), (0,2) — plus build and final makes 9 steps.',
+    },
+  ],
+
+  // Distinct Subsequences (Phase 34) — demo s = "babgbag",
+  // t = "bag" → 5; table [[1,0,0,0],[1,1,0,0],[1,1,1,0],
+  // [1,2,1,0],[1,2,1,1],[1,3,1,1],[1,3,4,1],[1,3,4,5]];
+  // 21 cells; 23 steps.
+  'Distinct Subsequences': [
+    {
+      question: 'In how many ways does "bag" appear as a subsequence of "babgbag"?',
+      options: ['3', '4', '5', '7'],
+      answer: 2,
+      explanation:
+        'dp[7][3] = 5: choose one of the b\'s, then an a after it, then a g after that — five index triples work.',
+    },
+    {
+      question: 'Why is dp[i][0] = 1 for every i?',
+      options: [
+        'The empty string t is a subsequence of every prefix in exactly one way',
+        'The table is initialised to 1',
+        's contains no repeated characters',
+        'Only dp[0][0] is 1; the rest are 0',
+      ],
+      answer: 0,
+      explanation:
+        'Matching an empty target needs no characters at all — there is exactly one way (choose nothing), for any prefix of s.',
+    },
+    {
+      question: 'When s[i-1] == t[j-1], dp[i][j] = ...',
+      options: ['dp[i-1][j-1] only', 'dp[i-1][j] + dp[i-1][j-1]', 'dp[i-1][j] only', 'dp[i][j-1]'],
+      answer: 1,
+      explanation:
+        'Two disjoint choices: skip s[i-1] (dp[i-1][j]) or use it to match t[j-1] (dp[i-1][j-1]). Both are counted.',
+    },
+    {
+      question: 'When s[i-1] != t[j-1], dp[i][j] = ...',
+      options: ['0', 'dp[i-1][j] (skip s[i-1])', 'dp[i-1][j-1]', 'dp[i][j-1]'],
+      answer: 1,
+      explanation:
+        'A character that cannot match t[j-1] can only be skipped, carrying the count from the row above.',
+    },
+    {
+      question: 'What is dp[3][1] in the demo (prefix "bab" against "b")?',
+      options: ['1', '2', '3', '0'],
+      answer: 1,
+      explanation:
+        '"bab" contains two b\'s, each a valid one-character subsequence: row 3 of the table is [1,2,1,0], so dp[3][1] = 2.',
+    },
+  ],
+
+  // Matrix Exponentiation (Phase 34) — demo M = "1,1;1,0"
+  // (Fibonacci matrix), n = 10 → [[89,55],[55,34]]; bit
+  // steps (10,0), (5,1), (2,0), (1,1); 6 steps.
+  'Matrix Exponentiation': [
+    {
+      question: 'What is [[1,1],[1,0]]^10 (the Fibonacci matrix to the 10th power)?',
+      options: ['[[55,34],[34,21]]', '[[89,55],[55,34]]', '[[34,21],[21,13]]', '[[144,89],[89,55]]'],
+      answer: 1,
+      explanation:
+        'M^n = [[F(n+1), F(n)],[F(n), F(n-1)]]. For n=10: F(11)=89, F(10)=55, F(9)=34 — so [[89,55],[55,34]].',
+    },
+    {
+      question: 'The bits of 10 = 1010₂, processed least-significant first, are...',
+      options: ['1, 0, 1, 0', '0, 1, 0, 1', '1, 1, 0, 0', '0, 0, 1, 1'],
+      answer: 1,
+      explanation:
+        'The demo bit steps are (10,0), (5,1), (2,0), (1,1): read the exponent\'s bits from the bottom up — 0, 1, 0, 1.',
+    },
+    {
+      question: 'When the current bit is 1, the algorithm...',
+      options: [
+        'Squares the result',
+        'Multiplies the result by the base, then squares the base for the next bit',
+        'Adds the base to the result',
+        'Doubles the exponent',
+      ],
+      answer: 1,
+      explanation:
+        'result starts at the identity. A set bit folds the current base (M^(2^k)) into the result; the base is squared every step regardless.',
+    },
+    {
+      question: 'After the second bit step (remaining exponent 5, bit 1), the result matrix is...',
+      options: ['The identity [[1,0],[0,1]]', '[[2,1],[1,1]]', '[[5,3],[3,2]]', '[[89,55],[55,34]]'],
+      answer: 1,
+      explanation:
+        'The first set bit multiplies the identity by base = M² = [[2,1],[1,1]]. The [[5,3],[3,2]] at that point is the squared base (M⁴), not the result.',
+    },
+    {
+      question: 'Computing M^n by binary exponentiation takes how many matrix multiplications?',
+      options: ['n', 'O(log n)', 'n²', '2^n'],
+      answer: 1,
+      explanation:
+        'One squaring per bit plus one multiply per set bit: O(log n) multiplications instead of n. The demo needs 4 bit steps for n=10.',
+    },
+  ],
+
+  // Spiral Generation (Phase 34) — demo n = 4; grid
+  // [[1,2,3,4],[12,13,14,5],[11,16,15,6],[10,9,8,7]];
+  // first cell (0,0,1), last (2,1,16); 16 cells; 18 steps.
+  'Spiral Generation': [
+    {
+      question: 'In the generated 4×4 spiral, where does 16 land?',
+      options: ['(1,1)', '(2,1)', '(2,2)', '(3,3)'],
+      answer: 1,
+      explanation:
+        'The inner 2×2 ring is filled 13, 14, 15, 16 — the last value ends at row 2, column 1 (0-based).',
+    },
+    {
+      question: 'What is the first row of the generated 4×4 spiral?',
+      options: ['[1, 2, 3, 4]', '[12, 13, 14, 5]', '[1, 12, 11, 10]', '[4, 3, 2, 1]'],
+      answer: 0,
+      explanation:
+        'The walk starts at the top-left and goes right: 1, 2, 3, 4 across the top, then down the right side with 5, 6, 7.',
+    },
+    {
+      question: 'The walk order for each ring is...',
+      options: [
+        'Down, right, up, left',
+        'Top row left→right, right column top→bottom, bottom row right→left, left column bottom→top',
+        'Diagonals from the corners',
+        'Columns first, then rows',
+      ],
+      answer: 1,
+      explanation:
+        'Clockwise from the top-left, shrinking the top/bottom/left/right boundaries after each side — that produces the spiral.',
+    },
+    {
+      question: 'Why guard the bottom-row and left-column passes with top≤bottom / left≤right?',
+      options: [
+        'For speed',
+        'So a single remaining row or column is not written twice',
+        'To skip the corners',
+        'They are optional micro-optimisations',
+      ],
+      answer: 1,
+      explanation:
+        'When the ring collapses to one row (odd n, centre), the bottom pass would retrace the top pass without the guard, overwriting values.',
+    },
+    {
+      question: 'Cell (1,1) of the demo grid holds...',
+      options: ['13', '16', '5', '12'],
+      answer: 0,
+      explanation:
+        'Row 1 is [12, 13, 14, 5]: the inner ring starts at (1,1) with 13, right after the outer ring finishes at 12.',
+    },
+  ],
+
+  // Reshape Matrix (Phase 34) — demo "1,2;3,4;5,6" (3×2)
+  // reshaped to 2×3 → [[1,2,3],[4,5,6]]; 6 elements;
+  // 8 steps.
+  'Reshape Matrix': [
+    {
+      question: 'Reshaping [[1,2],[3,4],[5,6]] to 2×3 gives...',
+      options: ['[[1,3,5],[2,4,6]]', '[[1,2,3],[4,5,6]]', '[[1,2],[3,4],[5,6]]', 'Invalid — shapes must match'],
+      answer: 1,
+      explanation:
+        'Flatten row-major to [1,2,3,4,5,6], then refill a 2×3 grid row by row: [[1,2,3],[4,5,6]].',
+    },
+    {
+      question: 'Flat index 4 (value 5) lands at which cell of the new 2×3 grid?',
+      options: ['(0,4)', '(1,1)', '(2,0)', '(1,0)'],
+      answer: 1,
+      explanation:
+        'Row = 4 // 3 = 1, column = 4 % 3 = 1. Value 5 sits at (1,1) in [[1,2,3],[4,5,6]].',
+    },
+    {
+      question: 'A reshape is only valid when...',
+      options: [
+        'The new row count equals the old row count',
+        'New rows × new cols equals the total element count',
+        'The matrix is square',
+        'New cols ≤ old cols',
+      ],
+      answer: 1,
+      explanation:
+        'Reshape only rearranges elements: 3×2 = 6 elements can become 2×3, 1×6 or 6×1, but never 2×2 or 4×2.',
+    },
+    {
+      question: 'The flattening order used by reshape is...',
+      options: ['Column-major', 'Row-major (row by row, left to right)', 'Spiral', 'Diagonal'],
+      answer: 1,
+      explanation:
+        'Row-major order is preserved end to end: the k-th element of the flat list fills the k-th cell of the new grid in row-major order.',
+    },
+    {
+      question: 'If the target shape does not match the element count, the classic problem says to...',
+      options: ['Pad with zeros', 'Return the original matrix unchanged', 'Throw an exception', 'Truncate the extra elements'],
+      answer: 1,
+      explanation:
+        'LeetCode 566: when the reshape is impossible, return the original matrix as-is. The visualizer rejects such input instead.',
+    },
+  ],
+
+  // Toeplitz Check (Phase 34) — demo "1,2,3;4,1,2;5,4,1"
+  // → true; 4 comparisons (1,1),(1,2),(2,1),(2,2);
+  // false instance [[1,2],[2,2]]; 6 steps.
+  'Toeplitz Check': [
+    {
+      question: 'Is [[1,2,3],[4,1,2],[5,4,1]] a Toeplitz matrix?',
+      options: ['No', 'Yes — every descending diagonal is constant', 'Only the main diagonal is constant', 'Cannot tell without the transpose'],
+      answer: 1,
+      explanation:
+        'Diagonals: 1,1,1 / 2,2 / 4,4 / 3 / 5 — each descending diagonal repeats one value, so the matrix is Toeplitz.',
+    },
+    {
+      question: 'The check compares cell (r, c) with...',
+      options: ['(r, c-1)', '(r-1, c-1)', '(r-1, c)', '(0, 0)'],
+      answer: 1,
+      explanation:
+        '(r-1, c-1) is the previous cell on the same descending diagonal. Equality with the neighbour chains to the whole diagonal.',
+    },
+    {
+      question: 'How many comparisons does the 3×3 demo make?',
+      options: ['9', '4', '6', '8'],
+      answer: 1,
+      explanation:
+        'Only cells with r≥1 and c≥1 are compared: (R-1)×(C-1) = 2×2 = 4 checks, all passing.',
+    },
+    {
+      question: 'Which matrix is NOT Toeplitz?',
+      options: ['[[1,2,3],[4,1,2],[5,4,1]]', '[[1,2],[2,2]]', '[[7]]', '[[1,2],[3,1]]'],
+      answer: 1,
+      explanation:
+        'In [[1,2],[2,2]] the main diagonal is 1, 2 — cell (1,1)=2 ≠ cell (0,0)=1, so the check fails.',
+    },
+    {
+      question: 'A matrix is Toeplitz when...',
+      options: [
+        'All rows are equal',
+        'Every descending diagonal (top-left to bottom-right) is constant',
+        'It is symmetric',
+        'Only the main diagonal is constant',
+      ],
+      answer: 1,
+      explanation:
+        'Toeplitz means each diagonal parallel to the main one holds a single repeated value — the property the (r-1,c-1) comparison verifies.',
+    },
+  ],
 };
 
 export default QUIZ_DATA;

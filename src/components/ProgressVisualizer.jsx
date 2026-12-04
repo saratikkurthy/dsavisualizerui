@@ -14,6 +14,9 @@ import {
 } from '../lib/progress.js';
 import { BADGES } from '../lib/badges.js';
 import { QUIZ_DATA } from '../data/quizData.js';
+// Phase 35: guided-lesson progress card (lesson list + status).
+import { LESSONS } from '../data/lessonsData.js';
+import { openLesson } from '../lib/lessonLink.js';
 import ShareButton from './ShareButton.jsx';
 import StreakCalendar from './StreakCalendar.jsx';
 import {
@@ -125,7 +128,7 @@ function formatEarnedDate(dateStr) {
   }
 }
 
-export default function ProgressVisualizer({ sharedProgress }) {
+export default function ProgressVisualizer({ sharedProgress, onGoToModule }) {
   const [progress, setProgress] = useState(() => loadProgress());
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -1027,6 +1030,54 @@ export default function ProgressVisualizer({ sharedProgress }) {
           </div>
         )}
       </div>
+
+      {/* Guided lessons (Phase 35) — completion per lesson.
+          Hidden in the shared view (the shared payload carries
+          no lesson data, and showing the viewer's own lesson
+          progress under someone else's stats would mislead). */}
+      {!shared && (
+        <div className="quiz-card">
+          <h3>Guided Lessons</h3>
+          <p className="note">
+            {LESSONS.filter((l) => progress.lessons?.[l.id]?.completed).length}{' '}
+            of {LESSONS.length} completed
+          </p>
+          <ul className="lessons-progress-list">
+            {LESSONS.map((l) => {
+              const entry = progress.lessons?.[l.id];
+              const status = !entry
+                ? 'Not started'
+                : entry.completed
+                  ? '✓ Completed'
+                  : `In progress · step ${Math.min(entry.seen, l.steps.length)}/${l.steps.length}`;
+              return (
+                <li className="lessons-progress-row" key={l.id}>
+                  <div className="lessons-progress-main">
+                    <span className="lessons-progress-title">{l.title}</span>
+                    <span className="lessons-progress-meta">
+                      {l.concept} · {status}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openLesson(
+                        l.id,
+                        entry && !entry.completed
+                          ? Math.max(0, entry.seen - 1)
+                          : 0,
+                      );
+                      if (onGoToModule) onGoToModule('lessons');
+                    }}
+                  >
+                    {entry && !entry.completed ? 'Continue' : entry ? 'Review' : 'Start'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Exam history (Phase 18) — one bar per attempt, oldest
           first. The shared payload carries no exam stats, so this

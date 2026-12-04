@@ -18,6 +18,12 @@ import { LEARNING_PATH_MODULES } from '../lib/learningPath.js';
 // accuracy per bank, questions per day this week, most-practiced
 // modules, and the exam score trend. Anything not derivable is
 // omitted with a one-line note (see accuracyPerBank).
+//
+// Phase 34, Study v7: an exam analytics section, again a pure
+// derivation of the existing exam.history (last 20 attempts):
+// attempts count, best score, average score %, pass rate, and a
+// per-attempt bar list (score %, pass/fail colour, date) in
+// chronological order. No new stored state.
 
 const QUIZ_TOTAL = 5;
 
@@ -110,6 +116,48 @@ export function examScoreTrend(progress) {
   }));
 }
 
+// Pure (Phase 34, Study v7): exam analytics from `exam.history`
+// — attempts count, best score, average score %, pass rate,
+// and one row per attempt (date, score/total, score %, pass)
+// in chronological order. An attempt passes when its score
+// reaches the exam pass mark for ITS OWN total — ceil(0.8 x
+// total), the same rule as getExamPassMark — because history
+// entries keep the question count from when they were taken.
+// Exported for headless testing.
+export function examAnalytics(progress) {
+  const history = Array.isArray(progress?.exam?.history)
+    ? progress.exam.history
+    : [];
+  const attempts = history.map((h) => {
+    const total = h.total > 0 ? h.total : 0;
+    const pct = total > 0 ? Math.round((h.score / total) * 100) : 0;
+    return {
+      date: h.date,
+      score: h.score,
+      total,
+      pct,
+      passed: total > 0 && h.score >= Math.ceil(0.8 * total),
+    };
+  });
+  if (attempts.length === 0) {
+    return {
+      attempts: [],
+      count: 0,
+      best: 0,
+      averagePct: 0,
+      passRate: 0,
+    };
+  }
+  const best = Math.max(...attempts.map((a) => a.score));
+  const averagePct = Math.round(
+    attempts.reduce((sum, a) => sum + a.pct, 0) / attempts.length,
+  );
+  const passRate = Math.round(
+    (attempts.filter((a) => a.passed).length / attempts.length) * 100,
+  );
+  return { attempts, count: attempts.length, best, averagePct, passRate };
+}
+
 export default function AnalyticsVisualizer() {
   const [progress] = useState(() => loadProgress());
 
@@ -132,6 +180,7 @@ export default function AnalyticsVisualizer() {
   const week = questionsPerDayThisWeek(progress);
   const practiced = mostPracticed(progress);
   const examTrend = examScoreTrend(progress);
+  const examStats = examAnalytics(progress);
   const weekQuizTotal = week.days.reduce((n, d) => n + d.quiz, 0);
 
   return (
@@ -312,6 +361,71 @@ export default function AnalyticsVisualizer() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {/* Phase 34, Study v7: exam analytics */}
+      <h3>Exam analytics</h3>
+      <p className="note">
+        Summary of the saved exam history (last 20 attempts).
+        An attempt passes at 80% of its own question count.
+      </p>
+      {examStats.count === 0 ? (
+        <p className="note">No exam attempts yet — take an exam to see your analytics here.</p>
+      ) : (
+        <>
+          <div className="progress-stats" role="group" aria-label="Exam analytics">
+            <div className="progress-stat">
+              <span className="progress-stat-value">{examStats.count}</span>
+              <span className="progress-stat-label">attempts</span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">{examStats.best}</span>
+              <span className="progress-stat-label">best score</span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">
+                {examStats.averagePct}%
+              </span>
+              <span className="progress-stat-label">average score</span>
+            </div>
+            <div className="progress-stat">
+              <span className="progress-stat-value">
+                {examStats.passRate}%
+              </span>
+              <span className="progress-stat-label">pass rate</span>
+            </div>
+          </div>
+          <div className="analytics-rows">
+            {examStats.attempts.map((attempt, i) => (
+              <div
+                className="analytics-row"
+                key={`${attempt.date}-${i}`}
+              >
+                <span className="analytics-label">{attempt.date}</span>
+                <div
+                  className="analytics-bar"
+                  role="img"
+                  aria-label={`${attempt.date}: ${attempt.score} of ${attempt.total}, ${attempt.pct}%, ${attempt.passed ? 'pass' : 'fail'}`}
+                >
+                  <div
+                    className={
+                      attempt.passed
+                        ? 'analytics-bar-fill pass'
+                        : 'analytics-bar-fill fail'
+                    }
+                    style={{ width: `${attempt.pct}%` }}
+                  />
+                </div>
+                <span className="analytics-value">
+                  {attempt.score}/{attempt.total} ({attempt.pct}%)
+                </span>
+                <span className="analytics-lecture">
+                  {attempt.passed ? 'Pass' : 'Fail'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </section>
   );

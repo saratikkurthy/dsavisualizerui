@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './App.css';
 import './product.css';
+import './shell.css';
 import { registerServiceWorker } from './lib/pwa.js';
 
 // PWA (Phase 12): register the service worker (precaches the app

@@ -1098,3 +1098,361 @@ export function validateDecodeWays(digitsText) {
   }
   return null;
 }
+
+// Phase 34 Matrices v6: matrix exponentiation, spiral
+// generation, reshape, Toeplitz check. Matrix inputs ride the
+// "word" text, parsed with parseMatrix (2..6 rows x 2..6 cols
+// — the backend parseMatrixField bounds), then each module's
+// own rule (the design's rules, PHASE34-DESIGN.md Track C).
+
+// Strict whole-number parse for the Phase 34 numeric inputs:
+// an empty or non-numeric string is NaN (Number('') is 0,
+// which would slip past an integer check).
+function parseWholeNumber(text) {
+  const raw = String(text || '').trim();
+  return /^-?\d+$/.test(raw) ? Number(raw) : NaN;
+}
+
+// Matrix Exponentiation (Phase 34): exactly 2x2, cells -9..9
+// (so powers stay drawable), exponent 0..12.
+export function validateMatExp(matrixText, expText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  if (parsed.rows !== 2 || parsed.cols !== 2) {
+    return 'Matrix Exponentiation needs a 2×2 matrix, e.g. "1,1;1,0".';
+  }
+  if (parsed.grid.some((row) => row.some((v) => v < -9 || v > 9))) {
+    return 'Matrix cells must be between -9 and 9.';
+  }
+  const exp = parseWholeNumber(expText);
+  if (!Number.isInteger(exp)) {
+    return 'The exponent must be a whole number, e.g. "10".';
+  }
+  if (exp < 0 || exp > 12) {
+    return 'The exponent must be between 0 and 12.';
+  }
+  return null;
+}
+
+// Spiral Generation (Phase 34): the side length n, 2..6 (the
+// grid stays drawable at 6x6 = 36 cells).
+export function validateSpiralGen(nText) {
+  const n = parseWholeNumber(nText);
+  if (!Number.isInteger(n)) {
+    return 'The size must be a whole number, e.g. "4".';
+  }
+  if (n < 2 || n > 6) {
+    return 'Spiral Generation needs a size between 2 and 6.';
+  }
+  return null;
+}
+
+// Reshape (Phase 34): any 2..6 x 2..6 matrix, and new rows /
+// new cols 1..6 whose product equals the element count.
+export function validateReshape(matrixText, rowsText, colsText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  const newRows = parseWholeNumber(rowsText);
+  if (!Number.isInteger(newRows)) {
+    return 'The new row count must be a whole number, e.g. "2".';
+  }
+  if (newRows < 1 || newRows > 6) {
+    return 'The new row count must be between 1 and 6.';
+  }
+  const newCols = parseWholeNumber(colsText);
+  if (!Number.isInteger(newCols)) {
+    return 'The new column count must be a whole number, e.g. "3".';
+  }
+  if (newCols < 1 || newCols > 6) {
+    return 'The new column count must be between 1 and 6.';
+  }
+  const total = parsed.rows * parsed.cols;
+  if (newRows * newCols !== total) {
+    return `A ${parsed.rows}×${parsed.cols} matrix has ${total} cells — the new shape ${newRows}×${newCols} holds ${newRows * newCols}, so it cannot hold them all.`;
+  }
+  return null;
+}
+
+// Toeplitz Check (Phase 34): any 2..6 x 2..6 matrix.
+export function validateToeplitz(matrixText) {
+  const parsed = parseMatrix(matrixText);
+  if (parsed.error) return parsed.error;
+  return null;
+}
+
+// Regex Matching (Phase 34): the string 1..8 lowercase
+// letters and a pattern of 1..8 chars over lowercase + '.'
+// + '*', with no leading '*' and no '**' (the design's
+// rules; the table is at most 9x9).
+export function validateRegexMatch(stringText, patternText) {
+  const s = String(stringText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a string (1–8 lowercase letters a–z).';
+  }
+  if (s.length > 8) {
+    return 'The string must be at most 8 letters.';
+  }
+  if (/[^a-z]/.test(s)) {
+    return 'The string must be lowercase letters a–z only.';
+  }
+  const p = String(patternText || '').trim();
+  if (p.length === 0) {
+    return 'Enter a pattern (1–8 chars: letters, . and *), e.g. "c*a*b".';
+  }
+  if (p.length > 8) {
+    return 'The pattern must be at most 8 characters.';
+  }
+  if (/[^a-z.*]/.test(p)) {
+    return 'The pattern may use lowercase letters, . and * only.';
+  }
+  if (p.startsWith('*')) {
+    return 'The pattern cannot start with * — a * repeats the element before it.';
+  }
+  if (p.includes('**')) {
+    return 'The pattern cannot contain ** — each * needs an element before it.';
+  }
+  return null;
+}
+
+// Wildcard Matching (Phase 34): the string 1..8 lowercase
+// letters and a pattern of 1..8 chars over lowercase + '?'
+// + '*' (the design's rules).
+export function validateWildcardMatch(stringText, patternText) {
+  const s = String(stringText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a string (1–8 lowercase letters a–z).';
+  }
+  if (s.length > 8) {
+    return 'The string must be at most 8 letters.';
+  }
+  if (/[^a-z]/.test(s)) {
+    return 'The string must be lowercase letters a–z only.';
+  }
+  const p = String(patternText || '').trim();
+  if (p.length === 0) {
+    return 'Enter a pattern (1–8 chars: letters, ? and *), e.g. "*a*b".';
+  }
+  if (p.length > 8) {
+    return 'The pattern must be at most 8 characters.';
+  }
+  if (/[^a-z?*]/.test(p)) {
+    return 'The pattern may use lowercase letters, ? and * only.';
+  }
+  return null;
+}
+
+// Palindrome Partitioning (Phase 34): a string of 1..6
+// lowercase letters (the design's rules; the cut search is
+// exponential, so the string stays short).
+export function validatePalPartition(stringText) {
+  const s = String(stringText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a string (1–6 lowercase letters a–z).';
+  }
+  if (s.length > 6) {
+    return 'The string must be at most 6 letters.';
+  }
+  if (/[^a-z]/.test(s)) {
+    return 'The string must be lowercase letters a–z only.';
+  }
+  return null;
+}
+
+// Distinct Subsequences (Phase 34): the string 1..8
+// lowercase letters and a target of 1..6 lowercase letters,
+// no longer than the string (the design's rules).
+export function validateDistinctSubseq(stringText, targetText) {
+  const s = String(stringText || '').trim();
+  if (s.length === 0) {
+    return 'Enter a string (1–8 lowercase letters a–z).';
+  }
+  if (s.length > 8) {
+    return 'The string must be at most 8 letters.';
+  }
+  if (/[^a-z]/.test(s)) {
+    return 'The string must be lowercase letters a–z only.';
+  }
+  const t = String(targetText || '').trim();
+  if (t.length === 0) {
+    return 'Enter a target (1–6 lowercase letters a–z), e.g. "bag".';
+  }
+  if (t.length > 6) {
+    return 'The target must be at most 6 letters.';
+  }
+  if (/[^a-z]/.test(t)) {
+    return 'The target must be lowercase letters a–z only.';
+  }
+  if (t.length > s.length) {
+    return 'The target cannot be longer than the string.';
+  }
+  return null;
+}
+
+// ----------------------------------------------------------------
+// Phase 34 Graphs v6: 2-SAT (clause text), Hamiltonian cycle,
+// maximum independent set on a tree, dominating set.
+
+// 2-SAT clause text: "1,2;-1,3;..." — signed 1-based literals,
+// pairs by ',', clauses by ';'. Returns [[a, b], ...] for the
+// well-formed clauses (malformed entries are skipped, like
+// parseGraphEdges) — the validator below rejects text whose
+// parse comes back empty or short.
+export function parseClauses(text) {
+  const clauses = [];
+  String(text || '')
+    .split(';')
+    .forEach((entry) => {
+      const compact = entry.replace(/\s+/g, '');
+      const m = compact.match(/^(-?\d+),(-?\d+)$/);
+      if (!m) return;
+      clauses.push([Number(m[1]), Number(m[2])]);
+    });
+  return clauses;
+}
+
+// 2-SAT (Phase 34): the SAME rules as the backend validator
+// (the design's rules): 1..12 clauses, every literal nonzero
+// with |literal| 1..5 (n = max |literal| must be 2..5 vars),
+// and |a| != |b| within a clause (a clause naming one variable
+// twice is not a 2-CNF clause). Takes the RAW clause text;
+// returns null when valid, or an error string naming the rule.
+export function validateTwoSat(clauseText) {
+  const clauses = parseClauses(clauseText);
+  if (clauses.length === 0) {
+    return 'Enter at least one clause, e.g. "1,2;-1,3" — two signed literals per clause.';
+  }
+  if (clauses.length > 12) {
+    return '2-SAT needs between 1 and 12 clauses.';
+  }
+  let maxVar = 0;
+  for (const [a, b] of clauses) {
+    if (a === 0 || b === 0) {
+      return '2-SAT literals are 1-based — 0 is not a variable.';
+    }
+    if (Math.abs(a) > 5 || Math.abs(b) > 5) {
+      return '2-SAT variables must be between 1 and 5.';
+    }
+    if (Math.abs(a) === Math.abs(b)) {
+      return 'A 2-SAT clause must name two different variables (|a| != |b|).';
+    }
+    maxVar = Math.max(maxVar, Math.abs(a), Math.abs(b));
+  }
+  if (maxVar < 2) {
+    return '2-SAT needs at least 2 variables.';
+  }
+  return null;
+}
+
+// Hamiltonian cycle (Phase 34): the SAME rules as the backend
+// validator (the design's rules): undirected edges, node ids
+// 0..6, no self-loops, and 3..7 distinct nodes (backtracking
+// is exponential). At most 21 edges — every pair of 7 nodes.
+// Weights are ignored. Takes the PARSED edges; returns null
+// when valid, or an error string naming the rule.
+export function validateHamiltonian(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,0-2".';
+  }
+  if (edges.length > 21) {
+    return 'Hamiltonian cycle needs between 1 and 21 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 6 || v < 0 || v > 6) {
+      return 'Hamiltonian cycle node ids must be between 0 and 6.';
+    }
+    if (u === v) {
+      return 'Hamiltonian cycle edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size < 3 || nodes.size > 7) {
+    return 'Hamiltonian cycle needs between 3 and 7 nodes.';
+  }
+  return null;
+}
+
+// Maximum independent set on a tree (Phase 34): the SAME
+// rules as the backend validator (the design's rules): the
+// edges must form a TREE — connected with edges = nodes - 1 —
+// over 2..8 nodes (ids 0..9, no self-loops), and node 0 must
+// be present (it is the DP's root). Weights are ignored.
+// Takes the PARSED edges; returns null when valid, or an
+// error string naming the rule.
+export function validateMis(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,0-2".';
+  }
+  const nodes = new Set();
+  const adj = new Map();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Maximum independent set node ids must be between 0 and 9.';
+    }
+    if (u === v) {
+      return 'Maximum independent set edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+    if (!adj.has(u)) adj.set(u, []);
+    if (!adj.has(v)) adj.set(v, []);
+    adj.get(u).push(v);
+    adj.get(v).push(u);
+  }
+  if (nodes.size < 2 || nodes.size > 8) {
+    return 'Maximum independent set needs between 2 and 8 nodes.';
+  }
+  if (!nodes.has(0)) {
+    return 'The tree must contain node 0 — it is the root.';
+  }
+  if (edges.length !== nodes.size - 1) {
+    return `A tree on ${nodes.size} nodes has exactly ${nodes.size - 1} edges — this input has ${edges.length}.`;
+  }
+  // Connected: a walk from the root reaches every node.
+  const seen = new Set([0]);
+  const stack = [0];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    for (const w of adj.get(v) || []) {
+      if (!seen.has(w)) {
+        seen.add(w);
+        stack.push(w);
+      }
+    }
+  }
+  if (seen.size !== nodes.size) {
+    return 'The edges must form one connected tree.';
+  }
+  return null;
+}
+
+// Dominating set, greedy (Phase 34): the SAME rules as the
+// backend validator (the design's rules): undirected edges,
+// node ids 0..9, no self-loops, and 2..8 distinct nodes. At
+// most 28 edges — every pair of 8 nodes. Weights are
+// ignored. Takes the PARSED edges; returns null when valid,
+// or an error string naming the rule.
+export function validateDominatingSet(edges) {
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return 'Enter at least one edge, e.g. "0-1,1-2".';
+  }
+  if (edges.length > 28) {
+    return 'Dominating set needs between 1 and 28 edges.';
+  }
+  const nodes = new Set();
+  for (const [u, v] of edges) {
+    if (u < 0 || u > 9 || v < 0 || v > 9) {
+      return 'Dominating set node ids must be between 0 and 9.';
+    }
+    if (u === v) {
+      return 'Dominating set edges must join two different nodes — no self-loops.';
+    }
+    nodes.add(u);
+    nodes.add(v);
+  }
+  if (nodes.size < 2 || nodes.size > 8) {
+    return 'Dominating set needs between 2 and 8 nodes.';
+  }
+  return null;
+}

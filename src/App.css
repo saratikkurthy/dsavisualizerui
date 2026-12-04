@@ -69,23 +69,21 @@ body {
   font-size: 1.6rem;
 }
 
-/* --- Grouped nav (Phase 30): tab bar + tile grid --- */
+/* --- Grouped nav (Phase 30; hamburger menu since Phase 34) --- */
+/* The old single-row tab bar scrolled horizontally; the ☰
+   button now opens a vertical panel of groups, each
+   expandable to its topics. No horizontal scrolling. */
 
-.topic-tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  gap: 8px;
+.topic-menu {
+  position: relative;
 }
 
-.topic-tabs button {
+.topic-menu-button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 14px;
@@ -94,21 +92,101 @@ body {
   white-space: nowrap;
 }
 
-.topic-tabs button svg {
+.topic-menu-button:hover {
+  background: var(--surface-hover);
+}
+
+.topic-menu-burger {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.topic-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  min-width: 290px;
+  max-width: min(92vw, 380px);
+  max-height: 72vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  padding: 6px;
+}
+
+.topic-menu-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.topic-menu-group-head svg {
   width: 17px;
   height: 17px;
   flex: 0 0 auto;
 }
 
-.topic-tabs button:hover {
+.topic-menu-group-head:hover {
+  background: var(--surface-hover);
+}
+
+.topic-menu-group-head.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.topic-menu-group-label {
+  flex: 1 1 auto;
+}
+
+.topic-menu-group-count {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.topic-menu-chevron {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.topic-menu-topics {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 6px 25px;
+  border-left: 1px solid var(--border);
+  padding-left: 6px;
+}
+
+.topic-menu-topic {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 5px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.topic-menu-topic:hover {
   background: var(--surface-hover);
   color: var(--text);
 }
 
-.topic-tabs button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
+.topic-menu-topic.active {
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -1850,18 +1928,15 @@ button.active {
     font-size: 1.3rem;
   }
 
-  /* Nav: horizontally scrollable, no wrap — all 12 group tabs
-     stay reachable without stacking into a tall column. */
-  .topic-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
+  /* Nav: the hamburger button keeps a comfortable touch
+     target on phones; the panel spans most of the width. */
+  .topic-menu-button {
+    min-height: 44px;
   }
 
-  .topic-tabs button {
-    flex: 0 0 auto;
-    min-height: 44px;
+  .topic-menu-panel {
+    min-width: 0;
+    width: min(92vw, 380px);
   }
 
   /* Tiles: two-across on phones, single column on very narrow. */

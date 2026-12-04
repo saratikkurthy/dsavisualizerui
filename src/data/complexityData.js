@@ -76,6 +76,11 @@ export const COMPLEXITY_DATA = {
     maxclique:     { label: 'Maximum Clique', time: 'O(3^(n/3))', space: 'O(n)', note: 'Bron-Kerbosch enumerates maximal cliques via (R, P, X); the demo makes 20 calls and finds the K4 [0,1,2,3].' },
     graphcoloring: { label: 'Graph Coloring', time: 'O(V²)', space: 'O(V)', note: 'Welsh-Powell colors in descending-degree order [1,3,0,2,4,5]; the demo uses 3 colors [2,1,3,2,1,3] — optimal, since triangles need 3.' },
     vertexcover:   { label: 'Vertex Cover (2-approx)', time: 'O(V + E)', space: 'O(V)', note: 'Take both endpoints of every uncovered edge (maximal matching); the demo path gives cover [0,1,2,3] vs optimal [1,3] — the 2x bound is tight.' },
+    // Phase 34 — Graphs v6.
+    twosat:        { label: '2-SAT', time: 'O(V + E)', space: 'O(V + E)', note: 'Implication graph (2 nodes per variable, 2 edges per clause) + Kosaraju SCC; unsat iff x and ¬x share an SCC. Demo SCCs {1,2,5}, {0,3,4}; assignment x1=F, x2=T, x3=F.' },
+    hamiltonian:   { label: 'Hamiltonian Cycle', time: 'O(V!) backtracking', space: 'O(V)', note: 'Grow a path from vertex 0, neighbours ascending; accept when the last vertex closes back to 0. The demo finds 0,1,4,3,2 with 3 backtracks. Subset DP improves this to O(2^V · V²).' },
+    mis:           { label: 'Max Independent Set (Tree DP)', time: 'O(n)', space: 'O(n)', note: 'Post-order include/exclude per node: include = 1 + Σ exclude[children], exclude = Σ max(inc, exc)[children]. The demo tree gives {0,3,4,5}, size 4; node 1 is (1,2).' },
+    dominatingset: { label: 'Dominating Set (Greedy)', time: 'O(V·(V + E))', space: 'O(V)', note: 'Repeatedly pick the vertex covering the most still-uncovered vertices (ties: lowest id); greedy is within ln(n)+1 of optimal. The demo path picks {1,4,5} — optimal here.' },
     floydwarshall: { label: 'Floyd-Warshall', time: 'O(V³)', space: 'O(V²)' },
     unionfind:     { label: 'Union-Find',    time: 'O(α(n)) ≈ O(1) amortised', space: 'O(n)', note: 'α = inverse Ackermann — effectively constant.' },
     scc:           { label: 'Strongly Connected Components', time: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' }, space: 'O(V)', note: 'Two DFS passes — one for finish times, one on the reversed graph.' },
@@ -112,6 +117,11 @@ export const COMPLEXITY_DATA = {
     burstballoons: { label: 'Burst Balloons', time: 'O(n³)', space: 'O(n²)', note: 'Interval DP over the last balloon burst; the demo [3,1,5,8] (padded with 1s) earns 167 with 8 bursting last.' },
     wordbreak:    { label: 'Word Break', time: 'O(n²)', space: 'O(n)', note: 'dp[i] = some j < i with dp[j] and s[j..i) in the dictionary; the demo "catsanddog" segments as cat + sand + dog.' },
     decodeways:   { label: 'Decode Ways', time: 'O(n)', space: 'O(1)', note: 'Single digit 1-9 adds dp[i-1], pair 10-26 adds dp[i-2]; the demo "1226" has 5 decodings (dp [1,1,2,3,5]).' },
+    // Phase 34 — DP v3.
+    regexmatch:    { label: 'Regex Matching', time: 'O(|s|·|p|)', space: 'O(|s|·|p|)', note: 'dp[i][j]: s[0..i) matches p[0..j); "*" looks back two columns (zero uses) or consumes s[i-1] in the same column. The demo "aab" vs "c*a*b" matches (dp[3][5] = 1).' },
+    wildcardmatch: { label: 'Wildcard Matching', time: 'O(|s|·|p|)', space: 'O(|s|·|p|)', note: '"*" absorbs any run: dp[i][j] = dp[i][j-1] or dp[i-1][j]; "?" matches one char diagonally. The demo "adceb" vs "*a*b" matches.' },
+    palpartition:  { label: 'Palindrome Partitioning', time: 'O(n²) table · O(n·2^n) enumeration', space: 'O(n²)', note: 'Palindrome table pal[i][j] = ends match and pal[i+1][j-1], then DFS over cuts; the demo "aab" has 2 partitions ([a,a,b], [aa,b]) from 7 cut checks.' },
+    distinctsubseq: { label: 'Distinct Subsequences', time: 'O(|s|·|t|)', space: 'O(|s|·|t|)', note: 'dp[i][j] = dp[i-1][j] (skip s[i-1]) plus dp[i-1][j-1] on a match; dp[i][0] = 1. The demo counts "bag" in "babgbag" 5 ways.' },
   },
   segmenttree: {
     build:  { label: 'Segment Tree — Build',  time: 'O(n)', space: 'O(n)' },
@@ -193,6 +203,11 @@ export const COMPLEXITY_DATA = {
     search2d2:    { label: 'Search a 2D Matrix II', time: 'O(m + n)', space: 'O(1)', note: 'Staircase from the top-right corner eliminates a row or column per check; the demo finds 9 at (2,2) in 4 checks.' },
     kthsmallest:  { label: 'Kth Smallest in a Sorted Matrix', time: 'O((m + n) · log range)', space: 'O(1)', note: 'Binary-search the value, count ≤ mid by staircase; the demo (k = 8) converges in 4 iterations to 13.' },
     rowmedian:    { label: 'Median in a Row-Wise Sorted Matrix', time: 'O(R · log C · log range)', space: 'O(1)', note: 'Smallest v with count(v) ≥ R·C/2 + 1, counted per row by upper bound; the demo median is 5 in 3 iterations.' },
+    // Phase 34: matrices v6 — merged into the existing matrix group.
+    matexp:       { label: 'Matrix Exponentiation', time: 'O(k³ log n)', space: 'O(k²)', note: 'Binary exponentiation: fold the base into the result on set bits, square the base every step. The demo [[1,1],[1,0]]^10 = [[89,55],[55,34]] in 4 bit steps.' },
+    spiralgen:    { label: 'Spiral Generation', time: 'O(n²)', space: 'O(1) extra', note: 'Four boundary passes per ring (top, right, bottom, left), shrinking after each; the demo 4×4 ends with 16 at (2,1).' },
+    reshape:      { label: 'Reshape Matrix', time: 'O(R·C)', space: 'O(R·C)', note: 'Flatten row-major, refill the new shape row-major: flat k → (k // C, k % C). The demo reshapes 3×2 [[1,2],[3,4],[5,6]] to 2×3 [[1,2,3],[4,5,6]].' },
+    toeplitz:     { label: 'Toeplitz Check', time: 'O(R·C)', space: 'O(1)', note: 'Every cell (r,c) must equal (r-1,c-1) for diagonals to be constant; the demo 3×3 passes all 4 comparisons (true).' },
   },
   // Phase 23: spatial indexes (Track A). Track B adds
   // spatial.tsp to this group.

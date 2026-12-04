@@ -6,18 +6,25 @@
 // trees +4), each with its own icon and descriptor.
 // Phase 33: 12 more keys grouped (graphs +4, matrices +4,
 // dp +4), each with its own icon and descriptor.
+// Phase 34: 12 more keys grouped (graphs +4, dp +4,
+// matrices +4), each with its own icon and descriptor; the
+// scrolling tab bar became a hamburger menu (TopicTabs).
+// Phase 35: the 'lessons' key (guided lessons) joins the study
+// group (first position); the course-tree sidebar
+// (CourseSidebar.jsx) reuses TOPIC_GROUPS for its visualizer
+// tree and groups lessons by the same ids.
 //
-// The old nav was one flat row of 97 buttons. The 127 MODULES
-// keys (App.jsx, order unchanged — 115 through Phase 32 +
-// 12 Phase 33 keys) now live
-// in 12 tabs; each tab shows a tile grid for its group, and a
-// tile click runs the module through the same goToModule path
-// the old buttons used.
+// The old nav was one flat row of 97 buttons. The 140 MODULES
+// keys (App.jsx, order unchanged — 139 through Phase 34 +
+// the Phase 35 'lessons' key) now live
+// in 12 groups behind a hamburger menu; each group shows a
+// tile grid, and a tile (or menu topic) click runs the module
+// through the same goToModule path the old buttons used.
 //
-// GROUPING TABLE — every MODULES key in exactly one group (127 total).
-// Audit: sorting 1, searching 1, stacks 4, trees 11, graphs 27,
-// dp 5, strings 19, matrices 17, range 13, hashing 3, spatial 7,
-// study 19. 1+1+4+11+27+5+19+17+13+3+7+19 = 127.
+// GROUPING TABLE — every MODULES key in exactly one group (140 total).
+// Audit: sorting 1, searching 1, stacks 4, trees 11, graphs 31,
+// dp 9, strings 19, matrices 21, range 13, hashing 3, spatial 7,
+// study 20. 1+1+4+11+31+9+19+21+13+3+7+20 = 140.
 //   sorting:    sorting
 //   searching:  search
 //   stacks:     stack, queue, list, skiplist
@@ -28,8 +35,11 @@
 //               mincostflow, hungarian, pathfinding, dinic, johnson,
 //               stoerwagner, pushrelabel, arborescence, gomoryhu,
 //               eulerian, blossom, maxclique, graphcoloring,
-//               vertexcover
-//   dp:         dp, eggdrop, burstballoons, wordbreak, decodeways
+//               vertexcover, twosat, hamiltonian, mis,
+//               dominatingset
+//   dp:         dp, eggdrop, burstballoons, wordbreak, decodeways,
+//               regexmatch, wildcardmatch, palpartition,
+//               distinctsubseq
 //   strings:    string, huffman, suffixarray, sam, samlcs, eertree,
 //               lcpkasai, ahocorasick, ahocorasick2, manacher, bwt,
 //               lz77, bitap, invertedindex, tfidf, pagerank, geohash,
@@ -37,14 +47,15 @@
 //   matrices:   rotatematrix, spiralorder, matrixmult, search2d,
 //               setzeroes, wordsearch, transpose, diagonaltraverse,
 //               maximalsquare, islands, floodfill, matrix01, rotting,
-//               gameoflife, search2d2, kthsmallest, rowmedian
+//               gameoflife, search2d2, kthsmallest, rowmedian,
+//               matexp, spiralgen, reshape, toeplitz
 //   range:      segmenttree, lazyseg, sqrtdecomp, sqrtdecomp2, mos,
 //               sparsetable, hld, centroid, persistentseg, pstkth,
 //               bit2d, implicittreap, cartesiantree
 //   hashing:    hash, lru, lfu
 //   spatial:    quadtree, kdtree, rtree, convexhull, closestpair,
 //               linesweep, voronoi
-//   study:      quiz, focus, challenge, exam, review, learningpath,
+//   study:      lessons, quiz, focus, challenge, exam, review, learningpath,
 //               analytics, complexity, systemdesign, googlemaps,
 //               mapsscale, lectures, flashcards, problems, notes,
 //               progress, cheatsheet, interviewpacks, studydashboard
@@ -55,16 +66,17 @@
 // The old complexity line ("Time … · Space …" or "N
 // algorithms") is kept as the tile's hover tooltip so the
 // information is not lost. Counts in study descriptors are
-// the Phase 33 targets (exam 115/92, lectures 610/113,
-// problems 280 — see PHASE33-DESIGN.md counts table).
+// the Phase 34 targets (exam 127/102, lectures 670/125,
+// problems 304 — see PHASE34-DESIGN.md counts table).
 //
 // Icons are inline SVG only (no icon library — npm install is
 // proxy-blocked here). GroupIcon (one per group) stays on the
-// tab bar only; TileIcon (one per module, 127 entries) renders
+// tab bar only; TileIcon (one per module, 139 entries) renders
 // on the tiles. Tile accents are theme variables (--group-<id>,
 // defined per theme in App.css :root and product.css) — no
 // hard-coded colours on tiles or tabs.
 
+import { useEffect, useRef, useState } from 'react';
 import { COMPLEXITY_DATA } from '../data/complexityData.js';
 
 export const TOPIC_GROUPS = [
@@ -111,12 +123,16 @@ export const TOPIC_GROUPS = [
       'maxclique',
       'graphcoloring',
       'vertexcover',
+      'twosat',
+      'hamiltonian',
+      'mis',
+      'dominatingset',
     ],
   },
   {
     id: 'dp',
     label: 'DP',
-    keys: ['dp', 'eggdrop', 'burstballoons', 'wordbreak', 'decodeways'],
+    keys: ['dp', 'eggdrop', 'burstballoons', 'wordbreak', 'decodeways', 'regexmatch', 'wildcardmatch', 'palpartition', 'distinctsubseq'],
   },
   {
     id: 'strings',
@@ -164,6 +180,10 @@ export const TOPIC_GROUPS = [
       'search2d2',
       'kthsmallest',
       'rowmedian',
+      'matexp',
+      'spiralgen',
+      'reshape',
+      'toeplitz',
     ],
   },
   {
@@ -203,6 +223,7 @@ export const TOPIC_GROUPS = [
     id: 'study',
     label: 'Study',
     keys: [
+      'lessons',
       'quiz',
       'focus',
       'challenge',
@@ -241,9 +262,10 @@ export function groupOfModule(key) {
 // entry or their existing functional line; the 6 Phase 31
 // keys are grounded in the pinned demos in PHASE31-DESIGN.md
 // (their lectures land with the rest of the phase). Counts
-// are the Phase 33 targets (exam 115/92, lectures 610/113,
-// problems 280). Every line is non-empty and <= 90 chars.
+// are the Phase 34 targets (exam 127/102, lectures 670/125,
+// problems 304). Every line is non-empty and <= 90 chars.
 const DESCRIPTORS = {
+  lessons: 'Guided step-by-step lessons: Big-O, search, sort, BFS, DFS, hashing and more',
   sorting: 'Puts data in order so searching, merging and ranking get faster',
   stack: 'Last in, first out: only the top is ever touched',
   queue: 'First in, first out: items leave in the order they arrived',
@@ -321,6 +343,10 @@ const DESCRIPTORS = {
   burstballoons: 'Burst balloons in the order that earns the most coins',
   wordbreak: 'Cuts a string into dictionary words, if it can',
   decodeways: 'Counts the letter decodings of a digit string',
+  regexmatch: 'Matches a string against a pattern with . and *',
+  wildcardmatch: 'Matches a string against a pattern with ? and *',
+  palpartition: 'Cuts a string into palindromes, every way it can',
+  distinctsubseq: 'Counts how often a target hides inside a string',
   rotatematrix: 'Rotates a square matrix 90° clockwise, in place',
   spiralorder: 'Reads a matrix in spiral order, top-right-bottom-left',
   matrixmult: 'Each cell is the dot product of a row and a column',
@@ -333,7 +359,7 @@ const DESCRIPTORS = {
   quiz: 'Practice rounds across every topic',
   focus: 'Quiz rounds on your weakest banks',
   challenge: 'Sprint and mock-interview challenges',
-  exam: '115 questions · pass mark 92',
+  exam: '127 questions · pass mark 102',
   review: 'Revisit your missed questions',
   learningpath: 'A guided path through 17 modules in order',
   analytics: 'Your usage trends and totals',
@@ -341,9 +367,9 @@ const DESCRIPTORS = {
   systemdesign: 'System design primer lectures',
   googlemaps: 'How Google Maps works · lectures',
   mapsscale: 'How Google Maps scales · lectures',
-  lectures: '610 slides · 113 topics',
+  lectures: '670 slides · 125 topics',
   flashcards: 'Flip cards for key concepts',
-  problems: '280 interview problems',
+  problems: '304 interview problems',
   notes: 'Your per-module notes',
   progress: 'Scores, streaks and mastery',
   cheatsheet: 'Printable one-page reference',
@@ -360,6 +386,10 @@ const DESCRIPTORS = {
   maxclique: 'Finds the largest set of vertices all connected to each other',
   graphcoloring: 'Colours vertices so neighbours never share a colour, highest degree first',
   vertexcover: 'Fewest vertices touching every edge, within twice the optimum',
+  twosat: 'Solves boolean formulas with 2 literals per clause via implication SCCs',
+  hamiltonian: 'Backtracks for a cycle visiting every vertex exactly once',
+  mis: 'Largest set of non-adjacent vertices in a tree, by include/exclude DP',
+  dominatingset: 'Greedy set of vertices so every vertex is picked or next to a pick',
   transpose: 'Flips a matrix over its diagonal: rows become columns',
   diagonaltraverse: 'Reads a matrix in zigzag diagonals, up-right then down-left',
   maximalsquare: 'Finds the largest all-1 square in a binary matrix',
@@ -371,6 +401,10 @@ const DESCRIPTORS = {
   search2d2: 'Staircase search in a row-and-column sorted matrix',
   kthsmallest: 'The kth smallest value, by binary search on the answer',
   rowmedian: 'Median of a row-sorted matrix, by binary search on value',
+  matexp: 'Raise a 2x2 matrix to a power by repeated squaring',
+  spiralgen: 'Fill a grid with 1..n² in spiral order',
+  reshape: 'Flatten a matrix and refill it in a new shape',
+  toeplitz: 'Check that every descending diagonal is constant',
 };
 
 function formatTime(time) {
@@ -969,6 +1003,50 @@ export function TileIcon({ id }) {
           <circle cx="20.6" cy="12" r="1.8" fill="currentColor" stroke="none" />
         </svg>
       );
+    case 'twosat':
+      return (
+        <svg {...common}>
+          <circle cx="5.5" cy="12" r="2.2" />
+          <circle cx="18.5" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          <path d="M7.7 9.4h7.6M13.4 7.3l2.2 2.1-2.2 2.1" />
+          <path d="M16.3 14.6H8.7M10.6 12.5l-2.2 2.1 2.2 2.1" />
+        </svg>
+      );
+    case 'hamiltonian':
+      return (
+        <svg {...common}>
+          <path d="M6.5 6.5h11v11h-11z" />
+          <circle cx="6.5" cy="6.5" r="1.9" fill="currentColor" stroke="none" />
+          <circle cx="17.5" cy="6.5" r="1.9" />
+          <circle cx="17.5" cy="17.5" r="1.9" />
+          <circle cx="6.5" cy="17.5" r="1.9" />
+          <path d="M8.6 4.6l1.7 1.8-2.3 1" strokeWidth={2.2} />
+        </svg>
+      );
+    case 'mis':
+      return (
+        <svg {...common}>
+          <path d="M12 6.2L7 11M12 6.2L17 11M7 13.2L4.6 18M7 13.2l2.4 4.8M17 13.2L19.4 18" />
+          <circle cx="12" cy="4.5" r="1.9" fill="currentColor" stroke="none" />
+          <circle cx="7" cy="12.2" r="1.9" />
+          <circle cx="17" cy="12.2" r="1.9" />
+          <circle cx="4.4" cy="19.4" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="9.6" cy="19.4" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="19.6" cy="19.4" r="1.7" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'dominatingset':
+      return (
+        <svg {...common}>
+          <path d="M12 10.2V5.6M10.4 11L5.9 8.4M13.6 11l4.5-2.6M10.8 13.6L7.8 18M13.2 13.6l3 4.4" />
+          <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="4" r="1.6" fill="currentColor" fillOpacity={0.4} stroke="none" />
+          <circle cx="4.4" cy="7.6" r="1.6" fill="currentColor" fillOpacity={0.4} stroke="none" />
+          <circle cx="19.6" cy="7.6" r="1.6" fill="currentColor" fillOpacity={0.4} stroke="none" />
+          <circle cx="7.2" cy="19.2" r="1.6" fill="currentColor" fillOpacity={0.4} stroke="none" />
+          <circle cx="16.8" cy="19.2" r="1.6" fill="currentColor" fillOpacity={0.4} stroke="none" />
+        </svg>
+      );
     // DP
     case 'dp':
       return (
@@ -1009,6 +1087,39 @@ export function TileIcon({ id }) {
           <text x="5" y="11" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">12</text>
           <path d="M5 15h8M10.5 12.5L13 15l-2.5 2.5" />
           <text x="15" y="21" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">AB</text>
+        </svg>
+      );
+    case 'regexmatch':
+      return (
+        <svg {...common}>
+          <circle cx="6.5" cy="12" r="2" fill="currentColor" stroke="none" />
+          <path d="M16.5 5v14M10.5 8.5l12 7M22.5 8.5l-12 7" />
+        </svg>
+      );
+    case 'wildcardmatch':
+      return (
+        <svg {...common}>
+          <text x="4" y="18" fontSize="14" fontWeight="700" fill="currentColor" stroke="none">?</text>
+          <path d="M18 6v9M14.2 8.2l7.6 4.6M21.8 8.2l-7.6 4.6" />
+        </svg>
+      );
+    case 'palpartition':
+      return (
+        <svg {...common}>
+          <rect x="3" y="9" width="18" height="6" rx="1" />
+          <path d="M9 9v6M15 9v6" />
+          <path d="M12 4v3M12 17v3" strokeDasharray="2 2" />
+        </svg>
+      );
+    case 'distinctsubseq':
+      return (
+        <svg {...common}>
+          <path d="M3 12h18" strokeDasharray="1.5 2.5" />
+          <circle cx="5" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          <circle cx="8.5" cy="12" r="1.5" />
+          <circle cx="15.5" cy="12" r="1.5" />
         </svg>
       );
     // Strings
@@ -1307,6 +1418,41 @@ export function TileIcon({ id }) {
           <circle cx="8" cy="7" r="1.4" />
           <circle cx="12" cy="12" r="2.2" strokeWidth={2.5} />
           <circle cx="16" cy="17" r="1.4" />
+        </svg>
+      );
+    case 'matexp':
+      return (
+        <svg {...common}>
+          <path d="M4 5v14M4 5h3M4 19h3" />
+          <path d="M17 5v14M17 5h3M17 19h3" />
+          <circle cx="8" cy="9" r="1.3" />
+          <circle cx="13" cy="9" r="1.3" />
+          <circle cx="8" cy="15" r="1.3" />
+          <circle cx="13" cy="15" r="1.3" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'spiralgen':
+      return (
+        <svg {...common}>
+          <path d="M5 5h14v14H5V9h10v6H9" strokeWidth={2} />
+          <circle cx="9" cy="12" r="1.3" strokeWidth={2.5} />
+        </svg>
+      );
+    case 'reshape':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="10" height="7" rx="1" />
+          <path d="M9 4v7" />
+          <path d="M9 15h8M14.5 12.5L17 15l-2.5 2.5" strokeWidth={2} />
+          <rect x="7" y="18" width="13" height="2.5" rx="1" />
+        </svg>
+      );
+    case 'toeplitz':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+          <path d="M4 4l16 16" strokeWidth={2.5} />
         </svg>
       );
     // Range Queries
@@ -1642,6 +1788,14 @@ export function TileIcon({ id }) {
           <path d="M9 8h6M9 12h6M9 16h4" />
         </svg>
       );
+    case 'lessons':
+      return (
+        <svg {...common}>
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z" />
+          <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+          <path d="M10 8l5 3-5 3V8z" />
+        </svg>
+      );
     case 'progress':
       return (
         <svg {...common}>
@@ -1682,24 +1836,126 @@ export function TileIcon({ id }) {
   }
 }
 
-// The tab bar: one tab per group, always visible so switching
-// groups is one tap. A tab click opens that group's tiles.
-export function TopicTabs({ groups, activeGroup, onSelectGroup }) {
+// The topic menu (Phase 34 hamburger rework): the old
+// single-row tab bar scrolled horizontally and was painful
+// to use, so it is replaced by a hamburger button that opens
+// a vertical panel. The panel lists the 12 groups; a group
+// expands to its topics, and a topic click runs that module
+// directly (onSelectModule = App's goToModule). A group click
+// also selects the group, so the tile grid behind the panel
+// shows that group's tiles for browsing. No horizontal
+// scrolling anywhere; the panel scrolls vertically.
+export function TopicTabs({
+  groups,
+  activeGroup,
+  onSelectGroup,
+  modules,
+  onSelectModule,
+  activeModule,
+}) {
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(activeGroup);
+  const wrapRef = useRef(null);
+  const labelByKey = {};
+  (modules || []).forEach((m) => {
+    labelByKey[m.key] = m.label;
+  });
+  const active = groups.find((g) => g.id === activeGroup);
+
+  // Close on outside click or Escape (the panel is the only
+  // overlay in the header, so a plain document listener with
+  // cleanup is enough).
+  useEffect(() => {
+    if (!open) return undefined;
+    function onDocClick(e) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open ]);
+
+  function pickGroup(groupId) {
+    onSelectGroup(groupId);
+    setExpanded((cur) => (cur === groupId ? null : groupId));
+  }
+
+  function pickTopic(key) {
+    setOpen(false);
+    onSelectModule(key);
+  }
+
   return (
-    <nav className="topic-tabs" aria-label="Topic groups" role="tablist">
-      {groups.map((g) => (
-        <button
-          key={g.id}
-          type="button"
-          role="tab"
-          aria-selected={activeGroup === g.id}
-          className={activeGroup === g.id ? 'active' : ''}
-          onClick={() => onSelectGroup(g.id)}
-        >
-          <GroupIcon id={g.id} />
-          {g.label}
-        </button>
-      ))}
+    <nav className="topic-menu" aria-label="Topic menu" ref={wrapRef}>
+      <button
+        type="button"
+        className="topic-menu-button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => {
+          setExpanded(activeGroup);
+          setOpen((v) => !v);
+        }}
+      >
+        <span className="topic-menu-burger" aria-hidden="true">
+          ☰
+        </span>
+        Topics{active ? ` — ${active.label}` : ''}
+      </button>
+      {open && (
+        <div className="topic-menu-panel">
+          {groups.map((g) => (
+            <div key={g.id} className="topic-menu-group">
+              <button
+                type="button"
+                className={
+                  activeGroup === g.id
+                    ? 'topic-menu-group-head active'
+                    : 'topic-menu-group-head'
+                }
+                aria-expanded={expanded === g.id}
+                onClick={() => pickGroup(g.id)}
+              >
+                <GroupIcon id={g.id} />
+                <span className="topic-menu-group-label">{g.label}</span>
+                <span className="topic-menu-group-count">
+                  {g.keys.length}
+                </span>
+                <span className="topic-menu-chevron" aria-hidden="true">
+                  {expanded === g.id ? '▾' : '▸'}
+                </span>
+              </button>
+              {expanded === g.id && (
+                <div className="topic-menu-topics">
+                  {g.keys.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={
+                        activeModule === key
+                          ? 'topic-menu-topic active'
+                          : 'topic-menu-topic'
+                      }
+                      aria-current={activeModule === key ? 'true' : undefined}
+                      onClick={() => pickTopic(key)}
+                    >
+                      {labelByKey[key] || key}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </nav>
   );
 }

@@ -388,6 +388,15 @@
   border-radius: 6px;
 }
 
+/* Phase 34, Study v7: exam analytics pass/fail bar colours */
+.analytics-bar-fill.pass {
+  background: #2e9e5b;
+}
+
+.analytics-bar-fill.fail {
+  background: #d64545;
+}
+
 .analytics-value {
   color: var(--text);
   text-align: right;

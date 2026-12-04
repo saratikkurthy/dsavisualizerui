@@ -288,6 +288,30 @@ export const PROGRESS_MODULES = [
   { key: 'burstballoons', quizKey: 'Burst Balloons', lectureKey: 'burstballoons', label: 'Burst Balloons' },
   { key: 'wordbreak', quizKey: 'Word Break', lectureKey: 'wordbreak', label: 'Word Break' },
   { key: 'decodeways', quizKey: 'Decode Ways', lectureKey: 'decodeways', label: 'Decode Ways' },
+  // Phase 34: 2-SAT, Hamiltonian Cycle, Max Independent
+  // Set and Dominating Set (Graphs v6) plus Regex
+  // Matching, Wildcard Matching, Palindrome Partitioning
+  // and Distinct Subsequences (DP v3) plus Matrix
+  // Exponentiation, Spiral Generation, Reshape Matrix
+  // and Toeplitz Check (matrices v6) — rows in My
+  // Progress, not Learning Path steps (same precedent
+  // as Fenwick in Phase 16). quizKey is the quiz bank
+  // key (the display-name convention every other bank
+  // follows); lectureKey is the lecture module key
+  // (lowercase id). The exam total (getExamTotal) is
+  // now 126 banks + 1 = 127, pass mark 102.
+  { key: 'twosat', quizKey: '2-SAT', lectureKey: 'twosat', label: '2-SAT' },
+  { key: 'hamiltonian', quizKey: 'Hamiltonian Cycle', lectureKey: 'hamiltonian', label: 'Hamiltonian Cycle' },
+  { key: 'mis', quizKey: 'Max Independent Set', lectureKey: 'mis', label: 'Max Independent Set' },
+  { key: 'dominatingset', quizKey: 'Dominating Set', lectureKey: 'dominatingset', label: 'Dominating Set' },
+  { key: 'regexmatch', quizKey: 'Regex Matching', lectureKey: 'regexmatch', label: 'Regex Matching' },
+  { key: 'wildcardmatch', quizKey: 'Wildcard Matching', lectureKey: 'wildcardmatch', label: 'Wildcard Matching' },
+  { key: 'palpartition', quizKey: 'Palindrome Partitioning', lectureKey: 'palpartition', label: 'Palindrome Partitioning' },
+  { key: 'distinctsubseq', quizKey: 'Distinct Subsequences', lectureKey: 'distinctsubseq', label: 'Distinct Subsequences' },
+  { key: 'matexp', quizKey: 'Matrix Exponentiation', lectureKey: 'matexp', label: 'Matrix Exponentiation' },
+  { key: 'spiralgen', quizKey: 'Spiral Generation', lectureKey: 'spiralgen', label: 'Spiral Generation' },
+  { key: 'reshape', quizKey: 'Reshape Matrix', lectureKey: 'reshape', label: 'Reshape Matrix' },
+  { key: 'toeplitz', quizKey: 'Toeplitz Check', lectureKey: 'toeplitz', label: 'Toeplitz Check' },
 ];
 
 // Exam total and pass mark (Phase 22): derived from
@@ -366,6 +390,11 @@ export function emptyProgress() {
     // the date of the last attempt. History (Phase 18): the last
     // 20 attempts as { score, total, date }.
     exam: { best: 0, attempts: 0, lastScore: 0, lastDate: null, history: [] },
+    // Guided lessons (Phase 35): lessonId -> { seen, total,
+    // completed }, same shape as `lectures`. `seen` is the
+    // furthest lesson step reached (1-based count), `total` the
+    // lesson's step count. See recordLessonStep below.
+    lessons: {},
     updatedAt: null,
   };
 }
@@ -587,6 +616,26 @@ function sanitize(parsed) {
         typeof entry.completed === 'boolean'
       ) {
         out.lectures[key] = {
+          seen: entry.seen,
+          total: entry.total,
+          completed: entry.completed,
+        };
+      }
+    }
+  }
+  // Guided lessons (Phase 35): same validation as lectures — a
+  // stored value from before Phase 35 simply has none and stays
+  // empty; malformed entries are dropped.
+  if (parsed.lessons && typeof parsed.lessons === 'object') {
+    for (const [key, entry] of Object.entries(parsed.lessons)) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        Number.isFinite(entry.seen) &&
+        Number.isFinite(entry.total) &&
+        typeof entry.completed === 'boolean'
+      ) {
+        out.lessons[key] = {
           seen: entry.seen,
           total: entry.total,
           completed: entry.completed,
@@ -1077,6 +1126,31 @@ export async function mergeCloudProgress(uid) {
       : cloudExam.lastDate || null,
     history: mergedHistory.slice(-20),
   };
+  // Guided lessons (Phase 35): best-of-each per lesson, exactly
+  // like lectures in mergeProgress (sync.js) — seen = max,
+  // total = max, completed = OR (or seen >= total). Both copies
+  // are sanitized by now, so entries are well-formed.
+  const localLessons = local.lessons || {};
+  const cloudLessons = cloudClean.lessons || {};
+  const mergedLessons = {};
+  for (const key of new Set([
+    ...Object.keys(localLessons),
+    ...Object.keys(cloudLessons),
+  ])) {
+    const le = localLessons[key];
+    const ce = cloudLessons[key];
+    const seen = Math.max(le?.seen || 0, ce?.seen || 0);
+    const total = Math.max(le?.total || 0, ce?.total || 0);
+    mergedLessons[key] = {
+      seen,
+      total,
+      completed:
+        Boolean(le?.completed) ||
+        Boolean(ce?.completed) ||
+        (total > 0 && seen >= total),
+    };
+  }
+  merged.lessons = mergedLessons;
   saveProgress(merged);
   return merged;
 }
@@ -1550,6 +1624,73 @@ export function recordLectureSlide(moduleId, slideIndex, totalSlides) {
   recordActivity(progress);
   saveProgress(progress);
   return progress;
+}
+
+// Guided lessons (Phase 35): record that the learner reached
+// lesson step `stepIndex` (0-based) of `totalSteps`. Same shape
+// and rules as recordLectureSlide: `seen` only ever grows, and
+// reaching the final step completes the lesson. Unlike lectures
+// there is no daily-activity bump — the activity counters track
+// quiz questions and lectures; a lesson step still counts toward
+// the daily streak via recordActivity. Returns the progress.
+export function recordLessonStep(lessonId, stepIndex, totalSteps) {
+  const progress = loadProgress();
+  const safeTotal =
+    Number.isFinite(totalSteps) && totalSteps > 0 ? totalSteps : 0;
+  if (safeTotal === 0 || typeof lessonId !== 'string' || !lessonId) {
+    return progress;
+  }
+  const safeIndex = Number.isFinite(stepIndex)
+    ? Math.max(0, Math.min(stepIndex, safeTotal - 1))
+    : 0;
+  const prev = progress.lessons[lessonId] || {
+    seen: 0,
+    total: safeTotal,
+    completed: false,
+  };
+  const seen = Math.max(prev.seen, safeIndex + 1);
+  progress.lessons[lessonId] = {
+    seen,
+    total: safeTotal,
+    completed: prev.completed || seen >= safeTotal,
+  };
+  awardBadges(progress);
+  recordActivity(progress);
+  saveProgress(progress);
+  return progress;
+}
+
+// Explicit "Mark complete" (Phase 35): completes the lesson
+// without requiring the learner to walk to the final step.
+export function markLessonComplete(lessonId, totalSteps) {
+  const progress = loadProgress();
+  const safeTotal =
+    Number.isFinite(totalSteps) && totalSteps > 0 ? totalSteps : 0;
+  if (safeTotal === 0 || typeof lessonId !== 'string' || !lessonId) {
+    return progress;
+  }
+  progress.lessons[lessonId] = {
+    seen: safeTotal,
+    total: safeTotal,
+    completed: true,
+  };
+  awardBadges(progress);
+  recordActivity(progress);
+  saveProgress(progress);
+  return progress;
+}
+
+// The stored entry for one lesson ({ seen, total, completed })
+// or null when the lesson was never opened.
+export function getLessonProgress(lessonId) {
+  const entry = loadProgress().lessons[lessonId];
+  return entry && typeof entry === 'object' ? entry : null;
+}
+
+// The whole lessons map (lessonId -> entry), for the sidebar
+// progress counts and the My Progress lessons card.
+export function getLessonEntries() {
+  return loadProgress().lessons || {};
 }
 
 export function setName(name) {

@@ -6695,6 +6695,688 @@ export const LECTURE_DATA = {
       },
     ],
   },
+
+  // 2-SAT (Phase 34) — module key 'twosat'; demo clauses
+  // "1,2;-1,3;-2,-3;2,3"; SCCs {1,2,5} and {0,3,4};
+  // assignment x1=F, x2=T, x3=F; 8 steps.
+  twosat: {
+    title: '2-SAT',
+    slides: [
+      {
+        title: 'The problem',
+        body: '2-SAT asks whether a Boolean formula whose clauses each contain exactly two literals can be made true. The demo formula is (x1∨x2) ∧ (¬x1∨x3) ∧ (¬x2∨¬x3) ∧ (x2∨x3). General SAT is NP-complete, but with only two literals per clause the problem becomes polynomial — the trick is to turn it into a graph problem.',
+        bullets: [
+          'Decide satisfiability of 2-literal clauses.',
+          'Demo: 3 variables, 4 clauses.',
+          '2-SAT is polynomial; 3-SAT is NP-complete.',
+        ],
+        tryIt: { module: 'twosat', input: '1,2;-1,3;-2,-3;2,3' },
+      },
+      {
+        title: 'The implication graph',
+        body: 'Create two nodes per variable: x and ¬x (the demo has 6 nodes: ¬x1=0, x1=1, ¬x2=2, x2=3, ¬x3=4, x3=5). Clause (a∨b) is logically (¬a→b) and (¬b→a), so it adds those two directed edges. The demo\'s 4 clauses add 8 edges, e.g. (x1∨x2) adds ¬x1→x2 (0→3) and ¬x2→x1 (2→1). An edge u→v means "u true forces v true".',
+        bullets: [
+          'Two nodes per variable: x and ¬x.',
+          'Clause (a∨b) → edges ¬a→b and ¬b→a.',
+          'Demo: 6 nodes, 8 edges.',
+        ],
+      },
+      {
+        title: 'SCCs decide satisfiability',
+        body: 'Run Kosaraju\'s algorithm on the implication graph. The demo components are {1,2,5} and {0,3,4}. The formula is unsatisfiable exactly when some variable x and its negation ¬x share a component — that would force x and ¬x to imply each other. Here no variable is split that way, so a satisfying assignment exists.',
+        bullets: [
+          'Unsat ⇔ x and ¬x in the same SCC.',
+          'Demo SCCs: {1,2,5}, {0,3,4}.',
+          'Kosaraju: two DFS passes, O(V+E).',
+        ],
+        tryIt: { module: 'twosat', input: '1,2;-1,3;-2,-3;2,3' },
+      },
+      {
+        title: 'Reading off the assignment',
+        body: 'Kosaraju finds components in reverse topological order of the reversed graph, so a variable is set true when comp[x] comes after comp[¬x]. Demo: x1 is node 1 (first SCC) vs ¬x1 node 0 (second) → x1=F; x2 node 3 (second) vs ¬x2 node 2 (first) → x2=T; x3 node 5 (first) vs ¬x3 node 4 (second) → x3=F. Check: every clause has a true literal.',
+        bullets: [
+          'x true ⇔ comp[x] > comp[¬x].',
+          'Demo assignment: x1=F, x2=T, x3=F.',
+          'Verify each clause has a true literal.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Building the graph is O(V+E) with 2n nodes and 2 edges per clause, and Kosaraju is linear — so 2-SAT is O(n + m) overall. The same implication-graph idea powers constraint solving in scheduling, graph bipartition variants, and compiler register allocation problems that reduce to 2-SAT.',
+        bullets: [
+          'O(n + m) time and space.',
+          'Implication graphs encode forced choices.',
+          'Used in scheduling and constraint problems.',
+        ],
+      },
+    ],
+  },
+
+  // Hamiltonian Cycle (Phase 34) — module key
+  // 'hamiltonian'; demo edges
+  // (0,1),(0,2),(1,3),(2,3),(3,4),(1,4); cycle
+  // [0,1,4,3,2,0]; 3 backtracks; 13 steps.
+  hamiltonian: {
+    title: 'Hamiltonian Cycle',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A Hamiltonian cycle visits every vertex of a graph exactly once and returns to the start. The demo graph has 5 vertices and edges (0,1),(0,2),(1,3),(2,3),(3,4),(1,4). Unlike Eulerian trails (which use every edge), Hamiltonian cycles are about vertices — and deciding existence is NP-complete, so backtracking search is the standard exact approach.',
+        bullets: [
+          'Visit every vertex once, return to start.',
+          'Demo: 5 vertices, 6 edges.',
+          'NP-complete — search is the exact method.',
+        ],
+        tryIt: { module: 'hamiltonian', input: '0-1,0-2,1-3,2-3,3-4,1-4' },
+      },
+      {
+        title: 'Backtracking from vertex 0',
+        body: 'Fix the start at vertex 0 (any cycle can be rotated to start there) and grow a path, always trying unvisited neighbours in ascending id order. The demo places 0, 1, 3, 2 — then vertex 2\'s neighbours (0 and 3) are both used, so the path is stuck at length 4 and the search backtracks.',
+        bullets: [
+          'Start fixed at 0; neighbours ascending.',
+          'Path grows one vertex at a time.',
+          'Dead end → pop and try the next neighbour.',
+        ],
+      },
+      {
+        title: 'The demo search',
+        body: 'Events: place [0,1,3,2], backtrack (remove 2), place [0,1,3,4] — but 4 cannot reach the unvisited 2, so backtrack (remove 4), backtrack again (remove 3), then place [0,1,4,3,2]. The path now has all 5 vertices and 2 connects back to 0, giving the cycle 0→1→4→3→2→0. Three backtracks in total.',
+        bullets: [
+          '3 backtracks: remove 2, 4, 3.',
+          'Winning path: 0,1,4,3,2.',
+          'Closing edge 2→0 completes the cycle.',
+        ],
+        tryIt: { module: 'hamiltonian', input: '0-1,0-2,1-3,2-3,3-4,1-4' },
+      },
+      {
+        title: 'Pruning ideas',
+        body: 'Naive backtracking is O(V!), but simple prunes help a lot: a vertex of degree < 2 makes a cycle impossible immediately; if an unvisited vertex has fewer than 2 usable neighbours (unvisited or the path endpoints), cut the branch. Connectivity checks on the remaining graph prune even harder. The DP-over-subsets (Held-Karp style) version runs in O(2^V · V²).',
+        bullets: [
+          'Degree < 2 → impossible at once.',
+          'Prune when a vertex loses its 2 options.',
+          'Subset DP: O(2^V · V²) beats O(V!).',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Hamiltonian cycle is the decision version of the travelling salesman problem\'s backbone and appears in routing, genome assembly, and puzzle design. The demo\'s 13 steps show the essence of backtracking: extend, detect failure early, undo, and try the next candidate — the same skeleton as N-Queens and Sudoku.',
+        bullets: [
+          'Worst case O(V!) for naive search.',
+          'Same skeleton as N-Queens / Sudoku.',
+          'Backbone of TSP-style routing.',
+        ],
+      },
+    ],
+  },
+
+  // Max Independent Set (Phase 34) — module key 'mis';
+  // demo tree (0,1),(0,2),(1,3),(1,4),(2,5); post-order
+  // [3,4,1,5,2,0]; values 1:(1,2), 0:(4,3); chosen
+  // {0,3,4,5}, size 4; 8 steps.
+  mis: {
+    title: 'Max Independent Set',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'An independent set is a set of vertices with no edge between any two of them. The maximum independent set (MIS) is the largest such set. On general graphs this is NP-hard, but on a tree it is solvable in linear time with DP — the demo tree has 6 vertices with edges (0,1),(0,2),(1,3),(1,4),(2,5), rooted at 0.',
+        bullets: [
+          'Largest set of pairwise non-adjacent vertices.',
+          'NP-hard in general, O(n) on trees.',
+          'Demo: 6-vertex tree rooted at 0.',
+        ],
+        tryIt: { module: 'mis', input: '0-1,0-2,1-3,1-4,2-5' },
+      },
+      {
+        title: 'Two values per node',
+        body: 'For each vertex v compute include[v] (best independent set in v\'s subtree that contains v) and exclude[v] (best that does not). Taking v forbids its children: include[v] = 1 + Σ exclude[children]. Skipping v frees each child to choose its best: exclude[v] = Σ max(include, exclude)[children]. Leaves get (1, 0).',
+        bullets: [
+          'include[v] = 1 + Σ exclude[children].',
+          'exclude[v] = Σ max(inc, exc)[children].',
+          'Leaf values: (1, 0).',
+        ],
+      },
+      {
+        title: 'Filling the demo bottom-up',
+        body: 'Post-order [3,4,1,5,2,0]. Leaves 3, 4, 5 are (1,0). Node 1: include = 1+0+0 = 1, exclude = 1+1 = 2 — skipping 1 and taking both leaves wins. Node 2: (1,1). Root 0: include = 1 + exclude[1] + exclude[2] = 1+2+1 = 4, exclude = max(1,2)+max(1,1) = 3. The answer is max(4,3) = 4.',
+        bullets: [
+          'Node 1: (1, 2) — skip it, take the leaves.',
+          'Root 0: (4, 3) — answer 4.',
+          'Post-order guarantees children first.',
+        ],
+        tryIt: { module: 'mis', input: '0-1,0-2,1-3,1-4,2-5' },
+      },
+      {
+        title: 'Reconstruction',
+        body: 'Walk down from the root: take v when its parent was not taken and include[v] ≥ exclude[v]. Root 0 is taken (4 ≥ 3), which blocks 1 and 2; their children 3, 4, 5 are then free and taken. The chosen set is {0, 3, 4, 5}. Note node 2 ties (1,1) but loses because its parent 0 is in.',
+        bullets: [
+          'Take v iff parent out and inc ≥ exc.',
+          'Chosen: {0, 3, 4, 5}.',
+          'Parent inclusion overrides local ties.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'One post-order pass computes both values per node: O(n) time, O(n) space. Tree DP of this include/exclude flavour also solves vertex cover on trees (the complement of MIS), tree matching, and house-robber style problems. On general graphs the same question needs exponential search or approximation.',
+        bullets: [
+          'O(n) time and space on trees.',
+          'Complement of min vertex cover on trees.',
+          'Same shape as house robber / tree matching.',
+        ],
+      },
+    ],
+  },
+
+  // Dominating Set (Phase 34) — module key
+  // 'dominatingset'; demo path of 7 vertices; greedy
+  // picks 1, 4, 5; covered [0,1,2] → [0..5] → [0..6];
+  // 5 steps.
+  dominatingset: {
+    title: 'Dominating Set',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A dominating set is a set of vertices such that every vertex is either in the set or adjacent to a member — think placing guards so every vertex is watched. The demo graph is a path of 7 vertices, 0-1-2-3-4-5-6. Minimum dominating set is NP-hard in general, so the visualizer uses the classic greedy approximation.',
+        bullets: [
+          'Every vertex in the set or next to it.',
+          'Demo: path of 7 vertices.',
+          'Minimum is NP-hard; greedy approximates.',
+        ],
+        tryIt: { module: 'dominatingset', input: '0-1,1-2,2-3,3-4,4-5,5-6' },
+      },
+      {
+        title: 'The greedy rule',
+        body: 'Repeatedly pick the vertex that covers the most still-uncovered vertices (itself plus its neighbours), breaking ties by lowest id. On the path, every interior vertex covers 3 vertices, so the first pick is vertex 1 (lowest id among the best), covering {0,1,2}. Raw degree alone is not the criterion — only newly covered vertices count.',
+        bullets: [
+          'Pick max newly-covered gain; ties → low id.',
+          'First pick: 1 covers {0,1,2}.',
+          'Gain counts only uncovered vertices.',
+        ],
+      },
+      {
+        title: 'The demo picks',
+        body: 'After 1, the uncovered vertices are {3,4,5,6}. Vertex 4 covers {3,4,5} — gain 3, the best — so it is picked, leaving only {6}. Now vertex 5 (covers {4,5,6}) and vertex 6 (covers {5,6}) both gain exactly 1 new vertex; the tie goes to the lower id, 5. Final set {1, 4, 5}, and all 7 vertices are covered.',
+        bullets: [
+          'Picks: 1 → 4 → 5.',
+          'Last pick is a tie broken by id.',
+          'Final set {1, 4, 5} covers all 7.',
+        ],
+        tryIt: { module: 'dominatingset', input: '0-1,1-2,2-3,3-4,4-5,5-6' },
+      },
+      {
+        title: 'How good is greedy?',
+        body: 'Greedy set cover guarantees an approximation within a factor of ln(n)+1 of optimal in general. On this path it is actually optimal: each vertex dominates at most 3 path vertices, so 2 vertices cover at most 6 < 7 — at least 3 are needed, and greedy finds 3. On trees, an exact O(n) DP exists (place guards bottom-up).',
+        bullets: [
+          'Greedy: within ln(n)+1 of optimal.',
+          'Demo: greedy 3 = optimal 3.',
+          'Trees admit an exact O(n) DP.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Each round scans all vertices to find the best gain: O(V·(V+E)) in the naive form, easily fast enough here. Dominating sets model sensor placement, network monitoring, and facility location — anywhere a few chosen nodes must "see" everything.',
+        bullets: [
+          'O(V·(V+E)) naive greedy.',
+          'Models sensors, guards, monitors.',
+          'Close cousin of set cover / vertex cover.',
+        ],
+      },
+    ],
+  },
+
+  // Regex Matching (Phase 34) — module key 'regexmatch';
+  // demo s = "aab", p = "c*a*b" → true; table
+  // [[1,0,1,0,1,0],[0,0,0,1,1,0],[0,0,0,0,1,0],
+  // [0,0,0,0,0,1]]; 15 cells; 17 steps.
+  regexmatch: {
+    title: 'Regex Matching',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Given a string s and a pattern p with "." (any single character) and "*" (zero or more of the preceding element), decide whether p matches the whole of s. The demo asks whether "c*a*b" matches "aab". The answer is yes: c* matches nothing, a* matches "aa", b matches "b". Dynamic programming over prefixes settles it without backtracking blow-ups.',
+        bullets: [
+          '"." = any char; "x*" = zero or more x.',
+          'Demo: "c*a*b" vs "aab" → true.',
+          'Whole-string match, not substring.',
+        ],
+        tryIt: { module: 'regexmatch', input: 'aab' },
+      },
+      {
+        title: 'The DP table',
+        body: 'dp[i][j] is true when the first i characters of s match the first j characters of p. dp[0][0] = true (empty matches empty). The first row propagates through stars: dp[0][j] = dp[0][j-2] when p[j-1] is "*", because "x*" can match zero x\'s — in the demo dp[0][2] and dp[0][4] are true ("c*" and "c*a*" both match "").',
+        bullets: [
+          'dp[i][j]: s[0..i) matches p[0..j).',
+          'dp[0][0] = true.',
+          'First row: stars can vanish (j-2).',
+        ],
+      },
+      {
+        title: 'The recurrence',
+        body: 'If p[j-1] is a letter or ".", it must match s[i-1] and the rest must match: dp[i][j] = dp[i-1][j-1] and (p[j-1]==\'.\' or p[j-1]==s[i-1]). If p[j-1] is "*", there are two options: use the "x*" zero times — dp[i][j-2] — or let it consume s[i-1] (when x matches it) and stay in the same column: dp[i-1][j]. The demo fills 15 cells row by row.',
+        bullets: [
+          'Letter/".": diagonal dp[i-1][j-1] + char match.',
+          '"*": dp[i][j-2] OR (dp[i-1][j] + char match).',
+          '15 cells filled row-major in the demo.',
+        ],
+        tryIt: { module: 'regexmatch', input: 'aab' },
+      },
+      {
+        title: 'Reading the demo table',
+        body: 'The table is [[1,0,1,0,1,0],[0,0,0,1,1,0],[0,0,0,0,1,0],[0,0,0,0,0,1]]. Row 1 ("a") first becomes true at "c*a" — the a* consumed one a. Row 2 ("aa") is true only at "c*a*". Row 3 ("aab") is true only at the full pattern: the final b must be matched by the pattern\'s b. dp[3][5] = 1 is the answer.',
+        bullets: [
+          'Row 1: true from "c*a" onward.',
+          'Row 2: true only at "c*a*".',
+          'dp[3][5] = 1 → match.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(|s|·|p|) time and space, reducible to two rows. This DP is the textbook core of pattern matching; real regex engines use automata (Thompson NFA simulation gives the same linear-in-s guarantee), but the DP table is the clearest way to see why "c*a*b" matches "aab" and "a*b" would not match "b" without the star-zero rule.',
+        bullets: [
+          'O(|s|·|p|) time, O(|p|) with two rows.',
+          'Same idea as NFA simulation.',
+          'The star-zero rule is the crux.',
+        ],
+      },
+    ],
+  },
+
+  // Wildcard Matching (Phase 34) — module key
+  // 'wildcardmatch'; demo s = "adceb", p = "*a*b" → true;
+  // table [[1,1,0,0,0],[0,1,1,1,0],[0,1,0,1,0],
+  // [0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,1]]; 20 cells;
+  // 22 steps.
+  wildcardmatch: {
+    title: 'Wildcard Matching',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Wildcard matching asks whether a pattern with "?" (any single character) and "*" (any sequence of characters, possibly empty) matches a whole string. The demo checks "*a*b" against "adceb": the first "*" matches "", "a" matches "a", the second "*" matches "dce", and "b" matches "b" — a match. This is the glob matching used by shells for filenames.',
+        bullets: [
+          '"?" = one char; "*" = any run (incl. empty).',
+          'Demo: "*a*b" vs "adceb" → true.',
+          'This is shell-style glob matching.',
+        ],
+        tryIt: { module: 'wildcardmatch', input: 'adceb' },
+      },
+      {
+        title: 'How "*" differs from regex',
+        body: 'In regex, "*" repeats the element before it, so "a*" means zero or more a\'s and the DP looks back two columns to skip the pair. In wildcard matching, "*" stands alone and absorbs any characters at all — the DP looks back just one column. Confusing the two is the classic interview trap; the demo pattern "*a*b" would be invalid regex (a leading "*" has nothing to repeat).',
+        bullets: [
+          'Regex "*": repeats previous element.',
+          'Wildcard "*": absorbs any run.',
+          'Leading "*" is legal here, not in regex.',
+        ],
+      },
+      {
+        title: 'The recurrence',
+        body: 'dp[i][j] means s[0..i) matches p[0..j). dp[0][0] = true, and the first row propagates through leading stars: dp[0][j] = dp[0][j-1]. For a letter or "?": dp[i][j] = dp[i-1][j-1] when the characters match. For "*": dp[i][j] = dp[i][j-1] (star matches nothing more) OR dp[i-1][j] (star absorbs s[i-1] and stays). The demo fills 20 cells.',
+        bullets: [
+          'Letter/"?": diagonal dp[i-1][j-1].',
+          '"*": dp[i][j-1] OR dp[i-1][j].',
+          '20 cells filled row-major in the demo.',
+        ],
+        tryIt: { module: 'wildcardmatch', input: 'adceb' },
+      },
+      {
+        title: 'Reading the demo table',
+        body: 'The table is [[1,1,0,0,0],[0,1,1,1,0],[0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,1]]. Column 1 (pattern "*") is all true — a lone star matches every prefix. Column 3 ("*a*") turns true from row 1 onward and stays true: once the "a" is matched, the trailing star absorbs everything. Only the last row reaches column 4, where the final "b" matches: dp[5][4] = 1.',
+        bullets: [
+          'Column "*": all true.',
+          'Column "*a*": true from row 1 on.',
+          'dp[5][4] = 1 → match.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(|s|·|p|) time and space (two rows suffice). A greedy two-pointer algorithm with backtracking to the last "*" achieves the same result in O(|s|·|p|) worst case but O(1) space. Glob matching appears in shells, build tools, and file search — and its DP is a clean warm-up for edit distance.',
+        bullets: [
+          'O(|s|·|p|) DP; greedy variant O(1) space.',
+          'Powers shell globs and file search.',
+          'Warm-up for edit distance DP.',
+        ],
+      },
+    ],
+  },
+
+  // Palindrome Partitioning (Phase 34) — module key
+  // 'palpartition'; demo s = "aab" → 2 partitions;
+  // pal [[1,1,0],[0,1,0],[0,0,1]]; 7 cuts; 9 steps.
+  palpartition: {
+    title: 'Palindrome Partitioning',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Split a string into pieces so that every piece is a palindrome, and enumerate (or count) all such partitions. The demo string "aab" has exactly 2: [a, a, b] and [aa, b]. The whole string is not a palindrome, and "ab" is not either, which rules out the other splits. The approach pairs a palindrome table with a DFS over cut positions.',
+        bullets: [
+          'Every piece must be a palindrome.',
+          'Demo "aab" → 2 partitions.',
+          'Palindrome table + DFS over cuts.',
+        ],
+        tryIt: { module: 'palpartition', input: 'aab' },
+      },
+      {
+        title: 'The palindrome table',
+        body: 'pal[i][j] tells whether s[i..j] is a palindrome. Single characters are trivially palindromes; longer substrings use pal[i][j] = (s[i]==s[j] and pal[i+1][j-1]), filled by increasing length so the inner substring is already known. For "aab": pal = [[1,1,0],[0,1,0],[0,0,1]] — "aa" qualifies, "ab" and "aab" do not. The table is computed once at build and carried on every step.',
+        bullets: [
+          'pal[i][j] = ends match AND inside palindrome.',
+          'Fill by increasing substring length.',
+          'Demo pal: [[1,1,0],[0,1,0],[0,0,1]].',
+        ],
+      },
+      {
+        title: 'The DFS over cuts',
+        body: 'From a start position, try every end: if pal[start][end] holds, take s[start..end] as the next piece and recurse from end+1; reaching the end of the string records a partition. The demo makes 7 cut checks in DFS order: (0,0)✓, (1,1)✓, (2,2)✓ → partition [a,a,b]; (1,2)✗; (0,1)✓, (2,2)✓ → partition [aa,b]; (0,2)✗. Failed checks prune immediately.',
+        bullets: [
+          '7 cut checks; 2 fail and prune.',
+          'Partitions found: [a,a,b], [aa,b].',
+          'Each step shows partitions found so far.',
+        ],
+        tryIt: { module: 'palpartition', input: 'aab' },
+      },
+      {
+        title: 'Counting without enumerating',
+        body: 'If only the number of partitions (or the minimum cuts) is needed, DP over prefixes avoids the exponential enumeration: let ways[i] be the number of valid partitions of s[0..i); ways[0] = 1 and ways[i] = Σ ways[j] over j < i with pal[j][i-1]. For "aab" that gives ways = [1,1,2,2] — the same 2, computed in O(n²).',
+        bullets: [
+          'ways[i] = Σ ways[j] where pal[j][i-1].',
+          'Demo ways: [1,1,2,2] → 2.',
+          'Min-cuts variant: minimise pieces instead.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'Building the table is O(n²); the DFS is O(n · 2^n) worst case because the number of partitions itself can be exponential ("aaaa" has 8). Palindrome partitioning is a staple interview problem precisely because it combines a DP table with backtracking — and the min-cuts variant is pure DP on the same table.',
+        bullets: [
+          'Table O(n²); enumeration can be exponential.',
+          'DP table + backtracking combo.',
+          'Min-cuts variant reuses the same table.',
+        ],
+      },
+    ],
+  },
+
+  // Distinct Subsequences (Phase 34) — module key
+  // 'distinctsubseq'; demo s = "babgbag", t = "bag" → 5;
+  // table [[1,0,0,0],[1,1,0,0],[1,1,1,0],[1,2,1,0],
+  // [1,2,1,1],[1,3,1,1],[1,3,4,1],[1,3,4,5]]; 21 cells;
+  // 23 steps.
+  distinctsubseq: {
+    title: 'Distinct Subsequences',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Count how many ways a target string t appears as a subsequence of s — choosing increasing indices in s that spell t, with different index choices counting as different ways. The demo counts "bag" inside "babgbag": the answer is 5. Brute force over subsets is exponential; a two-dimensional DP counts them all in one pass.',
+        bullets: [
+          'Count index choices spelling t inside s.',
+          'Demo: "bag" in "babgbag" → 5.',
+          'Subsequence: order kept, gaps allowed.',
+        ],
+        tryIt: { module: 'distinctsubseq', input: 'babgbag' },
+      },
+      {
+        title: 'The recurrence',
+        body: 'dp[i][j] counts ways for t[0..j) to appear in s[0..i). The empty target appears exactly once in any prefix: dp[i][0] = 1. For the rest: always allow skipping s[i-1], giving dp[i-1][j]; and when s[i-1] == t[j-1], also allow using it, adding dp[i-1][j-1]. So dp[i][j] = dp[i-1][j] + (match ? dp[i-1][j-1] : 0).',
+        bullets: [
+          'dp[i][0] = 1 (empty target, one way).',
+          'Skip s[i-1]: dp[i-1][j].',
+          'On match, also add dp[i-1][j-1].',
+        ],
+      },
+      {
+        title: 'Filling the demo table',
+        body: 'The table rows are prefixes of "babgbag": [1,0,0,0], [1,1,0,0], [1,1,1,0], [1,2,1,0], [1,2,1,1], [1,3,1,1], [1,3,4,1], [1,3,4,5]. Watch column 1 ("b"): it reaches 3 because "babgbag" has three b\'s. Column 2 ("ba") jumps to 4 at the second a (row 6): each a can pair with every earlier b. The final cell dp[7][3] = 5 counts the full "bag".',
+        bullets: [
+          'Column "b" reaches 3 (three b\'s).',
+          'Column "ba" jumps 1 → 4 at row 6.',
+          'dp[7][3] = 5 is the answer.',
+        ],
+        tryIt: { module: 'distinctsubseq', input: 'babgbag' },
+      },
+      {
+        title: 'Why the two terms do not double-count',
+        body: 'Every valid index choice either uses position i-1 of s or it does not — the two cases are disjoint and exhaustive. When s[i-1] matches t[j-1], choices using it correspond exactly to ways of spelling t[0..j-1) in s[0..i-1); choices skipping it are counted by dp[i-1][j]. When there is no match, only the skip case exists, so the count simply carries down.',
+        bullets: [
+          'Use-it vs skip-it: disjoint cases.',
+          'No match → count carries from above.',
+          'Counts can grow exponentially — use long/BigInt.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(|s|·|t|) time and space, reducible to a single row updated right-to-left (each cell needs the previous row\'s j and j-1). Subsequence counting underlies sequence-alignment scoring and pattern-embedding counts in bioinformatics, and the recurrence is the counting cousin of the LCS/edit-distance family.',
+        bullets: [
+          'O(|s|·|t|), one row with right-to-left fill.',
+          'Counting cousin of LCS / edit distance.',
+          'Used in sequence alignment scoring.',
+        ],
+      },
+    ],
+  },
+
+  // Matrix Exponentiation (Phase 34) — module key
+  // 'matexp'; demo M = "1,1;1,0", n = 10 →
+  // [[89,55],[55,34]]; bit steps (10,0), (5,1), (2,0),
+  // (1,1); 6 steps.
+  matexp: {
+    title: 'Matrix Exponentiation',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Raise a square matrix to the n-th power. Multiplying naively takes n-1 matrix multiplications; binary exponentiation (exponentiation by squaring) needs only O(log n). The demo raises the Fibonacci matrix [[1,1],[1,0]] to the 10th power, getting [[89,55],[55,34]] — note M^n = [[F(n+1), F(n)], [F(n), F(n-1)]], so this computes F(10) = 55 in 4 bit steps.',
+        bullets: [
+          'Compute M^n in O(log n) multiplications.',
+          'Demo: [[1,1],[1,0]]^10 = [[89,55],[55,34]].',
+          'Fibonacci falls out of the demo matrix.',
+        ],
+        tryIt: { module: 'matexp', input: '1,1;1,0' },
+      },
+      {
+        title: 'The binary method',
+        body: 'Write n in binary and process bits from least significant upward. Keep result = identity and base = M. At each bit: if the bit is 1, result = result × base; then square base (base = base × base) and shift to the next bit. When bit k is set, base holds M^(2^k), so result accumulates exactly the powers whose bits are set.',
+        bullets: [
+          'result = I, base = M.',
+          'Bit set → result = result × base.',
+          'Every step: base = base × base.',
+        ],
+      },
+      {
+        title: 'The demo, bit by bit',
+        body: 'n = 10 = 1010₂. Bit steps (remaining, bit): (10,0) — result stays I, base M. (5,1) — result = I × M² = [[2,1],[1,1]], base [[2,1],[1,1]]. (2,0) — result unchanged, base squares to M⁴ = [[5,3],[3,2]]. (1,1) — result = [[2,1],[1,1]] × [[34,21],[21,13]] = [[89,55],[55,34]]. The table shows the result after each multiply; aux carries the base before squaring.',
+        bullets: [
+          'Bits LSB-first: 0, 1, 0, 1.',
+          'After bit 2: result [[2,1],[1,1]].',
+          'Final: [[89,55],[55,34]].',
+        ],
+        tryIt: { module: 'matexp', input: '1,1;1,0' },
+      },
+      {
+        title: 'Why the identity matters',
+        body: 'Starting result at the identity matrix is the multiplicative analogue of starting a product at 1: it makes the first fold-in exact and handles n = 0 (M^0 = I) for free. The same pattern — identity element, squaring, fold on set bits — powers fast exponentiation for numbers, modular arithmetic, and linear recurrences of any order.',
+        bullets: [
+          'Identity = neutral element for ×.',
+          'n = 0 returns I automatically.',
+          'Same pattern: numbers, modpow, recurrences.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(log n) matrix multiplications; for a k×k matrix each costs O(k³) naively, so O(k³ log n) total — here k=2, so each multiply is 8 scalar multiplications. Linear recurrences (Fibonacci, tiling counts, linear DP with fixed transitions) all reduce to matrix powers, turning O(n) iterations into O(log n).',
+        bullets: [
+          'O(k³ log n); k=2 here.',
+          'Linear recurrences → matrix powers.',
+          'O(n) iteration becomes O(log n).',
+        ],
+      },
+    ],
+  },
+
+  // Spiral Generation (Phase 34) — module key
+  // 'spiralgen'; demo n = 4; grid
+  // [[1,2,3,4],[12,13,14,5],[11,16,15,6],[10,9,8,7]];
+  // first (0,0,1), last (2,1,16); 18 steps.
+  spiralgen: {
+    title: 'Spiral Generation',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Generate an n×n matrix filled with 1..n² in clockwise spiral order, starting at the top-left. The demo builds the 4×4: [[1,2,3,4],[12,13,14,5],[11,16,15,6],[10,9,8,7]]. This is the inverse of Spiral Order (which reads an existing matrix in spiral order) — here we write the numbers instead.',
+        bullets: [
+          'Fill 1..n² clockwise from top-left.',
+          'Demo 4×4 ends with 16 at (2,1).',
+          'Inverse of the Spiral Order reader.',
+        ],
+        tryIt: { module: 'spiralgen', input: '4' },
+      },
+      {
+        title: 'Four boundaries',
+        body: 'Track top, bottom, left, right — the rectangle not yet filled. One ring is four passes: top row left→right, right column top→bottom, bottom row right→left, left column bottom→top. After each pass, shrink that boundary inward. The demo\'s outer ring writes 1-4 across the top, 5-7 down the right, 8-10 along the bottom reversed, and 11-12 up the left.',
+        bullets: [
+          'Boundaries: top, bottom, left, right.',
+          'Four passes per ring, shrink after each.',
+          'Outer ring of demo: 1..12.',
+        ],
+      },
+      {
+        title: 'The inner ring and the guards',
+        body: 'The second ring is the 2×2 centre: 13 at (1,1), 14 at (1,2), 15 at (2,2), 16 at (2,1). The bottom and left passes are guarded (only run when top≤bottom / left≤right) so that when a ring collapses to a single row or column — the centre of odd-sized spirals — cells are not written twice. The demo places 16 cells, one per step.',
+        bullets: [
+          'Inner ring: 13, 14, 15, 16.',
+          'Guards prevent double-writing a collapsed ring.',
+          'One step per cell placed.',
+        ],
+        tryIt: { module: 'spiralgen', input: '4' },
+      },
+      {
+        title: 'Common pitfalls',
+        body: 'Three classic bugs: forgetting to shrink a boundary (the walk re-enters filled cells), running the bottom/left passes unguarded (odd n overwrites the centre row), and starting the right-column pass at the corner already written by the top pass. Writing the four passes with explicit boundary updates — as the demo does — avoids all three.',
+        bullets: [
+          'Shrink every boundary after its pass.',
+          'Guard bottom/left passes for odd n.',
+          'Don\'t rewrite the shared corner.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(n²) time — every cell written once — and O(1) extra space beyond the output grid. Spiral traversal patterns show up in image processing, matrix printing problems, and as a boundary-discipline exercise: the whole algorithm is four loops and four counters kept in sync.',
+        bullets: [
+          'O(n²) time, O(1) extra space.',
+          'Four loops, four counters.',
+          'Boundary discipline is the whole skill.',
+        ],
+      },
+    ],
+  },
+
+  // Reshape Matrix (Phase 34) — module key 'reshape';
+  // demo "1,2;3,4;5,6" (3×2) → 2×3 [[1,2,3],[4,5,6]];
+  // 6 elements; 8 steps.
+  reshape: {
+    title: 'Reshape Matrix',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'Reshape a matrix to a new number of rows and columns, keeping the elements in row-major order. The demo takes the 3×2 matrix [[1,2],[3,4],[5,6]] and reshapes it to 2×3, giving [[1,2,3],[4,5,6]]. The reshape is only possible when rows×cols of the new shape equals the element count — 6 elements can become 2×3, 1×6 or 6×1, but not 2×2.',
+        bullets: [
+          'Rearrange elements, keep row-major order.',
+          'Demo: 3×2 → 2×3.',
+          'Valid iff new R×C = element count.',
+        ],
+        tryIt: { module: 'reshape', input: '1,2;3,4;5,6' },
+      },
+      {
+        title: 'Flatten, then refill',
+        body: 'The whole algorithm is two ideas: read the old matrix row by row into a flat list [1,2,3,4,5,6], then write that list into the new grid row by row. Element at flat index k goes to (k // newCols, k % newCols). In the demo, value 5 is flat index 4 → row 4//3 = 1, column 4%3 = 1, landing at (1,1).',
+        bullets: [
+          'Flatten row-major, refill row-major.',
+          'k → (k // C, k % C).',
+          'Demo: 5 (index 4) → (1,1).',
+        ],
+      },
+      {
+        title: 'The demo step by step',
+        body: 'Six elements move one per step: 1→(0,0), 2→(0,1), 3→(0,2), 4→(1,0), 5→(1,1), 6→(1,2). Notice 3 was at (1,0) in the old 3×2 but lands at (0,2) in the new 2×3 — positions change, order does not. The build step shows the empty new grid; the final step shows [[1,2,3],[4,5,6]].',
+        bullets: [
+          '6 moves, one per step.',
+          'Positions change; order is preserved.',
+          'Final: [[1,2,3],[4,5,6]].',
+        ],
+        tryIt: { module: 'reshape', input: '1,2;3,4;5,6' },
+      },
+      {
+        title: 'Doing it without the flat list',
+        body: 'The intermediate list is optional: iterate the old matrix with a running counter k and write each element straight to (k // newCols, k % newCols) in the new grid. That is O(1) extra space beyond the output. The reverse mapping — where new cell (r,c) came from — is flat index r*newCols + c, then (idx // oldCols, idx % oldCols) in the old grid.',
+        bullets: [
+          'Streaming version: O(1) extra space.',
+          'Forward: k → (k // C, k % C).',
+          'Reverse: (r,c) → flat r*C + c → old cell.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(R·C) time — each element moves once — and O(R·C) space for the result (O(1) extra with the streaming version). Reshape is the bread and butter of tensor libraries: NumPy\'s reshape, and the flatten/expand operations inside neural networks, are exactly this index arithmetic, usually as a view with no copying at all.',
+        bullets: [
+          'O(R·C) time, O(1) extra space streaming.',
+          'Same arithmetic as NumPy reshape.',
+          'Tensor views avoid the copy entirely.',
+        ],
+      },
+    ],
+  },
+
+  // Toeplitz Check (Phase 34) — module key 'toeplitz';
+  // demo "1,2,3;4,1,2;5,4,1" → true; 4 checks;
+  // false instance [[1,2],[2,2]]; 6 steps.
+  toeplitz: {
+    title: 'Toeplitz Check',
+    slides: [
+      {
+        title: 'The problem',
+        body: 'A Toeplitz matrix has constant values along every descending diagonal (top-left to bottom-right). The demo matrix [[1,2,3],[4,1,2],[5,4,1]] is Toeplitz: the main diagonal is 1,1,1; the diagonal above it is 2,2; below it 4,4; the corners 3 and 5 stand alone. The task is to verify this property efficiently.',
+        bullets: [
+          'Every descending diagonal constant.',
+          'Demo 3×3 → true.',
+          'Diagonals: 1s, 2s, 4s, plus corners 3, 5.',
+        ],
+        tryIt: { module: 'toeplitz', input: '1,2,3;4,1,2;5,4,1' },
+      },
+      {
+        title: 'One comparison per cell',
+        body: 'A diagonal is constant exactly when every cell equals its upper-left neighbour. So compare each cell (r,c) with r≥1, c≥1 against (r-1,c-1): if all match, every diagonal is constant by chaining. The demo makes 4 comparisons — (1,1), (1,2), (2,1), (2,2) — and all pass, so the answer is true.',
+        bullets: [
+          'Compare (r,c) with (r-1,c-1).',
+          'Equality chains along the diagonal.',
+          'Demo: 4 checks, all pass.',
+        ],
+      },
+      {
+        title: 'The failing case',
+        body: 'The matrix [[1,2],[2,2]] fails at its only check: cell (1,1)=2 versus cell (0,0)=1. One mismatch anywhere makes the whole matrix non-Toeplitz, and the check can stop early. Note the first row and first column are never compared as targets — they define the diagonal values everything else must match.',
+        bullets: [
+          '[[1,2],[2,2]] fails at (1,1) vs (0,0).',
+          'Early exit on first mismatch.',
+          'First row/column set the diagonal values.',
+        ],
+        tryIt: { module: 'toeplitz', input: '1,2,3;4,1,2;5,4,1' },
+      },
+      {
+        title: 'Counting the diagonals',
+        body: 'An R×C matrix has R+C-1 descending diagonals, each determined by its first cell in the top row or left column. That is why a Toeplitz matrix is fully described by R+C-1 numbers instead of R·C — the structure that makes Toeplitz systems cheap to store and solve (convolution matrices are Toeplitz).',
+        bullets: [
+          'R+C-1 diagonals total.',
+          'Described by R+C-1 numbers, not R·C.',
+          'Convolution matrices are Toeplitz.',
+        ],
+      },
+      {
+        title: 'Complexity & why it matters',
+        body: 'O(R·C) time — (R-1)·(C-1) comparisons — and O(1) extra space. Toeplitz structure appears in signal processing (convolution), linear recurrences, and fast solvers (Levinson recursion solves Toeplitz systems in O(n²)). The check itself is a model of "verify a global property with local comparisons".',
+        bullets: [
+          'O(R·C) time, O(1) space.',
+          'Global property, local comparisons.',
+          'Underpins convolution and fast solvers.',
+        ],
+      },
+    ],
+  },
 };
 
 export const LECTURE_MODULES = Object.keys(LECTURE_DATA);

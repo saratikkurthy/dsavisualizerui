@@ -127,6 +127,13 @@ const BlossomVisualizer = lazy(() => import('./components/BlossomVisualizer.jsx'
 const MaxCliqueVisualizer = lazy(() => import('./components/MaxCliqueVisualizer.jsx'));
 const GraphColoringVisualizer = lazy(() => import('./components/GraphColoringVisualizer.jsx'));
 const VertexCoverVisualizer = lazy(() => import('./components/VertexCoverVisualizer.jsx'));
+// Phase 34: Graphs v6 (2-SAT, Hamiltonian cycle, max
+// independent set, dominating set). Lazy like the others, so
+// they never join the initial chunk.
+const TwoSatVisualizer = lazy(() => import('./components/TwoSatVisualizer.jsx'));
+const HamiltonianVisualizer = lazy(() => import('./components/HamiltonianVisualizer.jsx'));
+const MisVisualizer = lazy(() => import('./components/MisVisualizer.jsx'));
+const DominatingSetVisualizer = lazy(() => import('./components/DominatingSetVisualizer.jsx'));
 const TransposeVisualizer = lazy(() => import('./components/TransposeVisualizer.jsx'));
 const DiagonalTraverseVisualizer = lazy(() => import('./components/DiagonalTraverseVisualizer.jsx'));
 const MaximalSquareVisualizer = lazy(() => import('./components/MaximalSquareVisualizer.jsx'));
@@ -140,6 +147,10 @@ const GameOfLifeVisualizer = lazy(() => import('./components/GameOfLifeVisualize
 const Search2d2Visualizer = lazy(() => import('./components/Search2d2Visualizer.jsx'));
 const KthSmallestVisualizer = lazy(() => import('./components/KthSmallestVisualizer.jsx'));
 const RowMedianVisualizer = lazy(() => import('./components/RowMedianVisualizer.jsx'));
+const MatExpVisualizer = lazy(() => import('./components/MatExpVisualizer.jsx'));
+const SpiralGenVisualizer = lazy(() => import('./components/SpiralGenVisualizer.jsx'));
+const ReshapeVisualizer = lazy(() => import('./components/ReshapeVisualizer.jsx'));
+const ToeplitzVisualizer = lazy(() => import('./components/ToeplitzVisualizer.jsx'));
 // Phase 32: Tree Queries (LCA, Tree Diameter, Path Sum,
 // Subtree Queries). Lazy like the others.
 const LcaVisualizer = lazy(() => import('./components/LcaVisualizer.jsx'));
@@ -160,6 +171,13 @@ const EggDropVisualizer = lazy(() => import('./components/EggDropVisualizer.jsx'
 const BurstBalloonsVisualizer = lazy(() => import('./components/BurstBalloonsVisualizer.jsx'));
 const WordBreakVisualizer = lazy(() => import('./components/WordBreakVisualizer.jsx'));
 const DecodeWaysVisualizer = lazy(() => import('./components/DecodeWaysVisualizer.jsx'));
+// Phase 34: DP v3 (Regex Matching, Wildcard Matching,
+// Palindrome Partitioning, Distinct Subsequences). Lazy
+// like the others.
+const RegexMatchVisualizer = lazy(() => import('./components/RegexMatchVisualizer.jsx'));
+const WildcardMatchVisualizer = lazy(() => import('./components/WildcardMatchVisualizer.jsx'));
+const PalPartitionVisualizer = lazy(() => import('./components/PalPartitionVisualizer.jsx'));
+const DistinctSubseqVisualizer = lazy(() => import('./components/DistinctSubseqVisualizer.jsx'));
 const BacktrackingVisualizer = lazy(() => import('./components/BacktrackingVisualizer.jsx'));
 const SudokuVisualizer = lazy(() => import('./components/SudokuVisualizer.jsx'));
 const ArrayVisualizer = lazy(() => import('./components/ArrayVisualizer.jsx'));
@@ -182,6 +200,10 @@ const ChallengeVisualizer = lazy(() => import('./components/ChallengeVisualizer.
 const ExamVisualizer = lazy(() => import('./components/ExamVisualizer.jsx'));
 const ReviewVisualizer = lazy(() => import('./components/ReviewVisualizer.jsx'));
 const ProgressVisualizer = lazy(() => import('./components/ProgressVisualizer.jsx'));
+// Phase 35: guided lessons (lesson home + player). Lazy like the
+// other visualizers so the lesson data + isometric scene stay
+// out of the initial chunk.
+const LessonsVisualizer = lazy(() => import('./components/LessonsVisualizer.jsx'));
 import LearningPathVisualizer from './components/LearningPathVisualizer.jsx';
 import AnalyticsVisualizer from './components/AnalyticsVisualizer.jsx';
 import ComplexityVisualizer from './components/ComplexityVisualizer.jsx';
@@ -199,6 +221,13 @@ import {
 } from './components/TopicNav.jsx';
 import { getLastModule, setLastModule } from './lib/progress.js';
 import { parseShareParams, decodeSharedProgress } from './lib/shareLink.js';
+// Phase 35 shell: course-tree sidebar (eager — it is chrome on
+// every page; its lesson data loads lazily inside it) + the
+// Ctrl+K palette (lazy — it only mounts when opened, and it
+// lazy-loads the problems index itself on first open).
+import CourseSidebar from './components/CourseSidebar.jsx';
+const CommandPalette = lazy(() => import('./components/CommandPalette.jsx'));
+import { openLesson } from './lib/lessonLink.js';
 
 const MODULES = [
   { key: 'sorting', label: 'Sorting', Component: SortingVisualizer },
@@ -251,6 +280,10 @@ const MODULES = [
   { key: 'maxclique', label: 'Maximum Clique', Component: MaxCliqueVisualizer },
   { key: 'graphcoloring', label: 'Graph Coloring (Welsh-Powell)', Component: GraphColoringVisualizer },
   { key: 'vertexcover', label: 'Minimum Vertex Cover', Component: VertexCoverVisualizer },
+  { key: 'twosat', label: '2-SAT', Component: TwoSatVisualizer },
+  { key: 'hamiltonian', label: 'Hamiltonian Cycle', Component: HamiltonianVisualizer },
+  { key: 'mis', label: 'Max Independent Set', Component: MisVisualizer },
+  { key: 'dominatingset', label: 'Dominating Set', Component: DominatingSetVisualizer },
   { key: 'pathfinding', label: 'Pathfinding', Component: PathfindingVisualizer },
   { key: 'avl', label: 'AVL', Component: AvlVisualizer },
   { key: 'rbt', label: 'Red-Black', Component: RedBlackVisualizer },
@@ -289,6 +322,10 @@ const MODULES = [
   { key: 'burstballoons', label: 'Burst Balloons', Component: BurstBalloonsVisualizer },
   { key: 'wordbreak', label: 'Word Break', Component: WordBreakVisualizer },
   { key: 'decodeways', label: 'Decode Ways', Component: DecodeWaysVisualizer },
+  { key: 'regexmatch', label: 'Regex Matching', Component: RegexMatchVisualizer },
+  { key: 'wildcardmatch', label: 'Wildcard Matching', Component: WildcardMatchVisualizer },
+  { key: 'palpartition', label: 'Palindrome Partitioning', Component: PalPartitionVisualizer },
+  { key: 'distinctsubseq', label: 'Distinct Subsequences', Component: DistinctSubseqVisualizer },
   { key: 'rotatematrix', label: 'Rotate Matrix', Component: RotateMatrixVisualizer },
   { key: 'spiralorder', label: 'Spiral Order', Component: SpiralOrderVisualizer },
   { key: 'matrixmult', label: 'Matrix Multiplication', Component: MatrixMultVisualizer },
@@ -306,9 +343,14 @@ const MODULES = [
   { key: 'search2d2', label: 'Search a 2D Matrix II', Component: Search2d2Visualizer },
   { key: 'kthsmallest', label: 'Kth Smallest in a Sorted Matrix', Component: KthSmallestVisualizer },
   { key: 'rowmedian', label: 'Median in a Row-Wise Sorted Matrix', Component: RowMedianVisualizer },
+  { key: 'matexp', label: 'Matrix Exponentiation', Component: MatExpVisualizer },
+  { key: 'spiralgen', label: 'Spiral Generation', Component: SpiralGenVisualizer },
+  { key: 'reshape', label: 'Reshape Matrix', Component: ReshapeVisualizer },
+  { key: 'toeplitz', label: 'Toeplitz Check', Component: ToeplitzVisualizer },
   { key: 'backtracking', label: 'Backtracking', Component: BacktrackingVisualizer },
   { key: 'sudoku', label: 'Sudoku Solver', Component: SudokuVisualizer },
   { key: 'search', label: 'Search', Component: ArrayVisualizer },
+  { key: 'lessons', label: 'Guided Lessons', Component: LessonsVisualizer },
   { key: 'quiz', label: 'Quiz', Component: QuizVisualizer },
   { key: 'focus', label: 'Focus Quiz', Component: FocusQuizVisualizer },
   { key: 'challenge', label: 'Challenge', Component: ChallengeVisualizer },
@@ -383,6 +425,10 @@ const INPUT_MODULES = new Set([
   'maxclique',
   'graphcoloring',
   'vertexcover',
+  'twosat',
+  'hamiltonian',
+  'mis',
+  'dominatingset',
   'pathfinding',
   'avl',
   'rbt',
@@ -421,6 +467,10 @@ const INPUT_MODULES = new Set([
   'burstballoons',
   'wordbreak',
   'decodeways',
+  'regexmatch',
+  'wildcardmatch',
+  'palpartition',
+  'distinctsubseq',
   'rotatematrix',
   'spiralorder',
   'matrixmult',
@@ -438,6 +488,10 @@ const INPUT_MODULES = new Set([
   'search2d2',
   'kthsmallest',
   'rowmedian',
+  'matexp',
+  'spiralgen',
+  'reshape',
+  'toeplitz',
   'backtracking',
   'sudoku',
   'search',
@@ -622,6 +676,23 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Ctrl+K command palette (Phase 35): fuzzy search over
+  // lessons, visualizers and problems. The Phase 19 shortcut
+  // handler above ignores modified keys, so Ctrl+K never
+  // collides with Space/arrows/R.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // Shared progress (Phase 12): a ?shared= link opens My Progress
   // in a read-only, anonymous view (rendered from the URL, not
   // from local progress). A bad / unparseable param decodes to
@@ -766,6 +837,15 @@ export default function App() {
     // hide the tile grid and keep the tab bar on its group.
     setActiveGroup(groupOfModule(key));
     setBrowse(false);
+  }
+
+  // Guided lessons (Phase 35): open one lesson from the sidebar,
+  // the Ctrl+K palette or the My Progress card. openLesson sets
+  // the ?lesson= URL param + fires 'dsa-open-lesson' (see
+  // lib/lessonLink.js); goToModule mounts the lessons module.
+  function handleOpenLesson(lessonId) {
+    openLesson(lessonId, 0);
+    goToModule('lessons');
   }
 
   function handleTryIt(targetModule, input) {
@@ -963,6 +1043,18 @@ export default function App() {
         <div className="app-header-top">
           <h1>DSA Visualizer</h1>
           <div className="app-header-actions">
+            {/* Command palette (Phase 35): fuzzy search over
+                lessons, visualizers and problems. Ctrl+K /
+                Cmd+K does the same. */}
+            <button
+              type="button"
+              className="palette-button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search lessons, visualizers and problems"
+              title="Search (Ctrl+K)"
+            >
+              Search <kbd>Ctrl K</kbd>
+            </button>
             {/* Help button (Phase 15): opens the shortcuts overlay.
                 '?' on the keyboard does the same; Esc closes it. */}
             <button
@@ -999,6 +1091,40 @@ export default function App() {
             </button>
           </div>
         </div>
+        {/* Section nav (Phase 35): the four top-level areas.
+            Lessons = guided lessons, Visualizers = the topic
+            tile grid, Practice = Exam, Progress = My Progress.
+            The hamburger menu below still reaches every module. */}
+        <nav className="app-sections" aria-label="Sections">
+          <button
+            type="button"
+            className={module === 'lessons' && !browse ? 'app-section active' : 'app-section'}
+            onClick={() => goToModule('lessons')}
+          >
+            Lessons
+          </button>
+          <button
+            type="button"
+            className={browse ? 'app-section active' : 'app-section'}
+            onClick={() => setBrowse(true)}
+          >
+            Visualizers
+          </button>
+          <button
+            type="button"
+            className={module === 'exam' && !browse ? 'app-section active' : 'app-section'}
+            onClick={() => goToModule('exam')}
+          >
+            Practice
+          </button>
+          <button
+            type="button"
+            className={module === 'progress' && !browse ? 'app-section active' : 'app-section'}
+            onClick={() => goToModule('progress')}
+          >
+            Progress
+          </button>
+        </nav>
         {/* Search (Phase 18): lectures + quiz, top 10 grouped.
             The dropdown closes on selection, Escape, or blur
             (the 120 ms blur delay lets a result mousedown land
@@ -1173,10 +1299,12 @@ export default function App() {
         >
           ★ Favorites{favorites.length > 0 ? ` (${favorites.length})` : ''}
         </button>
-        {/* Grouped nav (Phase 30): 12 tabs + tile grid instead of
-            the flat 97-button row. A tab click opens that group's
-            tiles; a tile click runs the module. The Favorites
-            toggle narrows the active group's tiles to favorites. */}
+        {/* Grouped nav (Phase 30; hamburger menu since Phase 34):
+            a ☰ button opens a panel listing the 12 groups, each
+            expandable to its topics — no horizontal scrolling.
+            A group click opens that group's tiles; a topic (or
+            tile) click runs the module. The Favorites toggle
+            narrows the active group's tiles to favorites. */}
         <TopicTabs
           groups={TOPIC_GROUPS}
           activeGroup={activeGroup}
@@ -1184,6 +1312,9 @@ export default function App() {
             setActiveGroup(groupId);
             setBrowse(true);
           }}
+          modules={MODULES}
+          onSelectModule={goToModule}
+          activeModule={module}
         />
         {pwaUpdate && (
           <div className="pwa-banner" role="status">
@@ -1221,6 +1352,17 @@ export default function App() {
         )}
       </header>
 
+      {/* Shell body (Phase 35): course-tree sidebar + content.
+          The sidebar hides under 1024px (shell.css); the header
+          hamburger menu remains the small-screen nav. */}
+      <div className="app-body">
+        <CourseSidebar
+          modules={MODULES}
+          groups={TOPIC_GROUPS}
+          activeModule={module}
+          activeGroup={activeGroup}
+          onSelectModule={goToModule}
+        />
       <main className="app-main">
         {/* Grouped nav (Phase 30): the tile grid is the browse
             view; a running module shows with a way back to it.
@@ -1279,11 +1421,26 @@ export default function App() {
           </>
         )}
       </main>
+      </div>
 
       <footer className="app-footer">
         Learn data structures visually — backend: Spring Boot, frontend:
         React.
       </footer>
+
+      {/* Ctrl+K command palette (Phase 35) — lazy chunk, mounted
+          only while open. */}
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            modules={MODULES}
+            onSelectModule={goToModule}
+            onOpenLesson={handleOpenLesson}
+          />
+        </Suspense>
+      )}
 
       {/* Keyboard shortcuts overlay (Phase 15). Clicking the dimmed
           backdrop or pressing Esc closes it. */}
@@ -1311,6 +1468,9 @@ export default function App() {
               </li>
               <li>
                 <kbd>?</kbd> — this help
+              </li>
+              <li>
+                <kbd>Ctrl</kbd> + <kbd>K</kbd> — search lessons, visualizers, problems
               </li>
               <li>
                 <kbd>Esc</kbd> — close
